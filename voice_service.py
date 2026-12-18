@@ -32,6 +32,8 @@ from aiohttp import web
 from ropso import connect, encode_clip, muted_session, play, play_boosted, volume
 from prompts import CleaningDelay, FaultNotifications, prompt
 from roborock.data.v1.v1_code_mappings import RoborockStateCode as State
+import rooms
+import tts
 from map_events import Announcement, MapEventTracker
 
 BASE = Path(__file__).resolve().parent
@@ -213,6 +215,58 @@ async def handle_play(request):
                               "set": active_set_name()})
 
 
+async def handle_get_rooms(request):
+    name = active_set_name()
+    return web.json_response({"set": name, "config": rooms.load_rooms(name)})
+
+
+async def handle_update_room(request):
+    room_id = int(request.match_info["room_id"])
+    body = await request.json()
+    entry = rooms.update_room(room_id, body)
+    return web.json_response({"set": active_set_name(), "room": entry})
+
+
+async def handle_announce(request):
+    """Voice an announcement for a room: pre-recorded clip, prewritten text
+    via TTS, or AI-generated text via TTS — resolved from the set's rooms.json."""
+    body = await request.json()
+    room_id = body.get("room_id")
+    event = body.get("event", "room_entered")
+    if room_id is None:
+        raise web.HTTPBadRequest(text="room_id required")
+    room_id = int(room_id)
+    resolved = rooms.resolve_room_announcement(room_id, event)
+    if resolved["kind"] == "none" and body.get("text"):
+        resolved = {**resolved, "kind": "text", "text": body["text"],
+                    "tts": body.get("tts") or rooms.load_rooms()["default_tts"]}
+    if resolved["kind"] == "none":
+        return web.json_response({"reply": "skipped", "reason": "no audio or texts for room",
+                                   "room": resolved})
+    async with connect() as (rpc, _):
+        status = await rpc("get_status")
+        if status.get("dnd_enabled") != 0:
+            return web.json_response({"reply": "skipped", "reason": "quiet hours", "room": resolved})
+        if resolved["kind"] == "audio":
+            path = set_dir(active_set_name()) / "clips" / resolved["file"]
+            audio = encode_clip(path)
+        else:
+            text = resolved["text"]
+            engine = resolved.get("tts") or {"engine": "none"}
+            if engine.get("engine") == "ai" and not resolved.get("text_generated"):
+                text = tts.generate_text(event, resolved["room_name"], engine)
+                resolved["text_generated"] = text
+            wav_bytes = tts.render_text(text, {**engine, "engine": engine.get("render_engine", "piper-local")}
+                                         if engine.get("engine") == "ai" else engine)
+            import tempfile
+            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
+                f.write(wav_bytes)
+                tmp = f.name
+            audio = encode_clip(Path(tmp))
+        reply = await play_boosted(rpc, audio, expected=status)
+    return web.json_response({"reply": reply, "room": resolved, "set": active_set_name()})
+
+
 async def monitor():
     """Monitor robot status and map; emit semantic events through the voice layer."""
     previous = None
@@ -301,6 +355,9 @@ def make_app() -> web.Application:
     app.router.add_get("/api/rooms", handle_rooms)
     app.router.add_post("/api/speak", handle_speak)
     app.router.add_post("/api/play", handle_play)
+    app.router.add_get("/api/rooms", handle_get_rooms)
+    app.router.add_put("/api/rooms/{room_id}", handle_update_room)
+    app.router.add_post("/api/announce", handle_announce)
     return app
 
 

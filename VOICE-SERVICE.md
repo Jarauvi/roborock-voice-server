@@ -184,3 +184,29 @@ immediate bin-latch event: in observed behavior, Ropso reports the change only
 when cleaning is attempted with the bin missing or after it has been reattached.
 The monitor maps `error 9 appears` → `bin_out` and `error 9 clears` → `bin_in`.
 Restart the monitor after code changes: it only loads `prompts.py` at startup.
+
+## Room-aware announcements (unified rooms.json)
+
+One file per voice set — `/opt/kotikallio/data/roborock/voice-sets/<set>/rooms.json` —
+maps each room to **both** pre-recorded audio and TTS texts:
+
+```json
+{"default_tts": {"engine": "none"},
+ "rooms": {"22125": {"name": "Keittiö",
+                     "audio": ["room.wav"],
+                     "texts": ["Miepä meen keittiöön."],
+                     "tts": {"engine": "piper-local", "voice": "fi_FI-..."}}}}
+```
+
+Resolution order per announcement: `audio` (random clip) → `texts` (random text)
+→ rendered via `tts` engine (room override, else `default_tts`). Engines
+(`tts.py`): `piper-local`, `online` (HTTP TTS API), `ai` (LLM generates the text,
+then renders via `render_engine`). Set `audio: []` to force TTS for a room.
+
+API:
+- `GET /api/rooms` — active set's rooms.json
+- `PUT /api/rooms/{room_id}` — update `{name, audio, texts, tts}` (merge)
+- `POST /api/announce {"event": "room_entered", "room_id": 22125}` — resolve + play
+  (optional `"text"` forces a one-off text; `"tts"` overrides the engine)
+
+The 13 room names are seeded from the robot's map (22124 Makuuhuone … 22136 Kylpyhuone).
