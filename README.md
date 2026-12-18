@@ -1,4 +1,4 @@
-# ropso-voice-server
+# roborock-voice-server
 
 Local Finnish voice announcements for Roborock S6 MaxV (a10) via the
 local_roborock_server MQTT bridge — no cloud, no firmware changes.

@@ -168,10 +168,10 @@ by holding volume at 0 and raising it only during our clips:
 
 ```sh
 mkdir -p ~/.config/systemd/user
-cp ~/ropso-voice-pack/ropso-voice.service ~/.config/systemd/user/
+cp ~/ropso-voice-pack/roborock-voice.service ~/.config/systemd/user/
 systemctl --user daemon-reload
-systemctl --user enable --now ropso-voice.service
-systemctl --user status ropso-voice.service
+systemctl --user enable --now roborock-voice.service
+systemctl --user status roborock-voice.service
 ```
 
 Monitor mode as a second unit: same file with `--monitor` in ExecStart,
