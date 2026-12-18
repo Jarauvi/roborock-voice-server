@@ -13,3 +13,8 @@ local_roborock_server MQTT bridge — no cloud, no firmware changes.
 Setup: python3.11 venv with python-roborock, aiomqtt, pycryptodome,
 imageio-ffmpeg, aiohttp. The private `voice_cmd.py` (credentials) is gitignored —
 copy it from the original workspace, never commit it.
+
+Note: the running service still executes from `~/ropso-voice-pack` (where the
+venv and the private `voice_cmd.py` live). This repo is the clean, shareable
+source; to run from here, create `.venv`, install deps, and copy `voice_cmd.py`
+from the original workspace.
