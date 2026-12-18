@@ -210,3 +210,19 @@ API:
   (optional `"text"` forces a one-off text; `"tts"` overrides the engine)
 
 The 13 room names are seeded from the robot's map (22124 Makuuhuone … 22136 Kylpyhuone).
+
+## Unified event mappings (audio + TTS + AI for every event)
+
+`events.json` now uses the same schema as `rooms.json` — every event maps to
+`{"audio": [...], "texts": [...], "tts": {...}}`. Resolution order: audio clip
+(random) → prewritten text (random) → TTS engine; `{"engine": "ai"}` in `tts`
+has an LLM generate the text from the event context, then renders it.
+Legacy plain-list entries are accepted and treated as audio-only.
+
+- `GET /api/events` — active set's unified event map (audio files include their
+  Finnish transcription from clips.json)
+- `PUT /api/events/{event}` — merge-update `{audio, texts, tts}` for an event
+- `POST /api/play {"event": "home"}` — now resolves through the unified schema
+  (audio first; set `"audio": []` on the event to force TTS/AI)
+
+Seeded example texts for home, charging, start, pause, goto_complete, bin_in/out.

@@ -162,14 +162,22 @@ async def handle_activate_set(request):
 
 async def handle_events(request):
     name = active_set_name()
-    events = load_events(name)
+    raw = rooms.load_events_raw(name)
+    events = {ev: rooms._normalize_entry(e) for ev, e in raw.items()}
     texts = {}
     meta_file = set_dir(name) / "clips.json"
     if meta_file.is_file():
         texts = {k: v.get("text", "") for k, v in json.loads(meta_file.read_text()).items()}
-    detailed = {ev: [{"file": c, "text": texts.get(c, "")} for c in clips]
-                for ev, clips in events.items()}
-    return web.json_response({"set": name, "events": events, "clips": detailed})
+    for ev, entry in events.items():
+        entry["audio"] = [{"file": c, "text": texts.get(c, "")} for c in entry["audio"]]
+    return web.json_response({"set": name, "events": events})
+
+
+async def handle_update_event(request):
+    event = request.match_info["event"]
+    body = await request.json()
+    entry = rooms.update_event(event, body)
+    return web.json_response({"set": active_set_name(), "event": event, "entry": entry})
 
 
 async def handle_rooms(request):
@@ -198,21 +206,58 @@ async def handle_speak(request):
     return web.json_response({"reply": reply, "clip": path.name, "set": active_set_name()})
 
 
+async def play_resolved(rpc, resolved: dict, current: dict):
+    """Play a unified resolution {kind: audio|text|ai}: clip, TTS text, or AI-generated text."""
+    import tempfile
+    if resolved["kind"] == "audio":
+        path = set_dir(resolved["set"]) / "clips" / resolved["file"]
+        audio = encode_clip(path)
+        label = path.name
+    elif resolved["kind"] in ("text", "ai"):
+        engine = resolved.get("tts") or {"engine": "none"}
+        text = resolved.get("text")
+        if resolved["kind"] == "ai" or (not text and engine.get("engine") == "ai"):
+            text = tts.generate_text(resolved["event"], json.dumps(resolved.get("context", {}),
+                                                                ensure_ascii=False), engine)
+        render_engine = engine if engine.get("engine") != "ai" else {
+            **engine, "engine": engine.get("render_engine", "piper-local")}
+        wav_bytes = tts.render_text(text, render_engine)
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
+            f.write(wav_bytes)
+            tmp = f.name
+        audio = encode_clip(Path(tmp))
+        label = f"tts:{text[:48]}"
+    else:
+        return "skipped: nothing mapped", None
+    reply = await play_boosted(rpc, audio, expected=current,
+                               positioning=resolved.get("event") == "positioning")
+    return reply, label
+
+
 async def handle_play(request):
-    """Boosted playback: mute, play at 100, wait out the clip, mute again."""
+    """Boosted playback: mute, play at 100, wait out the clip, mute again.
+    Events resolve via the unified {audio, texts, tts} mapping."""
     body = await request.json()
     if not isinstance(body.get("clip"), str) and not isinstance(body.get("event"), str):
         raise web.HTTPBadRequest(text="clip or event required")
-    path, event = resolve_clip(body.get("clip", ""), body.get("event"))
-    audio = encode_clip(path)
+    if body.get("event"):
+        resolved = rooms.resolve_event_announcement(body["event"],
+                                                    context=body.get("context"))
+    else:
+        resolved = {"kind": "audio", "file": body["clip"], "set": active_set_name(),
+                    "event": body.get("event")}
+        if not clip_is_safe(resolved["file"]):
+            raise web.HTTPBadRequest(text="clip must be a plain .wav filename")
+        if not (set_dir(resolved["set"]) / "clips" / resolved["file"]).is_file():
+            raise web.HTTPNotFound(text=f"clip {resolved['file']!r} not in set {resolved['set']!r}")
     async with connect() as (rpc, _):
         status = await rpc("get_status")
         if status.get("dnd_enabled") != 0:
             return web.json_response({"reply": "skipped", "reason": "quiet hours",
-                                      "clip": path.name, "set": active_set_name()})
-        reply = await play_boosted(rpc, audio, expected=status)
-    return web.json_response({"reply": reply, "clip": path.name, "event": event,
-                              "set": active_set_name()})
+                                      "event": resolved.get("event"), "set": resolved["set"]})
+        reply, label = await play_resolved(rpc, resolved, status)
+    return web.json_response({"reply": reply, "clip": label, "event": resolved.get("event"),
+                              "set": resolved["set"]})
 
 
 async def handle_get_rooms(request):
@@ -319,28 +364,25 @@ async def monitor():
 
 
 async def deliver_announcement(rpc, announcement: Announcement, current: dict):
-    """Dispatch meaning-first announcements; text rendering can be plugged in here."""
+    """Dispatch meaning-first announcements through the unified audio/text/TTS resolver."""
     if announcement.event == "room_entered":
-        clip = room_audio_clip(announcement.data.get("map_id"), announcement.data.get("room_id"))
-        if clip:
-            path, _ = resolve_clip(clip, None)
-            print(time.strftime("%H:%M:%S"), f"room {announcement.data['room_id']} -> {path.name}", flush=True)
-            audio = encode_clip(path)
-            reply = await play_boosted(rpc, audio, expected=current)
-            print(time.strftime("%H:%M:%S"), "reply", reply, flush=True)
-            return
-    if announcement.text:
-        # Detection stays independent from playback format. A TTS or AI→TTS
-        # renderer can consume this same text/data contract later.
-        print(time.strftime("%H:%M:%S"), "speech text", announcement.event,
-              json.dumps({"text": announcement.text, **announcement.data}, ensure_ascii=False), flush=True)
-        return
-    path, key = resolve_clip("", announcement.event)
-    print(time.strftime("%H:%M:%S"), f"event {announcement.event} -> {path.name}", flush=True)
-    audio = encode_clip(path)
-    reply = await play_boosted(rpc, audio, expected=current,
-                               positioning=announcement.event == "positioning")
-    print(time.strftime("%H:%M:%S"), "reply", reply, flush=True)
+        room_id = announcement.data.get("room_id")
+        resolved = rooms.resolve_room_announcement(room_id, "room_entered")
+        if resolved["kind"] == "none" and announcement.text:
+            resolved = {**resolved, "kind": "text", "text": announcement.text,
+                        "tts": rooms.load_rooms().get("default_tts") or {"engine": "none"}}
+    else:
+        resolved = rooms.resolve_event_announcement(
+            announcement.event, context={**announcement.data, "text": announcement.text})
+        if resolved["kind"] == "none" and announcement.text:
+            resolved = {**resolved, "kind": "text", "text": announcement.text,
+                        "tts": rooms.load_rooms().get("default_tts") or {"engine": "none"}}
+    print(time.strftime("%H:%M:%S"), f"event {announcement.event} -> {resolved['kind']}", flush=True)
+    try:
+        reply, label = await play_resolved(rpc, resolved, current)
+        print(time.strftime("%H:%M:%S"), "reply", reply, label, flush=True)
+    except Exception as exc:
+        print(time.strftime("%H:%M:%S"), f"event {announcement.event} failed: {exc}", flush=True)
 
 
 def make_app() -> web.Application:
@@ -352,6 +394,7 @@ def make_app() -> web.Application:
     app.router.add_get("/api/sets/active", handle_active_set)
     app.router.add_post("/api/sets/activate", handle_activate_set)
     app.router.add_get("/api/events", handle_events)
+    app.router.add_put("/api/events/{event}", handle_update_event)
     app.router.add_get("/api/rooms", handle_rooms)
     app.router.add_post("/api/speak", handle_speak)
     app.router.add_post("/api/play", handle_play)

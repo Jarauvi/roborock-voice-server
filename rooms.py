@@ -61,6 +61,65 @@ def update_room(room_id: int, entry: dict, name: str | None = None, sets_dir: Pa
     return cur
 
 
+def _normalize_entry(entry):
+    """Accept legacy list-of-files or the unified {audio, texts, tts} object."""
+    if isinstance(entry, list):
+        return {"audio": entry, "texts": [], "tts": None}
+    return {"audio": entry.get("audio", []), "texts": entry.get("texts", []),
+            "tts": entry.get("tts")}
+
+
+def resolve_event_announcement(event: str, name: str | None = None, context: dict | None = None,
+                                sets_dir: Path = SETS_DIR) -> dict:
+    """Unified resolver for any event: audio clip -> prewritten text -> TTS/AI."""
+    import random
+    name = name or active_set_name(sets_dir)
+    cfg = load_rooms(name, sets_dir)
+    events = load_events_raw(name, sets_dir)
+    entry = _normalize_entry(events.get(event, []))
+    tts_cfg = entry["tts"] or cfg.get("default_tts") or {"engine": "none"}
+    base = {"event": event, "set": name, "tts": tts_cfg, "context": context or {}}
+    if entry["audio"]:
+        return {**base, "kind": "audio", "file": random.choice(entry["audio"])}
+    if entry["texts"]:
+        return {**base, "kind": "text", "text": random.choice(entry["texts"])}
+    if tts_cfg.get("engine") == "ai":
+        return {**base, "kind": "ai", "prompt_context": {"event": event, **(context or {})}}
+    return {**base, "kind": "none"}
+
+
+def load_events_raw(name: str, sets_dir: Path = SETS_DIR) -> dict:
+    f = set_dir_static(name, sets_dir) / "events.json"
+    if f.is_file():
+        return json.loads(f.read_text())
+    return {}
+
+
+def set_dir_static(name: str, sets_dir: Path) -> Path:
+    path = (sets_dir / name).resolve()
+    if sets_dir.resolve() not in path.parents:
+        raise FileNotFoundError(f"unknown voice set {name!r}")
+    return path
+
+
+def save_events(events: dict, name: str | None = None, sets_dir: Path = SETS_DIR) -> None:
+    name = name or active_set_name(sets_dir)
+    (set_dir_static(name, sets_dir) / "events.json").write_text(
+        json.dumps(events, indent=2, ensure_ascii=False) + "\n")
+
+
+def update_event(event: str, entry: dict, name: str | None = None, sets_dir: Path = SETS_DIR) -> dict:
+    name = name or active_set_name(sets_dir)
+    events = load_events_raw(name, sets_dir)
+    cur = _normalize_entry(events.get(event, []))
+    for key in ("audio", "texts", "tts"):
+        if key in entry:
+            cur[key] = entry[key]
+    events[event] = cur
+    save_events(events, name, sets_dir)
+    return cur
+
+
 def resolve_room_announcement(room_id: int, event: str, name: str | None = None,
                               sets_dir: Path = SETS_DIR) -> dict:
     """Decide what to say for a room event: {'kind': 'audio'|'text', ...}."""
