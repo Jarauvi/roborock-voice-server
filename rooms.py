@@ -95,7 +95,7 @@ def load_events_raw(name: str, sets_dir: Path = SETS_DIR) -> dict:
     return {}
 
 
-def set_dir_static(name: str, sets_dir: Path) -> Path:
+def set_dir_static(name: str, sets_dir: Path = SETS_DIR) -> Path:
     path = (sets_dir / name).resolve()
     if sets_dir.resolve() not in path.parents:
         raise FileNotFoundError(f"unknown voice set {name!r}")

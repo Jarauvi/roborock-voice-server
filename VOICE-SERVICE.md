@@ -236,3 +236,10 @@ no audio/texts, so the monitor uses the detection's own sentence and renders it
 through the set's `default_tts` (or the entry's `tts`) — configure
 `default_tts: {"engine": "piper-local"|"online"|"ai", ...}` to voice detections.
 `room_entered` is mapped the same way (audio clip per room via rooms.json).
+
+## audio_fi.csv also covers obstacles and rooms
+
+`sync_csv.py` folds the csv into the set files: `<name>.wav` rows → clips.json
+transcriptions; `obstacle_detected[_N]` → events.json `obstacle_detected.texts`;
+`room_entered[_N]` → its texts; `room_<id>[_N]` → rooms.json `rooms["<id>"].texts`.
+Run after editing the csv: `.venv/bin/python sync_csv.py [set]`

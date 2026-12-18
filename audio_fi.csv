@@ -94,3 +94,20 @@ zone.wav,"Miepä alan imuroimaan sieltä mistä pyysit."
 zone_complete.wav,"No niin, se on nyt valmis! Mie meen nyt kotiin, heippa kaikille!"
 zone_failed.wav,"Mie en saanu ihan joka paikkaa putsattua, kun tuli esteitä matkalla. Anteeksi, mutta mie meen nyt kotiin välillä."
 zone_partialdone.wav,"Mie sain tuon alueen pääosin imuroitua, mutta en päässy ihan joka paikkaan. Mie meen nyt kotiin, heippa vaan!"
+obstacle_detected,Havaitsin esteen reitillä!
+obstacle_detected_2,"Varovasti, täällä on jotain tiellä."
+obstacle_detected_3,"Este havaittu, kierrän sen."
+room_entered,Siirryn huoneeseen.
+room_22124,Miepä meen makuhuoneeseen.
+room_22125,Miepä meen keittiöön.
+room_22126,Miepä meen olohuoneeseen.
+room_22127,Miepä meen lastenhuoneeseen.
+room_22128,Miepä meen kirjastoon.
+room_22129,Miepä meen eteiseen.
+room_22130,Miepä meen vierashuoneeseen.
+room_22131,Miepä meen kodinhoitohuoneeseen.
+room_22132,Miepä meen vaatehuoneeseen.
+room_22133,Miepä meen toimistoon.
+room_22134,Miepä meen harrastehuoneeseen.
+room_22135,Miepä meen pukuhuoneeseen.
+room_22136,Miepä meen kylpyhuoneeseen.
