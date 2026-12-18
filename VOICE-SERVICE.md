@@ -243,3 +243,11 @@ through the set's `default_tts` (or the entry's `tts`) — configure
 transcriptions; `obstacle_detected[_N]` → events.json `obstacle_detected.texts`;
 `room_entered[_N]` → its texts; `room_<id>[_N]` → rooms.json `rooms["<id>"].texts`.
 Run after editing the csv: `.venv/bin/python sync_csv.py [set]`
+
+## Type-matched obstacle announcements
+
+`obstacle_detected` resolves by the detection's category: the monitor slugifies
+`description`/`type` and tries `obstacle_detected_<slug>` first, falling back to
+generic `obstacle_detected`. Add typed lines to audio_fi.csv as
+`obstacle_detected_<slug>[_N]` (examples seeded: kaapeli, kenkä, lelu, vesikulho),
+then run `sync_csv.py`. Unknown types use the generic texts.

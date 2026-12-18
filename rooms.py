@@ -70,13 +70,20 @@ def _normalize_entry(entry):
 
 
 def resolve_event_announcement(event: str, name: str | None = None, context: dict | None = None,
-                                sets_dir: Path = SETS_DIR) -> dict:
-    """Unified resolver for any event: audio clip -> prewritten text -> TTS/AI."""
+                                sets_dir: Path = SETS_DIR, alt_keys: list | None = None) -> dict:
+    """Unified resolver for any event: audio clip -> prewritten text -> TTS/AI.
+    alt_keys: fallback event keys tried in order (e.g. obstacle type variants)."""
     import random
     name = name or active_set_name(sets_dir)
     cfg = load_rooms(name, sets_dir)
     events = load_events_raw(name, sets_dir)
-    entry = _normalize_entry(events.get(event, []))
+    entry = None
+    for key in [*(alt_keys or []), event]:
+        if key in events:
+            event, entry = key, _normalize_entry(events[key])
+            break
+    if entry is None:
+        entry = _normalize_entry([])
     tts_cfg = entry["tts"] or cfg.get("default_tts") or {"engine": "none"}
     base = {"event": event, "set": name, "tts": tts_cfg, "context": context or {}}
     if entry["audio"]:

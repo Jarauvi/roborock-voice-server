@@ -23,6 +23,7 @@ import argparse
 import asyncio
 import json
 import random
+import re
 import secrets
 import time
 from pathlib import Path
@@ -372,8 +373,15 @@ async def deliver_announcement(rpc, announcement: Announcement, current: dict):
             resolved = {**resolved, "kind": "text", "text": announcement.text,
                         "tts": rooms.load_rooms().get("default_tts") or {"engine": "none"}}
     else:
+        alt_keys = None
+        if announcement.event == "obstacle_detected":
+            slug = re.sub(r"[^a-z0-9äö]+", "_", str(
+                announcement.data.get("description") or announcement.data.get("type") or "").lower()).strip("_")
+            if slug:
+                alt_keys = [f"obstacle_detected_{slug}", "obstacle_detected"]
         resolved = rooms.resolve_event_announcement(
-            announcement.event, context={**announcement.data, "text": announcement.text})
+            announcement.event, context={**announcement.data, "text": announcement.text},
+            alt_keys=alt_keys)
         # Semantic detections (obstacle_detected etc.) carry their own sentence;
         # prefer it over a random prewritten text unless an audio clip is mapped.
         if announcement.text and resolved["kind"] != "audio":

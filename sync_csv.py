@@ -34,11 +34,11 @@ def sync(set_name: str | None = None) -> dict:
             clips_meta.setdefault(key, {})["text"] = text
             clips_meta[key]["event"] = re.sub(r"_\d+$", "", key[:-4])
             summary["clips"] += 1
-        elif base == "obstacle_detected":
-            entry = rooms._normalize_entry(events.get("obstacle_detected", []))
+        elif base == "obstacle_detected" or base.startswith("obstacle_detected_"):
+            entry = rooms._normalize_entry(events.get(base, []))
             if text not in entry["texts"]:
                 entry["texts"].append(text)
-            events["obstacle_detected"] = entry
+            events[base] = entry
             summary["obstacle_texts"] += 1
         elif base == "room_entered":
             entry = rooms._normalize_entry(events.get("room_entered", []))

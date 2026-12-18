@@ -111,3 +111,8 @@ room_22133,Miepä meen toimistoon.
 room_22134,Miepä meen harrastehuoneeseen.
 room_22135,Miepä meen pukuhuoneeseen.
 room_22136,Miepä meen kylpyhuoneeseen.
+obstacle_detected_kaapeli,Varokaa kaapelia!
+obstacle_detected_kaapeli_2,"Kaapeli tiellä, väistän."
+obstacle_detected_kenka,Kenkä tiellä!
+obstacle_detected_lelu,"Joku lelu lattialla, varon sitä."
+obstacle_detected_vesikulho,Vesikulho lattialla!
