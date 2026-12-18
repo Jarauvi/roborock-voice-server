@@ -1,0 +1,11 @@
+# credentials / private — never commit
+voice_cmd.py
+*.env
+# runtime
+.venv/
+__pycache__/
+*.pyc
+# large binaries & voice packs live in /opt/kotikallio/data/roborock/voice-sets
+wav/
+*.pkg
+*.ogg

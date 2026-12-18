@@ -1,0 +1,186 @@
+# Ropso voice service — API & Home Assistant
+
+Service: `voice_service.py` (aiohttp) on the host, default `http://<host>:8090`.
+Voice sets: `/opt/kotikallio/data/roborock/voice-sets/<set>/{clips/*.wav, events.json}`.
+Active set: `voice-sets/active.txt`. Robot: S6 MaxV (a10) via local server MQTT 8883.
+Playback uses the V1 `play_audio` voice-message API (cipher suite 1, fresh
+`get_random_pkey`, AES-CBC Ogg Vorbis 16 kHz q8) — no firmware change, no cloud.
+
+## Run
+
+```sh
+cd /home/jarno/ropso-voice-pack
+.venv/bin/python -u voice_service.py --host 0.0.0.0 --port 8090   # API
+.venv/bin/python -u voice_service.py --monitor                   # event monitor (muted between clips)
+```
+
+## REST API
+
+| Method | Path | Body | Purpose |
+|---|---|---|---|
+| GET | /api/status | – | robot status, volume, active sound pack, active set |
+| GET | /api/volume | – | current volume |
+| POST | /api/volume | `{"level": 0-100}` | set volume |
+| GET | /api/sets | – | `{"sets": [...], "active": "..."}` |
+| GET | /api/sets/active | – | active set name |
+| POST | /api/sets/activate | `{"set": "default"}` | switch whole voice set |
+| GET | /api/events | – | event → clip list of active set |
+| GET | /api/rooms | – | current map room IDs and resolved names |
+| POST | /api/speak | `{"clip": "findme.wav"}` | play one clip immediately |
+| POST | /api/play | `{"event": "home"}` or `{"clip": "pause.wav"}` | boosted muted playback (random clip per event) |
+
+The API accepts every event key in the active set's `events.json`. Monitor mode
+automatically emits only events that can be inferred from S6 MaxV status:
+
+- Cleaning mode changes: `start`/`resume_clean`, `spot`/`resume_spot`,
+  `zone`/`resume_zone`, and `room`/`resume_room`.
+- Pause and navigation: `pause`, `home`, `goto`, `goto_complete`,
+  `positioning`, `remote`, and `remote_complete`.
+- Completion: `clean_finish`, `zone_complete`, or `room_complete`, when the
+  `in_cleaning` status changes from an active mode to `complete` while leaving
+  that cleaning mode. A pause alone does not count as completion.
+- Errors: `error1`–`error19`, `error21`–`error24`, `error_internal` for code 32,
+  and `bin_out`/`bin_in` for dustbin error 9 appearing/clearing.
+- Charging: `charging` on transition to the charging state.
+
+Other catalog entries remain callable through `/api/play`; the status monitor
+does not guess at events such as firmware-update phases, button-specific
+commands, partial room/zone results, or find-me requests when status does not
+identify those causes. Each monitor event must also exist in the active set's
+`events.json`; one clip is picked at random when a clip event has multiple
+clips. Map announcements use the separate text/metadata path below.
+
+## Map announcements and speech output
+
+While cleaning, monitor mode also polls `get_map_v1` every 15 seconds. The
+Roborock map parser supplies the robot's current room and recognized obstacle
+metadata (type, confidence, and optional photo ID). The monitor seeds its
+deduplication state on the first map read, then emits semantic `room_entered`
+and `obstacle_detected` announcements on changes, including reported confidence
+when available. Room names are taken from the map list when available; otherwise
+the room number is used.
+
+These announcements carry an event name, structured data, and prepared text,
+separate from static voice-set clip events. A room entry plays its configured
+clip when one exists; otherwise room and obstacle text is written to the
+service log because no text-to-speech provider is configured. A future TTS or
+AI-to-TTS renderer can consume the same announcement contract without changing
+map detection or event tracking.
+
+Room name overrides live in `room_names.json` in the project directory. First
+call `GET /api/rooms` to see the current map ID and room IDs, then edit the file:
+
+```json
+{
+  "<map_id>": {
+    "<room_id>": "Kitchen"
+  }
+}
+```
+
+Use the numeric IDs as JSON string keys. Overrides take priority over Roborock's
+room names and are re-read during map polling, so editing the file does not
+require a service restart. A `default` object can be used instead of a map ID
+when the same room IDs and names should apply to every map.
+
+Optional room-entry clips are configured separately in `room_audio.json`, using
+the same map and room IDs:
+
+```json
+{
+  "<map_id>": {
+    "<room_id>": "kitchen.wav"
+  }
+}
+```
+
+The WAV must exist in the active voice set's `clips/` directory. `GET /api/rooms`
+shows the clip assigned to each room. Both JSON files are re-read during map
+polling, so edits take effect without restarting the service.
+
+## Home Assistant
+
+HA is on the LAN; point `rest_command` at the host running the service
+(e.g. `192.168.1.12:8090`):
+
+```yaml
+rest_command:
+  ropso_play_event:
+    url: "http://192.168.1.12:8090/api/play"
+    method: POST
+    content_type: "application/json"
+    payload: '{"event": "{{ event }}"}'
+  ropso_speak:
+    url: "http://192.168.1.12:8090/api/speak"
+    method: POST
+    content_type: "application/json"
+    payload: '{"clip": "{{ clip }}"}'
+  ropso_set_voice:
+    url: "http://192.168.1.12:8090/api/sets/activate"
+    method: POST
+    content_type: "application/json"
+    payload: '{"set": "{{ set }}"}'
+  ropso_volume:
+    url: "http://192.168.1.12:8090/api/volume"
+    method: POST
+    content_type: "application/json"
+    payload: '{"level": {{ level }}}'
+```
+
+Example automation (Finnish "charging" when the vacuum docks):
+
+```yaml
+automation:
+  - alias: Ropso announces charging
+    trigger:
+      - platform: state
+        entity_id: vacuum.roborock_s6_maxv
+        to: "docked"
+    action:
+      - service: rest_command.ropso_play_event
+        data: { event: "charging" }
+```
+
+Switch voice set by condition, e.g. a different set in the evening:
+
+```yaml
+      - service: rest_command.ropso_set_voice
+        data: { set: "evening" }
+```
+
+## Muting the stock (English) voice — test protocol
+
+The robot's installed pack stays English (sid 3); stock announcements are silenced
+by holding volume at 0 and raising it only during our clips:
+
+1. Monitor mode (`--monitor`) or `/api/play` saves the current volume, sets 0,
+   plays the clip at 100, waits clip duration + 350 ms, sets 0 again, restores the
+   saved volume on exit.
+2. Verify: `GET /api/volume` between events must read 0; during a clip it reads 100
+   only for the clip window (check `voice_service` / monitor log timestamps).
+3. Known limitation: if the robot fires a stock announcement *during* our raised
+   window, it can be audible. The monitor's `CleaningDelay` waits out positioning
+   (≥3 s) and startup (≥8 s) before speaking to avoid overlap.
+4. Full suppression of stock voice is not possible without changing the installed
+   pack; custom `.pkg` installs are rejected by the firmware (installer error 3).
+
+## Persistence (systemd user unit)
+
+```sh
+mkdir -p ~/.config/systemd/user
+cp ~/ropso-voice-pack/ropso-voice.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now ropso-voice.service
+systemctl --user status ropso-voice.service
+```
+
+Monitor mode as a second unit: same file with `--monitor` in ExecStart,
+named `ropso-voice-monitor.service`. Run only one monitor at a time.
+
+## Automatic bin events (S6 MaxV)
+
+The a10 reports a missing dustbin as `error_code 9` (no_dustbin). This is not an
+immediate bin-latch event: in observed behavior, Ropso reports the change only
+when cleaning is attempted with the bin missing or after it has been reattached.
+The monitor maps `error 9 appears` → `bin_out` and `error 9 clears` → `bin_in`.
+Restart the monitor after code changes: it only loads `prompts.py` at startup.

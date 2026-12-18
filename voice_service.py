@@ -1,0 +1,319 @@
+"""Ropso voice service: REST API + optional event monitor over the local Roborock server.
+
+Voice sets live under /opt/kotikallio/data/roborock/voice-sets/<set>/ with
+clips/*.wav and events.json (event -> list of clip names, one is picked at random).
+The active set is named in voice-sets/active.txt.
+
+API (default http://0.0.0.0:8090):
+  GET  /api/status                 robot status, volume, current sound pack, active set
+  GET  /api/volume                 current speaker volume
+  POST /api/volume  {"level": n}   set speaker volume 0-100
+  GET  /api/sets                   list voice sets
+  GET  /api/sets/active            active set name
+  POST /api/sets/activate {"set": "name"}
+  GET  /api/events                 event -> clips mapping of the active set
+  POST /api/speak  {"clip": "findme.wav"}          play one clip (no volume management)
+  POST /api/play   {"event": "home"}               boosted muted playback, random clip
+  POST /api/play   {"clip": "pause.wav"}           boosted muted playback, exact clip
+
+Monitor mode (foreground, Ctrl+C to stop, restores volume on exit):
+  .venv/bin/python -u voice_service.py --monitor
+"""
+import argparse
+import asyncio
+import json
+import random
+import secrets
+import time
+from pathlib import Path
+
+from aiohttp import web
+
+from ropso import connect, encode_clip, muted_session, play, play_boosted, volume
+from prompts import CleaningDelay, FaultNotifications, prompt
+from roborock.data.v1.v1_code_mappings import RoborockStateCode as State
+from map_events import Announcement, MapEventTracker
+
+BASE = Path(__file__).resolve().parent
+SETS_DIR = Path("/opt/kotikallio/data/roborock/voice-sets")
+ACTIVE_FILE = SETS_DIR / "active.txt"
+ROOM_NAMES_FILE = BASE / "room_names.json"
+ROOM_AUDIO_FILE = BASE / "room_audio.json"
+
+
+def load_room_name_overrides() -> dict:
+    try:
+        data = json.loads(ROOM_NAMES_FILE.read_text())
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def current_map_id(status: dict) -> int | None:
+    map_status = status.get("map_status")
+    return (map_status >> 2) if isinstance(map_status, int) else None
+
+
+def room_audio_clip(map_id, room_id) -> str | None:
+    try:
+        mapping = json.loads(ROOM_AUDIO_FILE.read_text())
+    except (OSError, ValueError):
+        return None
+    if not isinstance(mapping, dict):
+        return None
+    rooms = mapping.get(str(map_id), mapping.get("default", {}))
+    if not isinstance(rooms, dict):
+        return None
+    clip = rooms.get(str(room_id))
+    return clip if isinstance(clip, str) else None
+
+
+def active_set_name() -> str:
+    try:
+        name = ACTIVE_FILE.read_text().strip()
+    except OSError:
+        name = ""
+    if name and (SETS_DIR / name / "events.json").is_file():
+        return name
+    available = [p.name for p in SETS_DIR.iterdir() if p.is_dir()]
+    if not available:
+        raise web.HTTPNotFound(text="no voice sets found")
+    return available[0]
+
+
+def set_dir(name: str) -> Path:
+    path = (SETS_DIR / name).resolve()
+    if SETS_DIR.resolve() not in path.parents or not path.is_dir():
+        raise web.HTTPNotFound(text=f"unknown voice set {name!r}")
+    return path
+
+
+def load_events(name: str) -> dict:
+    return json.loads((set_dir(name) / "events.json").read_text())
+
+
+def resolve_clip(name: str, event: str | None) -> tuple[Path, str]:
+    """Return (path, event_key) for an exact clip or a random pick for an event."""
+    active = active_set_name()
+    clips = set_dir(active) / "clips"
+    if event:
+        options = load_events(active).get(event)
+        if not options:
+            raise web.HTTPBadRequest(text=f"event {event!r} not mapped in set {active!r}")
+        clip = random.choice(options)
+        return clips / clip, event
+    if not clip_is_safe(name):
+        raise web.HTTPBadRequest(text="clip must be a plain .wav filename")
+    path = clips / name
+    if not path.is_file():
+        raise web.HTTPNotFound(text=f"clip {name!r} not in set {active!r}")
+    return path, name
+
+
+def clip_is_safe(name: str) -> bool:
+    return name.endswith(".wav") and "/" not in name and "\\" not in name and ".." not in name
+
+
+async def robot_status(rpc) -> dict:
+    status, vol, sound = await asyncio.gather(
+        rpc("get_status"), rpc("get_sound_volume"), rpc("get_current_sound"))
+    return {"status": status, "volume": vol, "sound": sound, "set": active_set_name()}
+
+
+async def handle_status(request):
+    async with connect() as (rpc, _):
+        return web.json_response(await robot_status(rpc))
+
+
+async def handle_get_volume(request):
+    async with connect() as (rpc, _):
+        return web.json_response({"volume": await rpc("get_sound_volume")})
+
+
+async def handle_set_volume(request):
+    body = await request.json()
+    level = body.get("level")
+    if type(level) is not int or not 0 <= level <= 100:
+        raise web.HTTPBadRequest(text="level must be an int 0-100")
+    async with connect() as (rpc, _):
+        await volume(rpc, level)
+        return web.json_response({"volume": level})
+
+
+async def handle_list_sets(request):
+    sets = sorted(p.name for p in SETS_DIR.iterdir() if p.is_dir())
+    return web.json_response({"sets": sets, "active": active_set_name()})
+
+
+async def handle_active_set(request):
+    return web.json_response({"active": active_set_name()})
+
+
+async def handle_activate_set(request):
+    body = await request.json()
+    name = body.get("set")
+    if not isinstance(name, str) or not (SETS_DIR / name).is_dir():
+        raise web.HTTPBadRequest(text="unknown set")
+    ACTIVE_FILE.write_text(name + "\n")
+    return web.json_response({"active": name})
+
+
+async def handle_events(request):
+    name = active_set_name()
+    events = load_events(name)
+    texts = {}
+    meta_file = set_dir(name) / "clips.json"
+    if meta_file.is_file():
+        texts = {k: v.get("text", "") for k, v in json.loads(meta_file.read_text()).items()}
+    detailed = {ev: [{"file": c, "text": texts.get(c, "")} for c in clips]
+                for ev, clips in events.items()}
+    return web.json_response({"set": name, "events": events, "clips": detailed})
+
+
+async def handle_rooms(request):
+    async with connect() as (rpc, _):
+        status = await rpc("get_status")
+        maps = await rpc("get_multi_maps_list")
+    map_id = current_map_id(status)
+    names = MapEventTracker.room_names(maps, map_id, load_room_name_overrides())
+    rooms = [{"id": room_id, "name": name,
+              "clip": room_audio_clip(map_id, room_id)}
+             for room_id, name in sorted(names.items())]
+    return web.json_response({"map_id": map_id, "rooms": rooms,
+                              "overrides_file": str(ROOM_NAMES_FILE),
+                              "audio_file": str(ROOM_AUDIO_FILE)})
+
+
+async def handle_speak(request):
+    body = await request.json()
+    clip = body.get("clip")
+    if not isinstance(clip, str):
+        raise web.HTTPBadRequest(text="clip required")
+    path, _ = resolve_clip(clip, body.get("event"))
+    audio = encode_clip(path)
+    async with connect() as (rpc, _):
+        reply = await play(rpc, audio)
+    return web.json_response({"reply": reply, "clip": path.name, "set": active_set_name()})
+
+
+async def handle_play(request):
+    """Boosted playback: mute, play at 100, wait out the clip, mute again."""
+    body = await request.json()
+    if not isinstance(body.get("clip"), str) and not isinstance(body.get("event"), str):
+        raise web.HTTPBadRequest(text="clip or event required")
+    path, event = resolve_clip(body.get("clip", ""), body.get("event"))
+    audio = encode_clip(path)
+    async with connect() as (rpc, _):
+        status = await rpc("get_status")
+        if status.get("dnd_enabled") != 0:
+            return web.json_response({"reply": "skipped", "reason": "quiet hours",
+                                      "clip": path.name, "set": active_set_name()})
+        reply = await play_boosted(rpc, audio, expected=status)
+    return web.json_response({"reply": reply, "clip": path.name, "event": event,
+                              "set": active_set_name()})
+
+
+async def monitor():
+    """Monitor robot status and map; emit semantic events through the voice layer."""
+    previous = None
+    delay = CleaningDelay()
+    faults = FaultNotifications()
+    map_events = MapEventTracker()
+    maps_response = None
+    last_map_poll = 0.0
+    last_maps_poll = 0.0
+    last_status_log = None
+    async with connect(on_error=faults.record) as (rpc, _), muted_session(rpc):
+        print(time.strftime("%H:%M:%S"), "monitor started, set", active_set_name(), flush=True)
+        while True:
+            await asyncio.sleep(1 if delay.pending else 3)
+            current = await rpc("get_status")
+            status_signature = (current.get("state"), current.get("error_code"),
+                                current.get("dnd_enabled"))
+            if status_signature != last_status_log:
+                print(time.strftime("%H:%M:%S"), "status", status_signature, flush=True)
+                last_status_log = status_signature
+            event = faults.recent(previous, current) or prompt(previous, current)
+            event = delay.select(current, event, time.monotonic())
+            level = await rpc("get_sound_volume")
+            if level != 0 and not delay.pending:
+                await volume(rpc, 0)
+            previous = current
+            if event:
+                try:
+                    await deliver_announcement(rpc, Announcement(event, "", {}), current)
+                except Exception as exc:
+                    print(time.strftime("%H:%M:%S"), f"event {event} failed: {exc}", flush=True)
+
+            now = time.monotonic()
+            if current.get("state") in (State.cleaning, State.spot_cleaning, State.zoned_cleaning,
+                                         State.segment_cleaning) and now - last_map_poll >= 15:
+                last_map_poll = now
+                try:
+                    if maps_response is None or now - last_maps_poll >= 300:
+                        maps_response = await rpc("get_multi_maps_list")
+                        last_maps_poll = now
+                    map_id = current_map_id(current)
+                    map_bytes = await rpc("get_map_v1")
+                    for announcement in map_events.update(
+                            map_bytes, map_id=map_id,
+                            room_names=map_events.room_names(
+                                maps_response, map_id, load_room_name_overrides())):
+                        await deliver_announcement(rpc, announcement, current)
+                except Exception as exc:
+                    print(time.strftime("%H:%M:%S"), f"map monitor failed: {exc}", flush=True)
+
+
+async def deliver_announcement(rpc, announcement: Announcement, current: dict):
+    """Dispatch meaning-first announcements; text rendering can be plugged in here."""
+    if announcement.event == "room_entered":
+        clip = room_audio_clip(announcement.data.get("map_id"), announcement.data.get("room_id"))
+        if clip:
+            path, _ = resolve_clip(clip, None)
+            print(time.strftime("%H:%M:%S"), f"room {announcement.data['room_id']} -> {path.name}", flush=True)
+            audio = encode_clip(path)
+            reply = await play_boosted(rpc, audio, expected=current)
+            print(time.strftime("%H:%M:%S"), "reply", reply, flush=True)
+            return
+    if announcement.text:
+        # Detection stays independent from playback format. A TTS or AI→TTS
+        # renderer can consume this same text/data contract later.
+        print(time.strftime("%H:%M:%S"), "speech text", announcement.event,
+              json.dumps({"text": announcement.text, **announcement.data}, ensure_ascii=False), flush=True)
+        return
+    path, key = resolve_clip("", announcement.event)
+    print(time.strftime("%H:%M:%S"), f"event {announcement.event} -> {path.name}", flush=True)
+    audio = encode_clip(path)
+    reply = await play_boosted(rpc, audio, expected=current,
+                               positioning=announcement.event == "positioning")
+    print(time.strftime("%H:%M:%S"), "reply", reply, flush=True)
+
+
+def make_app() -> web.Application:
+    app = web.Application()
+    app.router.add_get("/api/status", handle_status)
+    app.router.add_get("/api/volume", handle_get_volume)
+    app.router.add_post("/api/volume", handle_set_volume)
+    app.router.add_get("/api/sets", handle_list_sets)
+    app.router.add_get("/api/sets/active", handle_active_set)
+    app.router.add_post("/api/sets/activate", handle_activate_set)
+    app.router.add_get("/api/events", handle_events)
+    app.router.add_get("/api/rooms", handle_rooms)
+    app.router.add_post("/api/speak", handle_speak)
+    app.router.add_post("/api/play", handle_play)
+    return app
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--host", default="0.0.0.0")
+    parser.add_argument("--port", type=int, default=8090)
+    parser.add_argument("--monitor", action="store_true", help="run the event monitor instead of the API")
+    args = parser.parse_args()
+    if args.monitor:
+        try:
+            asyncio.run(asyncio.wait_for(monitor(), None))
+        except KeyboardInterrupt:
+            pass
+    else:
+        web.run_app(make_app(), host=args.host, port=args.port, print=None)
