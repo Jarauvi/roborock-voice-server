@@ -374,9 +374,12 @@ async def deliver_announcement(rpc, announcement: Announcement, current: dict):
     else:
         resolved = rooms.resolve_event_announcement(
             announcement.event, context={**announcement.data, "text": announcement.text})
-        if resolved["kind"] == "none" and announcement.text:
+        # Semantic detections (obstacle_detected etc.) carry their own sentence;
+        # prefer it over a random prewritten text unless an audio clip is mapped.
+        if announcement.text and resolved["kind"] != "audio":
             resolved = {**resolved, "kind": "text", "text": announcement.text,
-                        "tts": rooms.load_rooms().get("default_tts") or {"engine": "none"}}
+                        "tts": resolved.get("tts") or rooms.load_rooms().get("default_tts")
+                        or {"engine": "none"}}
     print(time.strftime("%H:%M:%S"), f"event {announcement.event} -> {resolved['kind']}", flush=True)
     try:
         reply, label = await play_resolved(rpc, resolved, current)

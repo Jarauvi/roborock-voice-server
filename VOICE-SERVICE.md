@@ -226,3 +226,13 @@ Legacy plain-list entries are accepted and treated as audio-only.
   (audio first; set `"audio": []` on the event to force TTS/AI)
 
 Seeded example texts for home, charging, start, pause, goto_complete, bin_in/out.
+
+## Object/obstacle detections
+
+The map monitor (`map_events.py`) emits semantic `obstacle_detected`
+announcements with a ready Finnish sentence ("Havaitsin esteen: <kategoria>.
+Varmuus <n> prosenttia."). `events.json` has an `obstacle_detected` entry with
+no audio/texts, so the monitor uses the detection's own sentence and renders it
+through the set's `default_tts` (or the entry's `tts`) — configure
+`default_tts: {"engine": "piper-local"|"online"|"ai", ...}` to voice detections.
+`room_entered` is mapped the same way (audio clip per room via rooms.json).
