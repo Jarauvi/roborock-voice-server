@@ -375,10 +375,16 @@ async def deliver_announcement(rpc, announcement: Announcement, current: dict):
     else:
         alt_keys = None
         if announcement.event == "obstacle_detected":
-            slug = re.sub(r"[^a-z0-9äö]+", "_", str(
-                announcement.data.get("description") or announcement.data.get("type") or "").lower()).strip("_")
-            if slug:
-                alt_keys = [f"obstacle_detected_{slug}", "obstacle_detected"]
+            from vacuum_map_parser_roborock.map_data_parser import RoborockMapDataParser
+            otype = announcement.data.get("type")
+            keys = []
+            if isinstance(otype, int):
+                keys.append(f"obstacle_detected_type_{otype}")
+                official = RoborockMapDataParser.KNOWN_OBSTACLE_TYPES.get(otype)
+                if official:
+                    keys.append("obstacle_detected_" + re.sub(r"[^a-z0-9]+", "_", official.lower()).strip("_"))
+            keys.append("obstacle_detected")
+            alt_keys = keys
         resolved = rooms.resolve_event_announcement(
             announcement.event, context={**announcement.data, "text": announcement.text},
             alt_keys=alt_keys)

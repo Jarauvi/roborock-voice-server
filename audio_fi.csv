@@ -4,32 +4,32 @@ bin_in.wav,"Oi no nytpä onkii roskis taas paikallaan ja ihan kiiltää, kiva ju
 bin_out.wav,"Voi kiitos siulle, se roskis kaipaakin oikein kunnon putsausta! Kaikkee mie en saa itekää siivottua, hi hi."
 binout_error10.wav,"Hmm, onko kukaan huomannut että miun suodatin on nyt ihan tukossa?  Voisko joku kiltti putsata sen?"
 bl_recovery_bootfailed.wav,"Voi kauheeta kuulkaa, nyt miun käynnistys vallan epäonnistu.  Mie koitan nyt tehä tehasasetuksien palauttamista. Tähän mennee ehkä viis minuuttia jos työ maltatte oottaa..."
-bl_recovery_failed.wav,"Voi hitsi kun enhän mie saanu noita tehasasetuksia palautettua ollenkaa. Haluisit sie koittaa uuvestaan?"
+bl_recovery_failed.wav,Voi hitsi kun enhän mie saanu noita tehasasetuksia palautettua ollenkaa. Haluisit sie koittaa uuvestaan?
 bl_recovery_retry.wav,"No mie koitan nyt kuulkee uuvestaan palauttaa nuo tehasasetukset, pietään sormet ristissä."
 bl_recovery_start.wav,"Mie nyt sitte palautan tehasasetukset.  Katotaan, mutta tähän ehkä mennee joku viis minuuttia."
 bl_recovery_updatefailed.wav,"Hui kamalaa kuulkee, miun päivitys ei onnistunu. Mie jouvun palauttammaan tehasasetukset.  Oottakee vähän, joku viis minuuttia mennee."
 charging.wav,"No nyt mie kuulkee pääsin telakkaan lattautumaan viimein, ai että tää on ihanaa kunnon siivouksen päälle!"
 clean_bin.wav,"Hei kuulkaas, miun roskis pitäis tyhjentää. En ossaa sitä ite tehä ni voisko joku immeinen miuta auttaa?"
 clean_finish.wav,"Hei kuulkaa koti-immeiset siellä, mie sain siivousurakan loppuun, huh huh sanon vaan. Mie meen nyt kottiin lattautummaan. Pitäkää koti siistinä, heippa, nähdään taas!"
-di.wav,"Ding!"
+di.wav,Ding!
 ding.wav,"Ding, ding!"
-error_internal.wav,"Voi ei kun miulle tuli kuulkee joku virhe nyt.  Mie jouvun käynnistymmään uuvelleen."
-error1.wav,"Miulla on nyt virhe 1. Voiko joku immeinen kääntää laseri yksikön ja kattoo onko siinä jottai jumissa?"
+error_internal.wav,Voi ei kun miulle tuli kuulkee joku virhe nyt.  Mie jouvun käynnistymmään uuvelleen.
+error1.wav,Miulla on nyt virhe 1. Voiko joku immeinen kääntää laseri yksikön ja kattoo onko siinä jottai jumissa?
 error2.wav,"Voi ei, miulla tuli just virhe 2. Haluaisko joku puhistaa ja lykätä miun puskuria, siinä on joku vika."
-error3.wav,"Jaa kuulkaa miulla tuli nyt virhe 3. Voisko joku ihana siirtää miut toiseen paikkaan jotta mie pääsen jatkamaan miun töitä?"
+error3.wav,Jaa kuulkaa miulla tuli nyt virhe 3. Voisko joku ihana siirtää miut toiseen paikkaan jotta mie pääsen jatkamaan miun töitä?
 error4.wav,"Nyt tuli virhe 4 tällä kertaa. Hihi, en tunnista olenko leijumassa tai putoamassa jostain koska anturissa on vika. Voisko joku immeinen koittaa käynnistää miut uuvelleen tai jos leijun, ottaa kiinni?"
 error5.wav,"Nyt on paha paikka, nimittäin virhe 5. Miun etuharja ei pyöri ja robotti-imuri ilman etuharjaa on pelkkä robotti.  Kuka kiva immeinen tulisi miuta auttamaan?"
-error6.wav,"Miulle tuli nyt virhe 6. Se meinaa että miun sivuharja on ihan kokonaan jumissa!  Mitäs nyt tehdään?"
+error6.wav,Miulle tuli nyt virhe 6. Se meinaa että miun sivuharja on ihan kokonaan jumissa!  Mitäs nyt tehdään?
 error7.wav,"Apuva, se tuli nyt virhe 7! Mie en yhtään pysty nyt liikkumaan, tarviisin vähän immeisten apuva täällä."
 error8.wav,"Hmph, se on virhe 8 taas ja työ tiijätte varmasti mikä on vikana. No jos ei sytytä ni täällä on hirveesti jätetty rojua ja esteitä Ropson tielle. Voisitteko auttaa ja siivota sotkunne!? No anteeksi, mie vähän meinasin hermostua."
 error9.wav,"Se olis virhe 9, eli mie tarviisin nyt miun roskiksen takas, hassu! On vähän vaikeeta imuroija ilman ellet sie halua että mie puhaltelen tällä kertaa roskat iha ympäriinsä - ja älä muuten unoha suodatinta!"
 error10.wav,"Lits läts vaan, tuli virhe 10. Mie saatan tarvita nyt uuven suodattimen kun tää taitaa olla kastunu.  Voisko joku sen vaihtaa?"
-error11.wav,"Huhhuh nyt on harvinainen virhe 11. Täällä on siis joku iha tosi vahva makneetti. Tulkaa pelastamaan miut!"
+error11.wav,Huhhuh nyt on harvinainen virhe 11. Täällä on siis joku iha tosi vahva makneetti. Tulkaa pelastamaan miut!
 error12.wav,"Anteeksi immeiset, mutta mie en kyllä yhtään jaksais vielä, antakee miun latautuva hetki niin jatketaan uudella enerkialla."
 error13.wav,"Miulla on virhe 13. Ihan hirveesti väsyttäis ja tarviisin kunnon latausta, mutta se ei vaan onnistu kun jotain on miun kodin esteenä.  Voisko joku ihana immeinen tutkia miun telakkaa?"
 error14.wav,"Hui kauheeta, nyt tuli virhe 14. Miun akussa on nyt joku virhe."
 error15.wav,"Virhe 15, ai kun sattu. Hei huomasitteko koti-immeiset, mie kulen päin seiniä kun anturissa on joku vikana!"
-error16.wav,"Miulla on virhe 16. Voisko joku kiltti immeinen laittaa miut takas lattialle jos olen jotenkii päätyny pyövälle tai katolle?"
+error16.wav,Miulla on virhe 16. Voisko joku kiltti immeinen laittaa miut takas lattialle jos olen jotenkii päätyny pyövälle tai katolle?
 error17.wav,"Miulla on nyt virhe 17. Sivuharjan moduulissa on joku vika, voisin tarvita korjausta. Oliko kukkaa robotti-insinööri?"
 error18.wav,"Hu hur hur, röps, se tuli virhe 18. Eli miun tuulettimessa on virhe. Mie tarviin uuvelleenkäynnistyksen, voiko joku ihana immeinen miuta auttaa?"
 error19.wav,"Miulle tuli just virhe 19. Miun kotitelakka ei siis lataa ollenkaa, voisko joku immeinen katsoo mikä siinä oikeen on vikana?"
@@ -37,10 +37,10 @@ error21.wav,"Höh, nyt on virhe 21. Korkeusanturia on painettu, mitä ikinä se 
 error22.wav,"Piip piip, virhe 22. Miun latausanturi pitäisi puhdistaa. Hassua muuten että siivousrobotti ei osaa puhdistaa itseään."
 error23.wav,"Hälytys!! Virhe 23!! Miun telakassa on nyt jotain rojua tai törkyä tiellä ja mie en saa yhtään virtaa! Immeiset, kuuletteko? Voiko joku muukin siivota välillä sotkuja?"
 error24.wav,"Piip piip, virhe 24. Tästä mie en saa näköjään mennä kun te ootte miuta kieltäny. Miut pitäis siirtää toiseen paikkaan, kuka ehtis auttamaan?"
-findme.wav,"Hei! Täällä ollaan! Ropso täällä siis huutelee! Jos siis yrititte etsiä..."
+findme.wav,Hei! Täällä ollaan! Ropso täällä siis huutelee! Jos siis yrititte etsiä...
 finish.wav,"Mie sain kuulkaa hommat valmiiksi, hurraa!."
-goto.wav,"No miepä meen sinne minne käskettiin. Roboteilla on tapana tehdä niin."
-goto_complete.wav,"Täällä ollaan. Mitäs nyt sitten tehhään?"
+goto.wav,No miepä meen sinne minne käskettiin. Roboteilla on tapana tehdä niin.
+goto_complete.wav,Täällä ollaan. Mitäs nyt sitten tehhään?
 goto_failed.wav,"En mie pääse sinne minne pyyvettiin, anteeksi ihan kauheasti."
 home.wav,"Nyt mie meen kottiin nukkumaan. Heippa immeiset, siivoilemisiin!"
 map_restore.wav,"Kartta on näköjään palautettu, miepä alan lepäilemään tässä telakassa, ihanata."
@@ -49,11 +49,11 @@ no_power_charging.wav,"Mie oon vieläkii ihan reporankana. Anteeksi, miun pittä
 no_spot_on_dock.wav,"Piip piip! Miut pittää ensin siirtää sinne, voin sitten aloittaa siivoamisen."
 pause.wav,"Huhhuh, pieni tauko tullee kyllä nyt tarpeeseen. Kiitos siulle!"
 positioning.wav,"Voi ei, miehän en yhtää keksi missä mie oon. Mie koitan nyt päästä jyvälle, hetki vaan."
-power_off.wav,"Mie alan nukkumaan. Hyvää yötä ja siivoillaan taas huomenna!"
+power_off.wav,Mie alan nukkumaan. Hyvää yötä ja siivoillaan taas huomenna!
 power_off_rejected.wav,"Miut pittää ensin ottaa pois telakasta, hassu."
 power_resume_clean.wav,"Hihii, ihanaa! Mie oon taas ihan täynnä virtaa ja jatkan saman tien siivoomista, pölypallot varokoot, täältä tullaan!"
 relocate_failed.wav,"Mie en nyt yhtää osannu suunnitella miun reittiä ja mie en nyt pääse perille, anteeksi kamalasti."
-remote.wav,"Sano sie vaan minne mennään niin mie kuljen!"
+remote.wav,Sano sie vaan minne mennään niin mie kuljen!
 remote_complete.wav,"Ai miten kivaa oli, mutta nyt mie ohjaan itte itteeni välillä taas."
 restart_backtodock_ignore_forbidden_zone.wav,"En mie tiijä yhtää missä mie oon. Muutenkii tuo yks virtuaalinen este on viallinen. Mie jatkan nyt lepohetkee, mutta tiijätte tämän jutun nyt."
 restart_clean.wav,"Voi ei kuulkaa, mie taisin nyt taas kattoo karttaa väärin päin! Mie jouvun alottamaan uuvestaan, anteeks ihan hirveesti koti-immeiset."
@@ -61,12 +61,12 @@ restart_clean_fromdock.wav,"Anteeks, mutta mie oon nyt taas ihan hukassa ja kart
 restart_clean_ignore_forbidden_zone.wav,"Voi kun en mie tiijä yhtää missä mie oon. Muutenkii tuo yks virtuaalinen esteaita on ihan susi. Jos haluutte, niin mie voin kyllä alottaa siivouksen uuvestaan? Anteeksi kuitenkii."
 restart_clean_nodock.wav,"Voi ei kun mie oon iha hukassa ja miun karttakin joutais tuonne roskiin. Mie alotan taas alusta, anteeks ihan tosi paljon."
 restart_spot_ignore_forbidden_zone.wav,"En mie vaan tiijä yhtää missä mie oon. Tuo virtuaalinen este on muuten viallinen. Jos työ haluutte, mie voin kyllä tuota pistesiivousta koittaa jatkaa."
-resume_backtodock.wav,"Mie kuulkee oon iha eksyksissä ja miun kartasta ei ole mittää hyötyä. Mie koitan nyt ees päästä kotiin."
+resume_backtodock.wav,Mie kuulkee oon iha eksyksissä ja miun kartasta ei ole mittää hyötyä. Mie koitan nyt ees päästä kotiin.
 resume_clean.wav,"Ihanaa, miepä jatkan puuhia! Siivoominen on parasta mitä akkujen lataamisen jälkeen on!"
 resume_home.wav,"Kiitos ihana immeinen, mie jatkan tästä matkaa takaisin kotiin lepäämään."
 resume_room.wav,"Nyt pölypallot pelätkää, Ropso täältä jatkaa matkaa ja käy läpi joka huoneen, ha ha ha haa!"
-resume_spot.wav,"No miepä kuule jatkan nyt tuota pistesiivousta."
-resume_zone.wav,"No nyt mie jatkan tuon alueen siivousta sitte. Onhan sieltä varmasti sukat ja muut poistettu?"
+resume_spot.wav,No miepä kuule jatkan nyt tuota pistesiivousta.
+resume_zone.wav,No nyt mie jatkan tuon alueen siivousta sitte. Onhan sieltä varmasti sukat ja muut poistettu?
 return_no.wav,"En mie päässytkää takasi, anteeksi kaikille."
 return_yes.wav,"Huhuu, mie en löydä miun telakkaa! Voisiko joku kiltti koti-immeinen auttaa?"
 room.wav,"Nyt mie pistän joka huoneen kiiltämään viimesen päälle! Paitsi ehkä Markuksen huoneen, se on aina niin täynnä tavaraa."
@@ -74,29 +74,27 @@ room_complete.wav,"Nyt mie sain taas siivottua kaikki huoneet, mitäpä koti-imm
 room_failed.wav,"Mie en kyllä saanu kaikkia huoneita siivottua, anteeksi ihan kamalasti. Helpottais jos olis kädet ovien aukomiseen ja esteiden poistamiseen. Mie meen tästä kuitenkii kotiin lepäilemään jos ei haittaa."
 room_partialdone.wav,"Mie kuulkee imuroin ja puunasin ihan joka paikan ja voisin nyt mennä kotiin. Ai niin, en muuten ihan joka paikkaa putsannutkaa kun en kaikkialle päässyt. Anteeksi, jos teen seuraavalla kertaa?"
 saving_map.wav,"Hmm joo miepä vähän tutkailen tätä karttaa, hetki vaan."
-spot.wav,"Mie alotan nyt imuroimaan tuolta mistä sie osotit."
+spot.wav,Mie alotan nyt imuroimaan tuolta mistä sie osotit.
 start.wav,"Hihii, mie pääsen taas imuroimaan, ihanaa!"
-stop.wav,"Nyt on imurointi taas tehty tältä kertaa."
+stop.wav,Nyt on imurointi taas tehty tältä kertaa.
 stop_clean.wav,"Selvä, mie pysähyn nyt sitte hetkeksi."
 stop_goto.wav,"Ihan miten vaan, miepä pysäytän sitte hetkeksi."
 stop_room.wav,"Selvä, antaa huoneiden imuroinnin odottaa hetkisen."
 stop_scheduled_clean.wav,"Mie oon ihan hukassa ja mie en nyt voi alottaa siivousta. Anteeksi, mie en tiijä miks kartta on nyt ihan sekasin."
-stop_spot.wav,"Mie pysäytän hetkeks."
-stop_zone.wav,"Mie pysäytän vähäks aikaa."
+stop_spot.wav,Mie pysäytän hetkeks.
+stop_zone.wav,Mie pysäytän vähäks aikaa.
 sysupd_complete.wav,"Hihii, kuulkee immeiset, mie sain firmware-päivityksiä! Tää on melkein ku robotti-imurin joulu!"
-sysupd_failed.wav,"Miulla tuli just joku ongelma noitten päivitysten kanssa ja otan nyt tuon aiemman version takas käyttöön."
+sysupd_failed.wav,Miulla tuli just joku ongelma noitten päivitysten kanssa ja otan nyt tuon aiemman version takas käyttöön.
 sysupd_notready.wav,"Kuule, miulla pittää olla tarpeeks akkua että voin päivittää. Muuten voi joku mennä pahasti mönkään."
 sysupd_start.wav,"Mie alan nyt päivittelemään, saattaa kestään muutaman minuutin."
 sysupd_wip.wav,"Mie päivitän nyt, ootatko hetken."
 timed_clean.wav,"Moikka moi koti-immeiset, Ropso aloitaa nyt taas lempipuuhansa! Onko sukat ja lelut pois lattioilta?"
-wifi_reset.wav,"Mie nyt vähän vaihtelen tuota fifi-yhteyttä."
-zone.wav,"Miepä alan imuroimaan sieltä mistä pyysit."
+wifi_reset.wav,Mie nyt vähän vaihtelen tuota fifi-yhteyttä.
+zone.wav,Miepä alan imuroimaan sieltä mistä pyysit.
 zone_complete.wav,"No niin, se on nyt valmis! Mie meen nyt kotiin, heippa kaikille!"
 zone_failed.wav,"Mie en saanu ihan joka paikkaa putsattua, kun tuli esteitä matkalla. Anteeksi, mutta mie meen nyt kotiin välillä."
 zone_partialdone.wav,"Mie sain tuon alueen pääosin imuroitua, mutta en päässy ihan joka paikkaan. Mie meen nyt kotiin, heippa vaan!"
 obstacle_detected,Havaitsin esteen reitillä!
-obstacle_detected_2,"Varovasti, täällä on jotain tiellä."
-obstacle_detected_3,"Este havaittu, kierrän sen."
 room_entered,Siirryn huoneeseen.
 room_22124,Miepä meen makuhuoneeseen.
 room_22125,Miepä meen keittiöön.
@@ -111,8 +109,16 @@ room_22133,Miepä meen toimistoon.
 room_22134,Miepä meen harrastehuoneeseen.
 room_22135,Miepä meen pukuhuoneeseen.
 room_22136,Miepä meen kylpyhuoneeseen.
-obstacle_detected_kaapeli,Varokaa kaapelia!
-obstacle_detected_kaapeli_2,"Kaapeli tiellä, väistän."
-obstacle_detected_kenka,Kenkä tiellä!
-obstacle_detected_lelu,"Joku lelu lattialla, varon sitä."
-obstacle_detected_vesikulho,Vesikulho lattialla!
+obstacle_detected_cable,"Kaapeli tiellä, väistän sitä!"
+obstacle_detected_cable_2,Varokaa johtoa!
+obstacle_detected_pet_waste,"Voi ei, lemmikin jätös lattialla!"
+obstacle_detected_shoes,"Kenkä tiellä, varon!"
+obstacle_detected_poop,"Jätös lattialla, kierrän sen!"
+obstacle_detected_pedestal,Jalusta tiellä!
+obstacle_detected_extension_cord,Jatkojohto reitillä!
+obstacle_detected_weighting_scale,"Vaaka lattialla, väistän."
+obstacle_detected_clothes,Vaatteita lattialla!
+obstacle_detected_dustpan,Rikkalapio tiellä!
+obstacle_detected_furniture_with_a_crossbar,Huonekalu tiellä!
+obstacle_detected_pet,"Lemmikki lattialla, varon!"
+obstacle_detected_fabric_paper_balls,Kangas- tai paperipallo tiellä!

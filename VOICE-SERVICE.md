@@ -251,3 +251,13 @@ Run after editing the csv: `.venv/bin/python sync_csv.py [set]`
 generic `obstacle_detected`. Add typed lines to audio_fi.csv as
 `obstacle_detected_<slug>[_N]` (examples seeded: kaapeli, kenkä, lelu, vesikulho),
 then run `sync_csv.py`. Unknown types use the generic texts.
+
+## Official obstacle type matching
+
+Obstacle keys use the parser's official `KNOWN_OBSTACLE_TYPES` names
+(vacuum_map_parser_roborock): `obstacle_detected_<official_name_slug>`
+(cable, pet_waste, shoes, poop, pedestal, extension_cord, weighting_scale,
+clothes, dustpan, furniture_with_a_crossbar, pet, fabric_paper_balls), plus
+`obstacle_detected_type_<int>` for the raw numeric type. Resolution order:
+`type_<int>` → official-name slug → generic `obstacle_detected`. Add lines in
+audio_fi.csv as `obstacle_detected_<official_slug>[_N]` and run sync_csv.py.
