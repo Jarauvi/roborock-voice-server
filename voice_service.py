@@ -1,8 +1,8 @@
 """Ropso voice service: REST API + optional event monitor over the local Roborock server.
 
 Voice sets live under /opt/kotikallio/data/roborock/voice-sets/<set>/ with
-clips/*.wav and events.json (event -> list of clip names, one is picked at random).
-The active set is named in voice-sets/active.txt.
+clips/*.wav, events.json, and rooms.json. Event and room entries resolve to a
+recorded clip, prewritten text + TTS, or AI-generated text + TTS.
 
 API (default http://0.0.0.0:8090):
   GET  /api/status                 robot status, volume, current sound pack, active set
@@ -11,9 +11,12 @@ API (default http://0.0.0.0:8090):
   GET  /api/sets                   list voice sets
   GET  /api/sets/active            active set name
   POST /api/sets/activate {"set": "name"}
-  GET  /api/events                 event -> clips mapping of the active set
+  GET  /api/events                 unified event strategies for the active set
+  GET  /api/rooms                  room names and strategies for the active set
+  GET  /api/map/rooms              room IDs/names exposed by the robot's map
+  POST /api/resolve                resolve a strategy without playing audio
   POST /api/speak  {"clip": "findme.wav"}          play one clip (no volume management)
-  POST /api/play   {"event": "home"}               boosted muted playback, random clip
+  POST /api/play   {"event": "home"}               boosted muted strategy playback
   POST /api/play   {"clip": "pause.wav"}           boosted muted playback, exact clip
 
 Monitor mode (foreground, Ctrl+C to stop, restores volume on exit):
@@ -22,7 +25,6 @@ Monitor mode (foreground, Ctrl+C to stop, restores volume on exit):
 import argparse
 import asyncio
 import json
-import random
 import re
 import secrets
 import time
@@ -37,62 +39,29 @@ import rooms
 import tts
 from map_events import Announcement, MapEventTracker
 
-BASE = Path(__file__).resolve().parent
 SETS_DIR = Path("/opt/kotikallio/data/roborock/voice-sets")
 ACTIVE_FILE = SETS_DIR / "active.txt"
-ROOM_NAMES_FILE = BASE / "room_names.json"
-ROOM_AUDIO_FILE = BASE / "room_audio.json"
-
-
-def load_room_name_overrides() -> dict:
-    try:
-        data = json.loads(ROOM_NAMES_FILE.read_text())
-    except (OSError, ValueError):
-        return {}
-    return data if isinstance(data, dict) else {}
-
-
 def current_map_id(status: dict) -> int | None:
     map_status = status.get("map_status")
     return (map_status >> 2) if isinstance(map_status, int) else None
 
 
-def room_audio_clip(map_id, room_id) -> str | None:
-    try:
-        mapping = json.loads(ROOM_AUDIO_FILE.read_text())
-    except (OSError, ValueError):
-        return None
-    if not isinstance(mapping, dict):
-        return None
-    rooms = mapping.get(str(map_id), mapping.get("default", {}))
-    if not isinstance(rooms, dict):
-        return None
-    clip = rooms.get(str(room_id))
-    return clip if isinstance(clip, str) else None
-
-
 def active_set_name() -> str:
     try:
-        name = ACTIVE_FILE.read_text().strip()
-    except OSError:
-        name = ""
-    if name and (SETS_DIR / name / "events.json").is_file():
-        return name
-    available = [p.name for p in SETS_DIR.iterdir() if p.is_dir()]
-    if not available:
-        raise web.HTTPNotFound(text="no voice sets found")
-    return available[0]
+        return rooms.active_set_name()
+    except FileNotFoundError as exc:
+        raise web.HTTPNotFound(text=str(exc)) from exc
 
 
 def set_dir(name: str) -> Path:
-    path = (SETS_DIR / name).resolve()
-    if SETS_DIR.resolve() not in path.parents or not path.is_dir():
-        raise web.HTTPNotFound(text=f"unknown voice set {name!r}")
-    return path
+    try:
+        return rooms.set_dir(name)
+    except FileNotFoundError as exc:
+        raise web.HTTPNotFound(text=str(exc)) from exc
 
 
 def load_events(name: str) -> dict:
-    return json.loads((set_dir(name) / "events.json").read_text())
+    return rooms.load_events_raw(name)
 
 
 def resolve_clip(name: str, event: str | None) -> tuple[Path, str]:
@@ -100,10 +69,10 @@ def resolve_clip(name: str, event: str | None) -> tuple[Path, str]:
     active = active_set_name()
     clips = set_dir(active) / "clips"
     if event:
-        options = load_events(active).get(event)
-        if not options:
-            raise web.HTTPBadRequest(text=f"event {event!r} not mapped in set {active!r}")
-        clip = random.choice(options)
+        resolved = rooms.resolve_event_announcement(event, name=active)
+        if resolved["kind"] != "audio":
+            raise web.HTTPBadRequest(text=f"event {event!r} has no audio clip in set {active!r}")
+        clip = resolved["file"]
         return clips / clip, event
     if not clip_is_safe(name):
         raise web.HTTPBadRequest(text="clip must be a plain .wav filename")
@@ -115,6 +84,16 @@ def resolve_clip(name: str, event: str | None) -> tuple[Path, str]:
 
 def clip_is_safe(name: str) -> bool:
     return name.endswith(".wav") and "/" not in name and "\\" not in name and ".." not in name
+
+
+def redact_secrets(value):
+    if isinstance(value, dict):
+        return {key: ("<configured>" if key.lower() in {"key", "api_key", "token"} and item
+                      else redact_secrets(item))
+                for key, item in value.items()}
+    if isinstance(value, list):
+        return [redact_secrets(item) for item in value]
+    return value
 
 
 async def robot_status(rpc) -> dict:
@@ -164,35 +143,75 @@ async def handle_activate_set(request):
 async def handle_events(request):
     name = active_set_name()
     raw = rooms.load_events_raw(name)
-    events = {ev: rooms._normalize_entry(e) for ev, e in raw.items()}
+    events = {ev: rooms.normalize_entry(e) for ev, e in raw.items()}
     texts = {}
     meta_file = set_dir(name) / "clips.json"
     if meta_file.is_file():
         texts = {k: v.get("text", "") for k, v in json.loads(meta_file.read_text()).items()}
-    for ev, entry in events.items():
-        entry["audio"] = [{"file": c, "text": texts.get(c, "")} for c in entry["audio"]]
-    return web.json_response({"set": name, "events": events})
+    for entry in events.values():
+        entry["audio_files"] = [{"file": c, "text": texts.get(c, "")}
+                                for c in entry["audio"]]
+    return web.json_response({"set": name, "events": redact_secrets(events)})
 
 
 async def handle_update_event(request):
     event = request.match_info["event"]
     body = await request.json()
     entry = rooms.update_event(event, body)
-    return web.json_response({"set": active_set_name(), "event": event, "entry": entry})
+    return web.json_response({"set": active_set_name(), "event": event,
+                              "entry": redact_secrets(entry)})
+
+
+def resolve_request(event: str, context: dict | None = None, room_id=None) -> dict:
+    context = context or {}
+    alt_keys = []
+    if event == "obstacle_detected":
+        from vacuum_map_parser_roborock.map_data_parser import RoborockMapDataParser
+        obstacle_type = context.get("type")
+        if isinstance(obstacle_type, int):
+            alt_keys.append(f"obstacle_detected_type_{obstacle_type}")
+            description = RoborockMapDataParser.KNOWN_OBSTACLE_TYPES.get(obstacle_type)
+            if description:
+                alt_keys.append("obstacle_detected_" + re.sub(
+                    r"[^a-z0-9]+", "_", description.lower()).strip("_"))
+    if room_id is not None:
+        alt_keys.insert(0, f"room_entered_{room_id}")
+    return rooms.resolve_announcement(event, context=context, room_id=room_id,
+                                     alt_keys=alt_keys)
 
 
 async def handle_rooms(request):
+    name = active_set_name()
+    return web.json_response({"set": name, "config": redact_secrets(rooms.load_rooms(name))})
+
+
+async def handle_map_rooms(request):
     async with connect() as (rpc, _):
         status = await rpc("get_status")
         maps = await rpc("get_multi_maps_list")
     map_id = current_map_id(status)
-    names = MapEventTracker.room_names(maps, map_id, load_room_name_overrides())
-    rooms = [{"id": room_id, "name": name,
-              "clip": room_audio_clip(map_id, room_id)}
-             for room_id, name in sorted(names.items())]
-    return web.json_response({"map_id": map_id, "rooms": rooms,
-                              "overrides_file": str(ROOM_NAMES_FILE),
-                              "audio_file": str(ROOM_AUDIO_FILE)})
+    names = MapEventTracker.room_names(maps, map_id)
+    return web.json_response({"map_id": map_id,
+                              "rooms": [{"id": room_id, "name": name}
+                                        for room_id, name in sorted(names.items())]})
+
+
+async def handle_resolve(request):
+    """Resolve an event to a plan without connecting to or playing on the robot."""
+    body = await request.json()
+    event = body.get("event")
+    context = body.get("context", {})
+    room_id = body.get("room_id")
+    if not isinstance(event, str) or not event:
+        raise web.HTTPBadRequest(text="event required")
+    if not isinstance(context, dict):
+        raise web.HTTPBadRequest(text="context must be an object")
+    if room_id is not None:
+        try:
+            room_id = int(room_id)
+        except (TypeError, ValueError):
+            raise web.HTTPBadRequest(text="room_id must be an integer") from None
+    return web.json_response(redact_secrets(resolve_request(event, context, room_id)))
 
 
 async def handle_speak(request):
@@ -208,28 +227,39 @@ async def handle_speak(request):
 
 
 async def play_resolved(rpc, resolved: dict, current: dict):
-    """Play a unified resolution {kind: audio|text|ai}: clip, TTS text, or AI-generated text."""
+    """Render the selected strategy, then send its audio through one player."""
     import tempfile
     if resolved["kind"] == "audio":
-        path = set_dir(resolved["set"]) / "clips" / resolved["file"]
+        filename = resolved["file"]
+        if not clip_is_safe(filename):
+            raise ValueError("clip must be a plain .wav filename")
+        path = set_dir(resolved["set"]) / "clips" / filename
+        if not path.is_file():
+            raise FileNotFoundError(f"clip {filename!r} not in set {resolved['set']!r}")
         audio = encode_clip(path)
         label = path.name
     elif resolved["kind"] in ("text", "ai"):
         engine = resolved.get("tts") or {"engine": "none"}
+        if engine.get("engine") in (None, "none"):
+            return "skipped: no TTS engine configured", f"{resolved['kind']}:{resolved.get('text', '')}"
         text = resolved.get("text")
-        if resolved["kind"] == "ai" or (not text and engine.get("engine") == "ai"):
-            text = tts.generate_text(resolved["event"], json.dumps(resolved.get("context", {}),
-                                                                ensure_ascii=False), engine)
-        render_engine = engine if engine.get("engine") != "ai" else {
-            **engine, "engine": engine.get("render_engine", "piper-local")}
-        wav_bytes = tts.render_text(text, render_engine)
+        if resolved["kind"] == "ai":
+            ai_cfg = resolved.get("ai") or {"engine": "none"}
+            if ai_cfg.get("engine") in (None, "none"):
+                return "skipped: no AI text generator configured", "ai"
+            text = await asyncio.to_thread(tts.generate_text, resolved["event"],
+                                           resolved.get("context", {}), ai_cfg)
+        wav_bytes = await asyncio.to_thread(tts.render_text, text, engine)
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
             f.write(wav_bytes)
             tmp = f.name
-        audio = encode_clip(Path(tmp))
+        try:
+            audio = encode_clip(Path(tmp))
+        finally:
+            Path(tmp).unlink(missing_ok=True)
         label = f"tts:{text[:48]}"
     else:
-        return "skipped: nothing mapped", None
+        return "skipped: no output strategy configured", None
     reply = await play_boosted(rpc, audio, expected=current,
                                positioning=resolved.get("event") == "positioning")
     return reply, label
@@ -242,8 +272,7 @@ async def handle_play(request):
     if not isinstance(body.get("clip"), str) and not isinstance(body.get("event"), str):
         raise web.HTTPBadRequest(text="clip or event required")
     if body.get("event"):
-        resolved = rooms.resolve_event_announcement(body["event"],
-                                                    context=body.get("context"))
+        resolved = resolve_request(body["event"], body.get("context"), body.get("room_id"))
     else:
         resolved = {"kind": "audio", "file": body["clip"], "set": active_set_name(),
                     "event": body.get("event")}
@@ -261,56 +290,40 @@ async def handle_play(request):
                               "set": resolved["set"]})
 
 
-async def handle_get_rooms(request):
-    name = active_set_name()
-    return web.json_response({"set": name, "config": rooms.load_rooms(name)})
-
-
 async def handle_update_room(request):
     room_id = int(request.match_info["room_id"])
     body = await request.json()
     entry = rooms.update_room(room_id, body)
-    return web.json_response({"set": active_set_name(), "room": entry})
+    return web.json_response({"set": active_set_name(), "room": redact_secrets(entry)})
 
 
 async def handle_announce(request):
-    """Voice an announcement for a room: pre-recorded clip, prewritten text
-    via TTS, or AI-generated text via TTS — resolved from the set's rooms.json."""
+    """Resolve a semantic event and play its selected output strategy."""
     body = await request.json()
     room_id = body.get("room_id")
     event = body.get("event", "room_entered")
-    if room_id is None:
-        raise web.HTTPBadRequest(text="room_id required")
-    room_id = int(room_id)
-    resolved = rooms.resolve_room_announcement(room_id, event)
-    if resolved["kind"] == "none" and body.get("text"):
+    if not isinstance(event, str):
+        raise web.HTTPBadRequest(text="event must be a string")
+    context = body.get("context", {})
+    if not isinstance(context, dict):
+        raise web.HTTPBadRequest(text="context must be an object")
+    if body.get("text"):
+        resolved = resolve_request(event, context, room_id)
         resolved = {**resolved, "kind": "text", "text": body["text"],
-                    "tts": body.get("tts") or rooms.load_rooms()["default_tts"]}
+                    "tts": body.get("tts") or resolved.get("tts")}
+    else:
+        resolved = resolve_request(event, context, room_id)
     if resolved["kind"] == "none":
-        return web.json_response({"reply": "skipped", "reason": "no audio or texts for room",
-                                   "room": resolved})
+        return web.json_response({"reply": "skipped", "reason": "no output strategy configured",
+                                  "announcement": redact_secrets(resolved)})
     async with connect() as (rpc, _):
         status = await rpc("get_status")
         if status.get("dnd_enabled") != 0:
-            return web.json_response({"reply": "skipped", "reason": "quiet hours", "room": resolved})
-        if resolved["kind"] == "audio":
-            path = set_dir(active_set_name()) / "clips" / resolved["file"]
-            audio = encode_clip(path)
-        else:
-            text = resolved["text"]
-            engine = resolved.get("tts") or {"engine": "none"}
-            if engine.get("engine") == "ai" and not resolved.get("text_generated"):
-                text = tts.generate_text(event, resolved["room_name"], engine)
-                resolved["text_generated"] = text
-            wav_bytes = tts.render_text(text, {**engine, "engine": engine.get("render_engine", "piper-local")}
-                                         if engine.get("engine") == "ai" else engine)
-            import tempfile
-            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
-                f.write(wav_bytes)
-                tmp = f.name
-            audio = encode_clip(Path(tmp))
-        reply = await play_boosted(rpc, audio, expected=status)
-    return web.json_response({"reply": reply, "room": resolved, "set": active_set_name()})
+            return web.json_response({"reply": "skipped", "reason": "quiet hours",
+                                      "announcement": redact_secrets(resolved)})
+        reply, label = await play_resolved(rpc, resolved, status)
+    return web.json_response({"reply": reply, "output": label,
+                              "announcement": redact_secrets(resolved), "set": active_set_name()})
 
 
 async def monitor():
@@ -355,45 +368,26 @@ async def monitor():
                         last_maps_poll = now
                     map_id = current_map_id(current)
                     map_bytes = await rpc("get_map_v1")
+                    room_names = MapEventTracker.room_names(maps_response, map_id)
+                    set_rooms = rooms.load_rooms().get("rooms", {})
+                    for room_key, room_entry in set_rooms.items():
+                        if room_entry.get("name"):
+                            try:
+                                room_names[int(room_key)] = room_entry["name"]
+                            except (TypeError, ValueError):
+                                continue
                     for announcement in map_events.update(
-                            map_bytes, map_id=map_id,
-                            room_names=map_events.room_names(
-                                maps_response, map_id, load_room_name_overrides())):
+                            map_bytes, map_id=map_id, room_names=room_names):
                         await deliver_announcement(rpc, announcement, current)
                 except Exception as exc:
                     print(time.strftime("%H:%M:%S"), f"map monitor failed: {exc}", flush=True)
 
 
 async def deliver_announcement(rpc, announcement: Announcement, current: dict):
-    """Dispatch meaning-first announcements through the unified audio/text/TTS resolver."""
-    if announcement.event == "room_entered":
-        room_id = announcement.data.get("room_id")
-        resolved = rooms.resolve_room_announcement(room_id, "room_entered")
-        if resolved["kind"] == "none" and announcement.text:
-            resolved = {**resolved, "kind": "text", "text": announcement.text,
-                        "tts": rooms.load_rooms().get("default_tts") or {"engine": "none"}}
-    else:
-        alt_keys = None
-        if announcement.event == "obstacle_detected":
-            from vacuum_map_parser_roborock.map_data_parser import RoborockMapDataParser
-            otype = announcement.data.get("type")
-            keys = []
-            if isinstance(otype, int):
-                keys.append(f"obstacle_detected_type_{otype}")
-                official = RoborockMapDataParser.KNOWN_OBSTACLE_TYPES.get(otype)
-                if official:
-                    keys.append("obstacle_detected_" + re.sub(r"[^a-z0-9]+", "_", official.lower()).strip("_"))
-            keys.append("obstacle_detected")
-            alt_keys = keys
-        resolved = rooms.resolve_event_announcement(
-            announcement.event, context={**announcement.data, "text": announcement.text},
-            alt_keys=alt_keys)
-        # Semantic detections (obstacle_detected etc.) carry their own sentence;
-        # prefer it over a random prewritten text unless an audio clip is mapped.
-        if announcement.text and resolved["kind"] != "audio":
-            resolved = {**resolved, "kind": "text", "text": announcement.text,
-                        "tts": resolved.get("tts") or rooms.load_rooms().get("default_tts")
-                        or {"engine": "none"}}
+    """Send the same semantic announcement through the shared resolver."""
+    context = dict(announcement.data)
+    room_id = context.get("room_id") if announcement.event == "room_entered" else None
+    resolved = resolve_request(announcement.event, context, room_id)
     print(time.strftime("%H:%M:%S"), f"event {announcement.event} -> {resolved['kind']}", flush=True)
     try:
         reply, label = await play_resolved(rpc, resolved, current)
@@ -413,9 +407,10 @@ def make_app() -> web.Application:
     app.router.add_get("/api/events", handle_events)
     app.router.add_put("/api/events/{event}", handle_update_event)
     app.router.add_get("/api/rooms", handle_rooms)
+    app.router.add_get("/api/map/rooms", handle_map_rooms)
+    app.router.add_post("/api/resolve", handle_resolve)
     app.router.add_post("/api/speak", handle_speak)
     app.router.add_post("/api/play", handle_play)
-    app.router.add_get("/api/rooms", handle_get_rooms)
     app.router.add_put("/api/rooms/{room_id}", handle_update_room)
     app.router.add_post("/api/announce", handle_announce)
     return app

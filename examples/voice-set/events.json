@@ -1,0 +1,17 @@
+{
+  "home": {
+    "strategy": ["audio", "prewritten_tts", "ai_tts"],
+    "audio": ["home.wav", "home_alt.wav"],
+    "texts": ["Miepä lähen kotia.", "Nyt mie meen kotia latautumaan."]
+  },
+  "obstacle_detected": {
+    "strategy": ["prewritten_tts", "ai_tts"],
+    "audio": [],
+    "texts": ["Havaitsin esteen, kierrän sen varovasti.", "Tuossa on jotakin tiellä, miepä väistän."]
+  },
+  "obstacle_detected_type_3": {
+    "strategy": ["ai_tts"],
+    "audio": [],
+    "texts": []
+  }
+}

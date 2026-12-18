@@ -1,0 +1,79 @@
+"""Convert Roborock map deltas into structured semantic announcements."""
+from dataclasses import dataclass
+
+from roborock.map.map_parser import MapParser, MapParserConfig
+
+
+@dataclass(frozen=True)
+class Announcement:
+    event: str
+    text: str
+    data: dict
+
+
+class MapEventTracker:
+    """Detect current-room transitions and newly reported obstacles."""
+
+    def __init__(self):
+        self.parser = MapParser(MapParserConfig())
+        self.map_id = object()
+        self.room_id = None
+        self.obstacles = set()
+        self.seeded = False
+
+    @staticmethod
+    def room_names(maps_response, current_map):
+        if isinstance(maps_response, list) and maps_response:
+            maps_response = maps_response[0]
+        if not isinstance(maps_response, dict):
+            return {}
+        for info in maps_response.get("map_info", []) or []:
+            if not isinstance(info, dict) or info.get("map_flag", info.get("mapFlag")) != current_map:
+                continue
+            names = {}
+            for room in info.get("rooms", []) or []:
+                if isinstance(room, dict) and isinstance(room.get("id"), int):
+                    name = room.get("iot_name") or room.get("name") or f"huone {room['id']}"
+                    names[room["id"]] = str(name)
+            return names
+        return {}
+
+    def update(self, map_bytes, *, map_id=None, room_names=None):
+        parsed = self.parser.parse(map_bytes)
+        data = parsed.map_data if parsed else None
+        if data is None:
+            return []
+        if map_id != self.map_id:
+            self.map_id = map_id
+            self.room_id = None
+            self.obstacles.clear()
+            self.seeded = False
+
+        result = []
+        room_id = data.vacuum_room
+        if room_id is not None:
+            if self.room_id is not None and room_id != self.room_id:
+                room_name = (room_names or {}).get(room_id, f"huone {room_id}")
+                result.append(Announcement("room_entered", "", {
+                    "map_id": map_id, "room_id": room_id, "room_name": room_name,
+                }))
+            self.room_id = room_id
+
+        obstacles = (data.obstacles_with_photo or []) + (data.obstacles or [])
+        for obstacle in obstacles:
+            details = obstacle.details
+            key = (round(obstacle.x), round(obstacle.y), details.type)
+            if key in self.obstacles:
+                continue
+            self.obstacles.add(key)
+            if not self.seeded:
+                continue
+            description = details.description or f"tunnistamaton este ({details.type})"
+            confidence = details.confidence_level
+            result.append(Announcement("obstacle_detected", "", {
+                "type": details.type, "description": description,
+                "confidence": confidence, "photo_id": details.photo_name,
+                "x": obstacle.x, "y": obstacle.y,
+            }))
+        self.seeded = True
+        return result

@@ -24,10 +24,15 @@ cd /home/jarno/ropso-voice-pack
 | GET | /api/sets | – | `{"sets": [...], "active": "..."}` |
 | GET | /api/sets/active | – | active set name |
 | POST | /api/sets/activate | `{"set": "default"}` | switch whole voice set |
-| GET | /api/events | – | event → clip list of active set |
-| GET | /api/rooms | – | current map room IDs and resolved names |
+| GET | /api/events | – | unified event strategy configuration |
+| GET | /api/rooms | – | active voice set's room configuration |
+| GET | /api/map/rooms | – | current map room IDs and detected names |
+| POST | /api/resolve | `{"event": "...", "context": {...}}` | resolve a strategy without playing audio |
 | POST | /api/speak | `{"clip": "findme.wav"}` | play one clip immediately |
-| POST | /api/play | `{"event": "home"}` or `{"clip": "pause.wav"}` | boosted muted playback (random clip per event) |
+| POST | /api/play | `{"event": "home"}` or `{"clip": "pause.wav"}` | boosted muted playback |
+| POST | /api/announce | `{"event": "room_entered", "room_id": 22125}` | resolve and play a semantic announcement |
+| PUT | /api/events/{event} | `{...strategy configuration...}` | update one event configuration |
+| PUT | /api/rooms/{room_id} | `{...strategy configuration...}` | update one room configuration |
 
 The API accepts every event key in the active set's `events.json`. Monitor mode
 automatically emits only events that can be inferred from S6 MaxV status:
@@ -48,7 +53,7 @@ does not guess at events such as firmware-update phases, button-specific
 commands, partial room/zone results, or find-me requests when status does not
 identify those causes. Each monitor event must also exist in the active set's
 `events.json`; one clip is picked at random when a clip event has multiple
-clips. Map announcements use the separate text/metadata path below.
+clips. Map announcements use the same strategy resolver and playback path below.
 
 ## Map announcements and speech output
 
@@ -60,43 +65,12 @@ and `obstacle_detected` announcements on changes, including reported confidence
 when available. Room names are taken from the map list when available; otherwise
 the room number is used.
 
-These announcements carry an event name, structured data, and prepared text,
-separate from static voice-set clip events. A room entry plays its configured
-clip when one exists; otherwise room and obstacle text is written to the
-service log because no text-to-speech provider is configured. A future TTS or
-AI-to-TTS renderer can consume the same announcement contract without changing
-map detection or event tracking.
-
-Room name overrides live in `room_names.json` in the project directory. First
-call `GET /api/rooms` to see the current map ID and room IDs, then edit the file:
-
-```json
-{
-  "<map_id>": {
-    "<room_id>": "Kitchen"
-  }
-}
-```
-
-Use the numeric IDs as JSON string keys. Overrides take priority over Roborock's
-room names and are re-read during map polling, so editing the file does not
-require a service restart. A `default` object can be used instead of a map ID
-when the same room IDs and names should apply to every map.
-
-Optional room-entry clips are configured separately in `room_audio.json`, using
-the same map and room IDs:
-
-```json
-{
-  "<map_id>": {
-    "<room_id>": "kitchen.wav"
-  }
-}
-```
-
-The WAV must exist in the active voice set's `clips/` directory. `GET /api/rooms`
-shows the clip assigned to each room. Both JSON files are re-read during map
-polling, so edits take effect without restarting the service.
+Map events carry structured context (room ID/name, obstacle type, confidence,
+and optional photo ID) into the same resolver used by REST events. `/api/resolve`
+shows which strategy would be selected without connecting to the robot or
+playing audio. Room names and per-room output settings live together in the
+active voice set's `rooms.json`; `/api/map/rooms` reports the IDs/names exposed
+by the robot for mapping those entries.
 
 ## Home Assistant
 
@@ -185,57 +159,89 @@ when cleaning is attempted with the bin missing or after it has been reattached.
 The monitor maps `error 9 appears` → `bin_out` and `error 9 clears` → `bin_in`.
 Restart the monitor after code changes: it only loads `prompts.py` at startup.
 
-## Room-aware announcements (unified rooms.json)
+## Announcement strategy configuration
 
-One file per voice set — `/opt/kotikallio/data/roborock/voice-sets/<set>/rooms.json` —
-maps each room to **both** pre-recorded audio and TTS texts:
+Runnable configuration examples are in [`examples/voice-set`](examples/voice-set).
+Copy the JSON files into a voice set to adapt them. They use placeholder clip
+names and require a configured TTS renderer before text strategies can resolve.
+
+Both `events.json` and `rooms.json` use the same event-entry fields. Each entry
+can configure three independent output strategies:
+
+- `audio`: one or more WAV files; a file is chosen randomly.
+- `texts`: one or more prewritten sentences; a sentence is chosen randomly and
+  rendered with TTS.
+- `ai`: an AI text-generation configuration. It receives the event name and
+  structured context, then the generated sentence is rendered with TTS.
+
+`strategy` sets the ordered fallback policy. Its default is
+`["audio", "prewritten_tts", "ai_tts"]`: use a configured audio set first,
+then configured prewritten text + TTS, then configured AI + TTS. Use a one-item
+list to require a specific mode. The `tts` object controls speech rendering;
+`ai` controls text generation. They are separate providers and settings.
 
 ```json
-{"default_tts": {"engine": "none"},
- "rooms": {"22125": {"name": "Keittiö",
-                     "audio": ["room.wav"],
-                     "texts": ["Miepä meen keittiöön."],
-                     "tts": {"engine": "piper-local", "voice": "fi_FI-..."}}}}
+{
+  "default_tts": {"engine": "piper-local", "voice": "fi_FI-harri"},
+  "default_ai": {
+    "engine": "openai-compatible",
+    "url": "https://example.invalid/v1/chat/completions",
+    "key_env": "ROPSO_AI_KEY",
+    "model": "small-model",
+    "system": "Write a brief, natural Finnish robot announcement.",
+    "prompt_template": "Announce {event}. Context: {context}"
+  },
+  "rooms": {
+    "22125": {
+      "name": "Keittiö",
+      "strategy": ["audio", "prewritten_tts", "ai_tts"],
+      "audio": ["room.wav"],
+      "texts": ["Miepä meen keittiöön!", "Keittiöön sitä mennään."],
+      "tts": null,
+      "ai": null
+    }
+  }
+}
 ```
 
-Resolution order per announcement: `audio` (random clip) → `texts` (random text)
-→ rendered via `tts` engine (room override, else `default_tts`). Engines
-(`tts.py`): `piper-local`, `online` (HTTP TTS API), `ai` (LLM generates the text,
-then renders via `render_engine`). Set `audio: []` to force TTS for a room.
+Each event uses the same fields, for example:
 
-API:
-- `GET /api/rooms` — active set's rooms.json
-- `PUT /api/rooms/{room_id}` — update `{name, audio, texts, tts}` (merge)
-- `POST /api/announce {"event": "room_entered", "room_id": 22125}` — resolve + play
-  (optional `"text"` forces a one-off text; `"tts"` overrides the engine)
+```json
+{
+  "obstacle_detected_poop": {
+    "strategy": ["audio", "prewritten_tts", "ai_tts"],
+    "audio": [],
+    "texts": ["Jätös havaittu, kierrän sen!"],
+    "ai": null,
+    "tts": null
+  }
+}
+```
 
-The 13 room names are seeded from the robot's map (22124 Makuuhuone … 22136 Kylpyhuone).
+Per-entry `tts`/`ai` settings override the voice-set defaults. The default
+resolver accepts the existing `{audio, texts, tts}` entries and legacy
+audio-only lists, so existing voice-set data remains usable during migration.
+If text modes are configured but no renderer exists, resolution reports them as
+unavailable instead of attempting playback.
 
-## Unified event mappings (audio + TTS + AI for every event)
+Map-generated context includes `room_id`, `room_name`, `type`, `description`,
+`confidence`, `photo_id`, and map coordinates where applicable. AI prompt
+templates can use `{event}`, `{context}`, and individual context keys such as
+`{room_name}` or `{confidence}`. Keep API keys in protected local config rather
+than committing secrets.
 
-`events.json` now uses the same schema as `rooms.json` — every event maps to
-`{"audio": [...], "texts": [...], "tts": {...}}`. Resolution order: audio clip
-(random) → prewritten text (random) → TTS engine; `{"engine": "ai"}` in `tts`
-has an LLM generate the text from the event context, then renders it.
-Legacy plain-list entries are accepted and treated as audio-only.
+Safe inspection APIs:
 
-- `GET /api/events` — active set's unified event map (audio files include their
-  Finnish transcription from clips.json)
-- `PUT /api/events/{event}` — merge-update `{audio, texts, tts}` for an event
-- `POST /api/play {"event": "home"}` — now resolves through the unified schema
-  (audio first; set `"audio": []` on the event to force TTS/AI)
+- `GET /api/rooms` and `GET /api/events` read the active configuration.
+- `GET /api/map/rooms` reads the robot's current map room IDs/names.
+- `POST /api/resolve {"event":"obstacle_detected", "context":{"type":3,"confidence":87}}`
+  selects a strategy and variant without audio playback or a robot connection.
+- `PUT /api/rooms/{room_id}` and `PUT /api/events/{event}` update settings.
+- `POST /api/announce` resolves and plays the selected output.
 
-Seeded example texts for home, charging, start, pause, goto_complete, bin_in/out.
-
-## Object/obstacle detections
-
-The map monitor (`map_events.py`) emits semantic `obstacle_detected`
-announcements with a ready Finnish sentence ("Havaitsin esteen: <kategoria>.
-Varmuus <n> prosenttia."). `events.json` has an `obstacle_detected` entry with
-no audio/texts, so the monitor uses the detection's own sentence and renders it
-through the set's `default_tts` (or the entry's `tts`) — configure
-`default_tts: {"engine": "piper-local"|"online"|"ai", ...}` to voice detections.
-`room_entered` is mapped the same way (audio clip per room via rooms.json).
+Object type-specific keys (for example `obstacle_detected_poop`) are tried
+before the generic `obstacle_detected` key. Room-specific settings are tried
+before generic `room_entered` event settings.
 
 ## audio_fi.csv also covers obstacles and rooms
 
