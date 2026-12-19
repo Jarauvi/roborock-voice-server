@@ -34,7 +34,7 @@ robot transitions.
   through to the next configured source. Even AI has an understudy.
 - 🌍 Give rooms custom names and messages.
 - 🤖 Use local Piper speech by default, or configure compatible speech and chat
-  APIs or Mistral Voxtral TTS.
+  APIs.
 - 🔔 Enable optional battery, docking, charging, cleaning milestone, fan power,
   and obstacle announcements. All are disabled by default.
 - 🔌 Inspect and resolve events, preview speech without robot playback, and
