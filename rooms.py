@@ -117,19 +117,25 @@ def _tts_config(entry: dict, cfg: dict) -> dict:
     return entry.get("tts") or cfg.get("speech") or dict(DEFAULT_TTS)
 
 
-def _ai_config(entry: dict, cfg: dict) -> dict:
+def _ai_config(entry: dict, cfg: dict, event: str) -> dict:
+    import ai_prompts
+
     shared = cfg.get("text_generation") or {"engine": "none"}
     override = entry.get("ai")
-    if not isinstance(override, dict):
-        return shared
-    return {**shared, **override}
+    result = {**shared, **(override if isinstance(override, dict) else {})}
+    if not (isinstance(override, dict) and override.get("prompt_template")):
+        event_prompt = ai_prompts.event_prompt(event)
+        if event_prompt:
+            result["prompt_template"] = event_prompt
+    return result
 
 
 def _resolve_entry(event: str, entry, *, set_name: str, cfg: dict,
-                   context: dict | None = None, sets_dir: Path = SETS_DIR) -> dict:
+                   context: dict | None = None, sets_dir: Path = SETS_DIR,
+                   prompt_event: str | None = None) -> dict:
     entry = normalize_entry(entry)
     context = context or {}
-    tts_cfg, ai_cfg = _tts_config(entry, cfg), _ai_config(entry, cfg)
+    tts_cfg, ai_cfg = _tts_config(entry, cfg), _ai_config(entry, cfg, prompt_event or event)
     base = {"event": event, "set": set_name, "context": context,
             "tts": tts_cfg, "ai": ai_cfg, "strategy": entry["strategy"]}
     available = []
@@ -169,7 +175,8 @@ def resolve_event_announcement(event: str, name: str | None = None, context: dic
                 candidate = variants.get(key) if isinstance(variants, dict) else None
                 if isinstance(candidate, dict):
                     resolved = _resolve_entry(event, candidate, set_name=name, cfg=cfg,
-                                              context=context, sets_dir=sets_dir)
+                                              context=context, sets_dir=sets_dir,
+                                              prompt_event=event)
                     if resolved["kind"] != "none":
                         return {**resolved, "obstacle_type": key}
             return _resolve_entry(event, obstacle.get("default", {}), set_name=name,
@@ -177,7 +184,8 @@ def resolve_event_announcement(event: str, name: str | None = None, context: dic
     for key in [*(alt_keys or []), event]:
         if key in events:
             resolved = _resolve_entry(key, events[key], set_name=name, cfg=cfg,
-                                      context=context, sets_dir=sets_dir)
+                                      context=context, sets_dir=sets_dir,
+                                      prompt_event=event)
             if resolved["kind"] != "none":
                 return resolved
     return _resolve_entry(event, {}, set_name=name, cfg=cfg, context=context, sets_dir=sets_dir)

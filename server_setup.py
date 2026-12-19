@@ -13,6 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import ai_prompts
 import rooms
 import server_config
 import runtime_paths
@@ -269,8 +270,8 @@ def configure_ai_provider(set_name, sets_dir):
             raise ValueError("Chat endpoint and model cannot be empty")
         key_env = ask("API key environment variable (optional)", current.get("key_env", ""))
         key = "" if key_env else ask_secret("AI API key (optional for local endpoints)", current.get("key"))
-        system = ask("Shared system prompt", current.get("system", "You are a robot vacuum. Write one brief, natural English spoken line, mildly witty when suitable. Use only the provided facts; do not claim actions or results that are not in the context."))
-        prompt = ask("Shared user prompt template", current.get("prompt_template", "Announce {event}. Context: {context}"))
+        system = ask("Shared system prompt", current.get("system", ai_prompts.DEFAULT_SYSTEM_PROMPT))
+        prompt = ask("Fallback prompt template for unmapped events", current.get("prompt_template", ai_prompts.GENERIC_EVENT_PROMPT))
         max_tokens = ask("Maximum response tokens", str(current.get("max_tokens", 100)))
         try:
             max_tokens = int(max_tokens)
@@ -291,10 +292,11 @@ def configure_ai_provider(set_name, sets_dir):
     print(f"Saved AI text settings for voice set '{set_name}'.")
 
 
-def _edit_ai_prompt(entry, label):
+def _edit_ai_prompt(entry, label, event):
     """Set or clear prompt fields while retaining inherited provider settings."""
     current = entry.get("ai") if isinstance(entry.get("ai"), dict) else {}
     override = dict(current)
+    default_template = ai_prompts.event_prompt(event) or ai_prompts.GENERIC_EVENT_PROMPT
     if yes_no(f"Override the shared system prompt for {label}", bool(current.get("system"))):
         value = ask("System prompt override", current.get("system", ""))
         if not value:
@@ -304,7 +306,7 @@ def _edit_ai_prompt(entry, label):
         override.pop("system", None)
     if yes_no(f"Override the shared user prompt template for {label}",
               bool(current.get("prompt_template"))):
-        value = ask("User prompt template override", current.get("prompt_template", ""))
+        value = ask("Event-specific user prompt template", current.get("prompt_template", default_template))
         if not value:
             raise ValueError("user prompt template override cannot be empty")
         override["prompt_template"] = value
@@ -329,6 +331,7 @@ def configure_event_ai_prompt(set_name, sets_dir):
         entry = obstacle.setdefault("default", {"strategy": ["ai_tts", "prewritten_tts"],
                                                  "audio": [], "texts": []})
         label = "obstacle_detected default"
+        prompt_event = "obstacle_detected"
     elif target.startswith("obstacle_detected."):
         slug = target.split(".", 1)[1].strip()
         if not slug:
@@ -340,13 +343,15 @@ def configure_event_ai_prompt(set_name, sets_dir):
         entry = variants.setdefault(slug, {"strategy": ["ai_tts", "prewritten_tts"],
                                            "audio": [], "texts": []})
         label = f"obstacle type {slug}"
+        prompt_event = "obstacle_detected"
     else:
         entry = events.setdefault(target, {"strategy": ["ai_tts", "prewritten_tts"],
                                            "audio": [], "texts": []})
         if not isinstance(entry, dict):
             raise ValueError(f"events.{target} must be an object")
         label = f"event {target}"
-    _edit_ai_prompt(entry, label)
+        prompt_event = target
+    _edit_ai_prompt(entry, label, prompt_event)
     rooms.save_events(events, set_name, sets_dir)
     print(f"Saved AI prompt override for {label}.")
 
@@ -369,7 +374,7 @@ def configure_room_ai_prompt(set_name, sets_dir):
     if not isinstance(entry, dict):
         raise ValueError(f"rooms.{room_id}.events.{event} must be an object")
     label = f"room {room_id} event {event}"
-    _edit_ai_prompt(entry, label)
+    _edit_ai_prompt(entry, label, event)
     rooms.save_rooms(config, set_name, sets_dir)
     print(f"Saved AI prompt override for {label}.")
 
@@ -377,7 +382,7 @@ def configure_room_ai_prompt(set_name, sets_dir):
 def configure_ai(set_name, sets_dir):
     while True:
         choice = choose("AI configuration", [
-            "Configure shared AI provider and default prompts",
+            "Configure shared AI provider and system prompt",
             "Configure an event-specific AI prompt",
             "Configure a room-specific AI prompt",
             "Back to setup menu",

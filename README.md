@@ -16,7 +16,7 @@ replacing the robot’s installed voice pack or modifying its firmware.
 - 🗺️ **Map context:** room changes, inferred room completion during selected-room
   cleaning, and detected objects with available type, description, and confidence.
 - 🎙️ **Three speech sources:** random prerecorded WAV variants, random
-  prewritten TTS lines, or AI-written text rendered through a TTS engine.
+  prewritten TTS lines, or event-aware AI text rendered through a TTS engine.
 - 🧩 **Fallback strategies:** order the speech sources per event or room.
 - 🌍 **Room customization:** map room IDs to names and room-specific messages.
 - 🤖 **Speech and AI providers:** local Piper TTS by default, or compatible

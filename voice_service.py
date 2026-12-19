@@ -199,7 +199,9 @@ async def handle_update_event(request):
 
 
 def resolve_request(event: str, context: dict | None = None, room_id=None) -> dict:
-    context = context or {}
+    context = dict(context or {})
+    if event.startswith("error") and event[5:].isdigit():
+        context.setdefault("error_code", int(event[5:]))
     alt_keys = []
     if event == "obstacle_detected":
         from vacuum_map_parser_roborock.map_data_parser import RoborockMapDataParser
@@ -544,6 +546,8 @@ async def monitor():
 async def deliver_announcement(rpc, announcement: Announcement, current: dict):
     """Send the same semantic announcement through the shared resolver."""
     context = dict(announcement.data)
+    if announcement.event.startswith("error") and announcement.event[5:].isdigit():
+        context.setdefault("error_code", int(announcement.event[5:]))
     room_id = context.get("room_id") if announcement.event in {"room_entered", "room_cleaned"} else None
     resolved = resolve_request(announcement.event, context, room_id)
     print(time.strftime("%H:%M:%S"), f"event {announcement.event} -> {resolved['kind']}", flush=True)

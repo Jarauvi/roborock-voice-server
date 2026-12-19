@@ -328,18 +328,23 @@ needs an API key accepted by the configured endpoint. See [Mistral's
 chat-completions endpoint documentation](https://docs.mistral.ai/inference/conversations/chat-completion/)
 and [Vibe's API-key guidance](https://docs.mistral.ai/vibe/code/cli/api-keys-profiles/).
 
-Shared prompts live in `settings.json` under `text_generation.system` and
-`text_generation.prompt_template`. Events and room-specific event overrides
-can each store an `ai` object containing either or both fields. The provider
-URL, model, and credential inherit from the shared settings; override fields
-replace only the shared prompt values. Templates can use `{event}`, `{context}`,
-and context fields supplied for that event, such as `{room_name}` or
-`{confidence}`. Leave the corresponding override unset to inherit its shared
-prompt.
+The shared system prompt lives in `settings.json` under
+`text_generation.system`. Built-in event prompts in `ai_prompts.py` explain the
+status, cleaning, error, room, obstacle, and optional-trigger events the monitor
+emits. For example, they distinguish `room_cleaned` from completion of the
+whole cleaning job and tell the model not to guess an error's cause. A custom
+event or room `ai.prompt_template` overrides that built-in prompt. The shared
+`text_generation.prompt_template` is the fallback for event keys without
+built-in guidance. Events and room-specific event overrides can store an `ai`
+object with a system prompt, a user prompt, or both. The provider URL, model,
+and credential inherit from shared settings. Templates can use `{event}`,
+`{context}`, and context fields supplied for that event, such as `{room_name}`
+or `{confidence}`. Leave an override unset to use its built-in prompt and the
+shared system prompt.
 
 Run `./setup.sh` again on Linux or `setup.bat` on Windows and choose
-**Configure AI text generation** to reconfigure the shared provider/prompts,
-add an event prompt override, or add a room-specific prompt override. For
+**Configure AI text generation** to reconfigure the shared provider and system
+prompt, add an event prompt override, or add a room-specific prompt override. For
 Docker, rerun `docker compose --profile setup run --rm setup`.
 
 Obstacle variants are nested under one semantic event:
