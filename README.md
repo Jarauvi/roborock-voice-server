@@ -198,6 +198,14 @@ Runtime locations can be changed with environment variables:
   supported path.
 - Run only one monitor process per robot.
 
+## 📄 License
+
+Original Roborock Voice Server code and documentation are licensed under MIT;
+see [`LICENSE`](LICENSE). Third-party dependencies and voice models keep their
+own licenses. In particular, Piper is GPL-3.0-or-later, and the default Piper
+voice has separate model terms. See [third-party notices](THIRD-PARTY-NOTICES.md)
+before redistributing an installation or container.
+
 ## 📚 More information
 
 - [Voice set examples](examples/voice-set/README.md)
