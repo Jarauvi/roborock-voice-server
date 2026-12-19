@@ -185,7 +185,7 @@ def resolve_room_announcement(room_id: int, event: str, name: str | None = None,
     settings = load_settings(name, sets_dir)
     cfg = load_rooms(name, sets_dir)
     room = cfg.get("rooms", {}).get(str(room_id), {})
-    room_name = room.get("name") or f"huone {room_id}"
+    room_name = room.get("name") or f"room {room_id}"
     context = {**(context or {}), "room_id": room_id, "room_name": room_name}
     entry = room.get("events", {}).get(event, {})
     resolved = _resolve_entry(event, entry, set_name=name, cfg=settings,

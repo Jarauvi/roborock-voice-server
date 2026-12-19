@@ -56,6 +56,11 @@ Room names and overrides belong only in `rooms.json`:
           "strategy": ["audio", "prewritten_tts"],
           "audio": ["kitchen.wav"],
           "texts": ["New room, same dust. My work here is never done."]
+        },
+        "room_cleaned": {
+          "strategy": ["prewritten_tts"],
+          "audio": [],
+          "texts": ["Room complete. The dust has been formally evicted."]
         }
       }
     }
@@ -67,6 +72,11 @@ An absent room override falls back to the matching event entry in
 `events.json`. Speech and AI provider configuration is shared through
 `settings.json`; an event entry may override it with `tts` or `ai` only when a
 specific event needs a different provider.
+
+During segment (selected-room) cleaning, a change in the detected room emits
+`room_cleaned` for the previous room. This is inferred from location changes,
+not a definitive device completion signal. The final room may have no
+following transition.
 
 Use `POST /api/resolve` to inspect event and obstacle selection without
 connecting to the robot or playing audio.

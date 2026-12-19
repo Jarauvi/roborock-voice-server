@@ -13,8 +13,8 @@ replacing the robot’s installed voice pack or modifying its firmware.
 
 - 🧹 **Robot events:** cleaning, pause/resume, navigation, completion, charging,
   supported errors, and dustbin transitions.
-- 🗺️ **Map context:** room changes and detected objects, including available
-  object type, description, and confidence values.
+- 🗺️ **Map context:** room changes, inferred room completion during selected-room
+  cleaning, and detected objects with available type, description, and confidence.
 - 🎙️ **Three speech sources:** random prerecorded WAV variants, random
   prewritten TTS lines, or AI-written text rendered through a TTS engine.
 - 🧩 **Fallback strategies:** order the speech sources per event or room.

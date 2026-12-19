@@ -1419,6 +1419,20 @@
         "Room change! Please admire my excellent sense of direction."
       ]
     },
+    "room_cleaned": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [],
+      "texts": [
+        "Room complete. The dust has been formally evicted.",
+        "That room is clean. I expect a plaque, or at least an empty dustbin.",
+        "Room finished. I shall accept applause from the hallway.",
+        "One room down. The remaining dust has been notified."
+      ]
+    },
     "battery_low": {
       "strategy": [
         "prewritten_tts",

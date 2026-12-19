@@ -372,7 +372,12 @@ requests from the API and monitor share a file lock, so their custom messages do
 not interrupt each other across the two service processes.
 
 Map-generated context includes `room_id`, `room_name`, `type`, `description`,
-`confidence`, `photo_id`, and map coordinates where applicable. AI prompt
+`confidence`, `photo_id`, and map coordinates where applicable. During
+segment (selected-room) cleaning, a change in the robot's detected room emits
+`room_cleaned` for the previous room and `room_entered` for the new one. This
+is inferred from location changes; the map parser does not provide a definitive
+room-completion flag, and the final room may have no following transition.
+AI prompt
 templates can use `{event}`, `{context}`, and individual context keys such as
 `{room_name}` or `{confidence}`. Keep API keys in protected local config rather
 than committing secrets.
@@ -388,7 +393,7 @@ Safe inspection APIs:
 
 Obstacle variants are selected from `events.obstacle_detected.by_type` before
 the generic `default` output. Room-specific settings are tried before the
-generic `room_entered` event settings.
+generic `room_entered` or `room_cleaned` event settings.
 
 ## Sync the event catalog
 

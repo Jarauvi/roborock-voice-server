@@ -24,7 +24,7 @@ def sync(set_name: str | None = None) -> dict:
     clips_meta_path = rooms.set_dir(set_name) / "clips.json"
     clips_meta = json.loads(clips_meta_path.read_text()) if clips_meta_path.is_file() else {}
     summary = {"clip_transcriptions": 0, "audio_mappings": 0, "obstacle_texts": 0,
-               "room_texts": 0, "room_entered_texts": 0}
+               "room_texts": 0, "room_entered_texts": 0, "room_cleaned_texts": 0}
 
     def output_entry(mapping, key):
         return mapping.setdefault(key, {
@@ -81,11 +81,11 @@ def sync(set_name: str | None = None) -> dict:
             if text not in entry["texts"]:
                 entry["texts"].append(text)
             summary["obstacle_texts"] += 1
-        elif base == "room_entered":
-            entry = output_entry(events, "room_entered")
+        elif base in {"room_entered", "room_cleaned"}:
+            entry = output_entry(events, base)
             if text not in entry["texts"]:
                 entry["texts"].append(text)
-            summary["room_entered_texts"] += 1
+            summary[f"{base}_texts"] += 1
         elif (m := re.match(r"room_(\d+)(_\d+)?$", key)):
             room_id = m.group(1)
             room = cfg_rooms.setdefault("rooms", {}).setdefault(room_id, {})

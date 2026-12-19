@@ -33,12 +33,12 @@ class MapEventTracker:
             names = {}
             for room in info.get("rooms", []) or []:
                 if isinstance(room, dict) and isinstance(room.get("id"), int):
-                    name = room.get("iot_name") or room.get("name") or f"huone {room['id']}"
+                    name = room.get("iot_name") or room.get("name") or f"room {room['id']}"
                     names[room["id"]] = str(name)
             return names
         return {}
 
-    def update(self, map_bytes, *, map_id=None, room_names=None):
+    def update(self, map_bytes, *, map_id=None, room_names=None, room_cleaning=False):
         parsed = self.parser.parse(map_bytes)
         data = parsed.map_data if parsed else None
         if data is None:
@@ -53,7 +53,13 @@ class MapEventTracker:
         room_id = data.vacuum_room
         if room_id is not None:
             if self.room_id is not None and room_id != self.room_id:
-                room_name = (room_names or {}).get(room_id, f"huone {room_id}")
+                if room_cleaning:
+                    previous_name = (room_names or {}).get(self.room_id, f"room {self.room_id}")
+                    result.append(Announcement("room_cleaned", "", {
+                        "map_id": map_id, "room_id": self.room_id,
+                        "room_name": previous_name, "inferred": True,
+                    }))
+                room_name = (room_names or {}).get(room_id, f"room {room_id}")
                 result.append(Announcement("room_entered", "", {
                     "map_id": map_id, "room_id": room_id, "room_name": room_name,
                 }))

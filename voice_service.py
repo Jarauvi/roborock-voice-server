@@ -210,7 +210,7 @@ def resolve_request(event: str, context: dict | None = None, room_id=None) -> di
             if description:
                 alt_keys.append(re.sub(r"[^a-z0-9]+", "_", description.lower()).strip("_"))
     if room_id is not None:
-        alt_keys.insert(0, f"room_entered_{room_id}")
+        alt_keys.insert(0, f"{event}_{room_id}")
     return rooms.resolve_announcement(event, context=context, room_id=room_id,
                                      alt_keys=alt_keys)
 
@@ -526,7 +526,8 @@ async def monitor():
                             except (TypeError, ValueError):
                                 continue
                     for announcement in map_events.update(
-                            map_bytes, map_id=map_id, room_names=room_names):
+                            map_bytes, map_id=map_id, room_names=room_names,
+                            room_cleaning=current.get("state") == State.segment_cleaning):
                         minimum = optional_config.get("obstacle_min_confidence", 0)
                         confidence = announcement.data.get("confidence")
                         if (announcement.event == "obstacle_detected" and minimum > 0
@@ -543,7 +544,7 @@ async def monitor():
 async def deliver_announcement(rpc, announcement: Announcement, current: dict):
     """Send the same semantic announcement through the shared resolver."""
     context = dict(announcement.data)
-    room_id = context.get("room_id") if announcement.event == "room_entered" else None
+    room_id = context.get("room_id") if announcement.event in {"room_entered", "room_cleaned"} else None
     resolved = resolve_request(announcement.event, context, room_id)
     print(time.strftime("%H:%M:%S"), f"event {announcement.event} -> {resolved['kind']}", flush=True)
     try:
