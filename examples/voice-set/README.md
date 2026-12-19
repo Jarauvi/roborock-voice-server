@@ -31,11 +31,11 @@ the default output:
       "default": {
         "strategy": ["prewritten_tts", "ai_tts"],
         "audio": [],
-        "texts": ["I noticed an object and will avoid it."]
+        "texts": ["I spotted an obstacle and am going around it. You're welcome."]
       },
       "by_type": {
         "type_3": {"strategy": ["ai_tts"], "audio": [], "texts": []},
-        "cable": {"strategy": ["prewritten_tts"], "audio": [], "texts": ["A cable is in my way."]}
+        "cable": {"strategy": ["prewritten_tts"], "audio": [], "texts": ["Cable ahead. I'll avoid it; untangling myself is not in my contract."]}
       }
     }
   }
@@ -55,7 +55,7 @@ Room names and overrides belong only in `rooms.json`:
         "room_entered": {
           "strategy": ["audio", "prewritten_tts"],
           "audio": ["kitchen.wav"],
-          "texts": ["I'm entering the kitchen."]
+          "texts": ["New room, same dust. My work here is never done."]
         }
       }
     }

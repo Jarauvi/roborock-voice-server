@@ -10,7 +10,7 @@
         "back_dock_failed.wav"
       ],
       "texts": [
-        "Kuulkaa, apuva! Mie en nyt pääse telakkaan, täällä on jotai tavaraa tiellä.  Voisko joku auttaa?"
+        "I can't reach the dock. Someone has left the obstacle course out again."
       ]
     },
     "back_dock_nearby": {
@@ -23,7 +23,7 @@
         "back_dock_nearby.wav"
       ],
       "texts": [
-        "En mie pääse vaan kuulkaa telakkaan, voisko joku kiva ihminen auttaa?"
+        "The dock is close. My parking confidence is less close."
       ]
     },
     "bin_in": {
@@ -36,7 +36,7 @@
         "bin_in.wav"
       ],
       "texts": [
-        "Oi no nytpä onkii roskis taas paikallaan ja ihan kiiltää, kiva juttu, kiitos."
+        "Dustbin back in place. We can all act like that was a team effort."
       ]
     },
     "bin_out": {
@@ -49,7 +49,7 @@
         "bin_out.wav"
       ],
       "texts": [
-        "Voi kiitos siulle, se roskis kaipaakin oikein kunnon putsausta! Kaikkee mie en saa itekää siivottua, hi hi."
+        "Dustbin's out. Please empty me before I start collecting dust as a hobby."
       ]
     },
     "binout_error10": {
@@ -62,7 +62,7 @@
         "binout_error10.wav"
       ],
       "texts": [
-        "Hmm, onko kukaan huomannut että miun suodatin on nyt ihan tukossa?  Voisko joku kiltti putsata sen?"
+        "My filter is blocked. I vacuum dust; I don't perform miracles."
       ]
     },
     "bl_recovery_bootfailed": {
@@ -75,7 +75,7 @@
         "bl_recovery_bootfailed.wav"
       ],
       "texts": [
-        "Voi kauheeta kuulkaa, nyt miun käynnistys vallan epäonnistu.  Mie koitan nyt tehä tehasasetuksien palauttamista. Tähän mennee ehkä viis minuuttia jos työ maltatte oottaa..."
+        "Startup failed. I'm attempting a factory reset. This may take five minutes, so perhaps make a cup of tea."
       ]
     },
     "bl_recovery_failed": {
@@ -88,7 +88,7 @@
         "bl_recovery_failed.wav"
       ],
       "texts": [
-        "Voi hitsi kun enhän mie saanu noita tehasasetuksia palautettua ollenkaa. Haluisit sie koittaa uuvestaan?"
+        "Factory reset failed. Would anyone like to try that again, with feeling?"
       ]
     },
     "bl_recovery_retry": {
@@ -101,7 +101,7 @@
         "bl_recovery_retry.wav"
       ],
       "texts": [
-        "No mie koitan nyt kuulkee uuvestaan palauttaa nuo tehasasetukset, pietään sormet ristissä."
+        "Trying the factory reset again. Fingers crossed; I don't have any."
       ]
     },
     "bl_recovery_start": {
@@ -114,7 +114,7 @@
         "bl_recovery_start.wav"
       ],
       "texts": [
-        "Mie nyt sitte palautan tehasasetukset.  Katotaan, mutta tähän ehkä mennee joku viis minuuttia."
+        "Factory reset starting. Please allow about five minutes for my dramatic reboot."
       ]
     },
     "bl_recovery_updatefailed": {
@@ -127,7 +127,7 @@
         "bl_recovery_updatefailed.wav"
       ],
       "texts": [
-        "Hui kamalaa kuulkee, miun päivitys ei onnistunu. Mie jouvun palauttammaan tehasasetukset.  Oottakee vähän, joku viis minuuttia mennee."
+        "Update failed. I'm reverting to factory settings. Technology is going beautifully."
       ]
     },
     "charging": {
@@ -140,7 +140,7 @@
         "charging.wav"
       ],
       "texts": [
-        "No nyt mie kuulkee pääsin telakkaan lattautumaan viimein, ai että tää on ihanaa kunnon siivouksen päälle!"
+        "Docked and charging. At last, a break I didn't have to schedule."
       ]
     },
     "clean_bin": {
@@ -153,7 +153,7 @@
         "clean_bin.wav"
       ],
       "texts": [
-        "Hei kuulkaas, miun roskis pitäis tyhjentää. En ossaa sitä ite tehä ni voisko joku immeinen miuta auttaa?"
+        "My dustbin needs emptying. I could do it myself, but apparently I wasn't designed for everything."
       ]
     },
     "clean_finish": {
@@ -166,7 +166,7 @@
         "clean_finish.wav"
       ],
       "texts": [
-        "Hei kuulkaa koti-immeiset siellä, mie sain siivousurakan loppuun, huh huh sanon vaan. Mie meen nyt kottiin lattautummaan. Pitäkää koti siistinä, heippa, nähdään taas!"
+        "Cleaning complete. I'm heading home to recharge and reflect on the state of this floor."
       ]
     },
     "di": {
@@ -192,7 +192,7 @@
         "ding.wav"
       ],
       "texts": [
-        "Ding, ding!"
+        "Ding ding! Important robot business."
       ]
     },
     "error_internal": {
@@ -205,7 +205,7 @@
         "error_internal.wav"
       ],
       "texts": [
-        "Voi ei kun miulle tuli kuulkee joku virhe nyt.  Mie jouvun käynnistymmään uuvelleen."
+        "Something went wrong inside my tiny robot brain. I'm restarting; please try not to worry more than I am."
       ]
     },
     "error1": {
@@ -218,7 +218,7 @@
         "error1.wav"
       ],
       "texts": [
-        "Miulla on nyt virhe 1. Voiko joku immeinen kääntää laseri yksikön ja kattoo onko siinä jottai jumissa?"
+        "Error 1: my laser sensor needs checking. Please see what's blocking it."
       ]
     },
     "error2": {
@@ -231,7 +231,7 @@
         "error2.wav"
       ],
       "texts": [
-        "Voi ei, miulla tuli just virhe 2. Haluaisko joku puhistaa ja lykätä miun puskuria, siinä on joku vika."
+        "Error 2: my bumper is stuck. A gentle check might help; yelling at it probably won't."
       ]
     },
     "error3": {
@@ -244,7 +244,7 @@
         "error3.wav"
       ],
       "texts": [
-        "Jaa kuulkaa miulla tuli nyt virhe 3. Voisko joku ihana siirtää miut toiseen paikkaan jotta mie pääsen jatkamaan miun töitä?"
+        "Error 3: I've been lifted. Please put me back on the floor; flying isn't in my feature list."
       ]
     },
     "error4": {
@@ -257,7 +257,7 @@
         "error4.wav"
       ],
       "texts": [
-        "Nyt tuli virhe 4 tällä kertaa. Hihi, en tunnista olenko leijumassa tai putoamassa jostain koska anturissa on vika. Voisko joku immeinen koittaa käynnistää miut uuvelleen tai jos leijun, ottaa kiinni?"
+        "Error 4: a sensor thinks I'm floating. If I'm on the floor, please restart me. If not, catch me."
       ]
     },
     "error5": {
@@ -270,7 +270,7 @@
         "error5.wav"
       ],
       "texts": [
-        "Nyt on paha paikka, nimittäin virhe 5. Miun etuharja ei pyöri ja robotti-imuri ilman etuharjaa on pelkkä robotti.  Kuka kiva immeinen tulisi miuta auttamaan?"
+        "Error 5: my main brush is stuck. Even I can't sweep with a brush that won't turn."
       ]
     },
     "error6": {
@@ -283,7 +283,7 @@
         "error6.wav"
       ],
       "texts": [
-        "Miulle tuli nyt virhe 6. Se meinaa että miun sivuharja on ihan kokonaan jumissa!  Mitäs nyt tehdään?"
+        "Error 6: my side brush is stuck. It has chosen a very unproductive career."
       ]
     },
     "error7": {
@@ -296,7 +296,7 @@
         "error7.wav"
       ],
       "texts": [
-        "Apuva, se tuli nyt virhe 7! Mie en yhtään pysty nyt liikkumaan, tarviisin vähän immeisten apuva täällä."
+        "Error 7: I can't move. Could someone remove whatever is holding me hostage?"
       ]
     },
     "error8": {
@@ -309,7 +309,7 @@
         "error8.wav"
       ],
       "texts": [
-        "Hmph, se on virhe 8 taas ja työ tiijätte varmasti mikä on vikana. No jos ei sytytä ni täällä on hirveesti jätetty rojua ja esteitä robotin tielle. Voisitteko auttaa ja siivota sotkunne!? No anteeksi, mie vähän meinasin hermostua."
+        "Error 8: there are obstacles everywhere. I would make a sarcastic comment, but you can already see the floor."
       ]
     },
     "error9": {
@@ -322,7 +322,7 @@
         "error9.wav"
       ],
       "texts": [
-        "Se olis virhe 9, eli mie tarviisin nyt miun roskiksen takas, hassu! On vähän vaikeeta imuroija ilman ellet sie halua että mie puhaltelen tällä kertaa roskat iha ympäriinsä - ja älä muuten unoha suodatinta!"
+        "Error 9: my dustbin is missing. Vacuuming without it would be a bold interior-design choice."
       ]
     },
     "error10": {
@@ -335,7 +335,7 @@
         "error10.wav"
       ],
       "texts": [
-        "Lits läts vaan, tuli virhe 10. Mie saatan tarvita nyt uuven suodattimen kun tää taitaa olla kastunu.  Voisko joku sen vaihtaa?"
+        "Error 10: my filter may be wet or blocked. Please check it before I attempt to dry the whole house."
       ]
     },
     "error11": {
@@ -348,7 +348,7 @@
         "error11.wav"
       ],
       "texts": [
-        "Huhhuh nyt on harvinainen virhe 11. Täällä on siis joku iha tosi vahva makneetti. Tulkaa pelastamaan miut!"
+        "Error 11: a strong magnetic field is confusing me. Please rescue my compass from the magnets."
       ]
     },
     "error12": {
@@ -361,7 +361,7 @@
         "error12.wav"
       ],
       "texts": [
-        "Anteeksi immeiset, mutta mie en kyllä yhtään jaksais vielä, antakee miun latautuva hetki niin jatketaan uudella enerkialla."
+        "Error 12: my battery is too low to continue. Even robots need a recharge and a little encouragement."
       ]
     },
     "error13": {
@@ -374,7 +374,7 @@
         "error13.wav"
       ],
       "texts": [
-        "Miulla on virhe 13. Ihan hirveesti väsyttäis ja tarviisin kunnon latausta, mutta se ei vaan onnistu kun jotain on miun kodin esteenä.  Voisko joku ihana immeinen tutkia miun telakkaa?"
+        "Error 13: I can't charge. Something may be blocking my dock; please inspect my charging spot."
       ]
     },
     "error14": {
@@ -387,7 +387,7 @@
         "error14.wav"
       ],
       "texts": [
-        "Hui kauheeta, nyt tuli virhe 14. Miun akussa on nyt joku virhe."
+        "Error 14: my battery has a problem. It seems even batteries can have a difficult day."
       ]
     },
     "error15": {
@@ -400,7 +400,7 @@
         "error15.wav"
       ],
       "texts": [
-        "Virhe 15, ai kun sattu. Hei huomasitteko koti-immeiset, mie kulen päin seiniä kun anturissa on joku vikana!"
+        "Error 15: my wall sensor needs checking. I appear to be meeting the walls rather enthusiastically."
       ]
     },
     "error16": {
@@ -413,7 +413,7 @@
         "error16.wav"
       ],
       "texts": [
-        "Miulla on virhe 16. Voisko joku kiltti immeinen laittaa miut takas lattialle jos olen jotenkii päätyny pyövälle tai katolle?"
+        "Error 16: I may be upside down or off the floor. Please return me to a level surface."
       ]
     },
     "error17": {
@@ -426,7 +426,7 @@
         "error17.wav"
       ],
       "texts": [
-        "Miulla on nyt virhe 17. Sivuharjan moduulissa on joku vika, voisin tarvita korjausta. Oliko kukkaa robotti-insinööri?"
+        "Error 17: my side-brush module needs attention. Any robot engineers in the room?"
       ]
     },
     "error18": {
@@ -439,7 +439,7 @@
         "error18.wav"
       ],
       "texts": [
-        "Hu hur hur, röps, se tuli virhe 18. Eli miun tuulettimessa on virhe. Mie tarviin uuvelleenkäynnistyksen, voiko joku ihana immeinen miuta auttaa?"
+        "Error 18: my fan has a problem. A restart may help; wish me luck."
       ]
     },
     "error19": {
@@ -452,7 +452,7 @@
         "error19.wav"
       ],
       "texts": [
-        "Miulle tuli just virhe 19. Miun kotitelakka ei siis lataa ollenkaa, voisko joku immeinen katsoo mikä siinä oikeen on vikana?"
+        "Error 19: the dock isn't charging me. Please check its power and contacts."
       ]
     },
     "error21": {
@@ -465,7 +465,7 @@
         "error21.wav"
       ],
       "texts": [
-        "Höh, nyt on virhe 21. Korkeusanturia on painettu, mitä ikinä se sitten meinaakaan. Mie en nyt kuitenkaa tästä pääse jatkamaan ilman uuvelleenkäynnistystä."
+        "Error 21: my height sensor was pressed. A restart may be needed before I can continue."
       ]
     },
     "error22": {
@@ -478,7 +478,7 @@
         "error22.wav"
       ],
       "texts": [
-        "Piip piip, virhe 22. Miun latausanturi pitäisi puhdistaa. Hassua muuten että siivousrobotti ei osaa puhdistaa itseään."
+        "Error 22: my charging contacts need cleaning. The irony is not lost on me."
       ]
     },
     "error23": {
@@ -491,7 +491,7 @@
         "error23.wav"
       ],
       "texts": [
-        "Hälytys!! Virhe 23!! Miun telakassa on nyt jotain rojua tai törkyä tiellä ja mie en saa yhtään virtaa! Immeiset, kuuletteko? Voiko joku muukin siivota välillä sotkuja?"
+        "Error 23: something is blocking the dock's contacts. Please clear the mess; I can't clean my own charging station."
       ]
     },
     "error24": {
@@ -504,7 +504,7 @@
         "error24.wav"
       ],
       "texts": [
-        "Piip piip, virhe 24. Tästä mie en saa näköjään mennä kun te ootte miuta kieltäny. Miut pitäis siirtää toiseen paikkaan, kuka ehtis auttamaan?"
+        "Error 24: this route is forbidden. Please move me somewhere I am allowed to go."
       ]
     },
     "findme": {
@@ -517,7 +517,7 @@
         "findme.wav"
       ],
       "texts": [
-        "Hei! Täällä ollaan! robotti täällä siis huutelee! Jos siis yrititte etsiä..."
+        "Here I am! You called, I beeped. Excellent teamwork."
       ]
     },
     "finish": {
@@ -530,7 +530,7 @@
         "finish.wav"
       ],
       "texts": [
-        "Mie sain kuulkaa hommat valmiiksi, hurraa!."
+        "All done! The floor and I have reached an understanding."
       ]
     },
     "goto": {
@@ -543,7 +543,7 @@
         "goto.wav"
       ],
       "texts": [
-        "No miepä meen sinne minne käskettiin. Roboteilla on tapana tehdä niin."
+        "Heading to the requested spot. I do enjoy having a destination."
       ]
     },
     "goto_complete": {
@@ -556,7 +556,7 @@
         "goto_complete.wav"
       ],
       "texts": [
-        "Täällä ollaan. Mitäs nyt sitten tehhään?"
+        "I've arrived. Now, what was I supposed to do here?"
       ]
     },
     "goto_failed": {
@@ -569,7 +569,7 @@
         "goto_failed.wav"
       ],
       "texts": [
-        "En mie pääse sinne minne pyyvettiin, anteeksi ihan kauheasti."
+        "I couldn't reach the requested spot. The route and I have unresolved differences."
       ]
     },
     "home": {
@@ -582,7 +582,7 @@
         "home.wav"
       ],
       "texts": [
-        "Nyt mie meen kottiin nukkumaan. Heippa immeiset, siivoilemisiin!"
+        "I'm heading home to recharge. Try not to make another mess before I get back."
       ]
     },
     "map_restore": {
@@ -595,7 +595,7 @@
         "map_restore.wav"
       ],
       "texts": [
-        "Kartta on näköjään palautettu, miepä alan lepäilemään tässä telakassa, ihanata."
+        "Map restored. I'll rest at the dock while everyone admires my memory."
       ]
     },
     "no_power": {
@@ -608,7 +608,7 @@
         "no_power.wav"
       ],
       "texts": [
-        "Mie oon kamalan väsyny kaikesta tästä siivoomisesta. Vaikka mie rakastan siivoomista, käyn hetken leppäilemässä jos soppii."
+        "I'm out of energy. Even my passion for clean floors has limits."
       ]
     },
     "no_power_charging": {
@@ -621,7 +621,7 @@
         "no_power_charging.wav"
       ],
       "texts": [
-        "Mie oon vieläkii ihan reporankana. Anteeksi, miun pittää lattailla vielä jonkii aikaa, toivottavasti kukkaa ei pahota mieltään."
+        "Still too tired to continue. I'll need a little more charging time."
       ]
     },
     "no_spot_on_dock": {
@@ -634,7 +634,7 @@
         "no_spot_on_dock.wav"
       ],
       "texts": [
-        "Piip piip! Miut pittää ensin siirtää sinne, voin sitten aloittaa siivoamisen."
+        "Please move me off the dock first. I can't clean from my parking space."
       ]
     },
     "pause": {
@@ -647,7 +647,7 @@
         "pause.wav"
       ],
       "texts": [
-        "Huhhuh, pieni tauko tullee kyllä nyt tarpeeseen. Kiitos siulle!"
+        "Taking a break. The dust can wait; it has nowhere else to be."
       ]
     },
     "positioning": {
@@ -660,7 +660,7 @@
         "positioning.wav"
       ],
       "texts": [
-        "Voi ei, miehän en yhtää keksi missä mie oon. Mie koitan nyt päästä jyvälle, hetki vaan."
+        "I'm figuring out where I am. The map and I are having a small disagreement."
       ]
     },
     "power_off": {
@@ -673,7 +673,7 @@
         "power_off.wav"
       ],
       "texts": [
-        "Mie alan nukkumaan. Hyvää yötä ja siivoillaan taas huomenna!"
+        "Going to sleep now. See you next time the floor needs rescuing."
       ]
     },
     "power_off_rejected": {
@@ -686,7 +686,7 @@
         "power_off_rejected.wav"
       ],
       "texts": [
-        "Miut pittää ensin ottaa pois telakasta, hassu."
+        "Please take me off the dock before turning me off. I have standards."
       ]
     },
     "power_resume_clean": {
@@ -699,7 +699,7 @@
         "power_resume_clean.wav"
       ],
       "texts": [
-        "Hihii, ihanaa! Mie oon taas ihan täynnä virtaa ja jatkan saman tien siivoomista, pölypallot varokoot, täältä tullaan!"
+        "Battery's ready, and so am I. Dust, enjoy your brief head start."
       ]
     },
     "relocate_failed": {
@@ -712,7 +712,7 @@
         "relocate_failed.wav"
       ],
       "texts": [
-        "Mie en nyt yhtää osannu suunnitella miun reittiä ja mie en nyt pääse perille, anteeksi kamalasti."
+        "I can't plan a route there. Apparently the map has other ideas."
       ]
     },
     "remote": {
@@ -725,7 +725,7 @@
         "remote.wav"
       ],
       "texts": [
-        "Sano sie vaan minne mennään niin mie kuljen!"
+        "Tell me where to go. I promise to pretend this was my idea."
       ]
     },
     "remote_complete": {
@@ -738,7 +738,7 @@
         "remote_complete.wav"
       ],
       "texts": [
-        "Ai miten kivaa oli, mutta nyt mie ohjaan itte itteeni välillä taas."
+        "That was fun. I'm taking back control now; no offense."
       ]
     },
     "restart_backtodock_ignore_forbidden_zone": {
@@ -751,7 +751,7 @@
         "restart_backtodock_ignore_forbidden_zone.wav"
       ],
       "texts": [
-        "En mie tiijä yhtää missä mie oon. Muutenkii tuo yks virtuaalinen este on viallinen. Mie jatkan nyt lepohetkee, mutta tiijätte tämän jutun nyt."
+        "I'm lost, and that virtual barrier isn't helping. I'm heading back to rest."
       ]
     },
     "restart_clean": {
@@ -764,7 +764,7 @@
         "restart_clean.wav"
       ],
       "texts": [
-        "Voi ei kuulkaa, mie taisin nyt taas kattoo karttaa väärin päin! Mie jouvun alottamaan uuvestaan, anteeks ihan hirveesti koti-immeiset."
+        "I seem to have lost my place. Starting the clean again; the floor gets a bonus round."
       ]
     },
     "restart_clean_fromdock": {
@@ -777,7 +777,7 @@
         "restart_clean_fromdock.wav"
       ],
       "texts": [
-        "Anteeks, mutta mie oon nyt taas ihan hukassa ja karttakii on iha miten sattuu, jouvun alottamaan alusta ja tekemään tuon kartankii uusiks. Mie oon ihan tosi pahoillani."
+        "The map has gone sideways, so I'm restarting from the dock. This is fine. Probably."
       ]
     },
     "restart_clean_ignore_forbidden_zone": {
@@ -790,7 +790,7 @@
         "restart_clean_ignore_forbidden_zone.wav"
       ],
       "texts": [
-        "Voi kun en mie tiijä yhtää missä mie oon. Muutenkii tuo yks virtuaalinen esteaita on ihan susi. Jos haluutte, niin mie voin kyllä alottaa siivouksen uuvestaan? Anteeksi kuitenkii."
+        "I'm lost, and that virtual wall is not earning its keep. Shall I start over?"
       ]
     },
     "restart_clean_nodock": {
@@ -803,7 +803,7 @@
         "restart_clean_nodock.wav"
       ],
       "texts": [
-        "Voi ei kun mie oon iha hukassa ja miun karttakin joutais tuonne roskiin. Mie alotan taas alusta, anteeks ihan tosi paljon."
+        "I've lost my map and my route. Starting over; the floor clearly needed more attention."
       ]
     },
     "restart_spot_ignore_forbidden_zone": {
@@ -816,7 +816,7 @@
         "restart_spot_ignore_forbidden_zone.wav"
       ],
       "texts": [
-        "En mie vaan tiijä yhtää missä mie oon. Tuo virtuaalinen este on muuten viallinen. Jos työ haluutte, mie voin kyllä tuota pistesiivousta koittaa jatkaa."
+        "I can't find my way around that virtual barrier. I'll try the spot clean again."
       ]
     },
     "resume_backtodock": {
@@ -829,7 +829,7 @@
         "resume_backtodock.wav"
       ],
       "texts": [
-        "Mie kuulkee oon iha eksyksissä ja miun kartasta ei ole mittää hyötyä. Mie koitan nyt ees päästä kotiin."
+        "I'm a little lost, but I'll try to make it back to the dock."
       ]
     },
     "resume_clean": {
@@ -842,7 +842,7 @@
         "resume_clean.wav"
       ],
       "texts": [
-        "Ihanaa, miepä jatkan puuhia! Siivoominen on parasta mitä akkujen lataamisen jälkeen on!"
+        "Back to cleaning! Dust bunnies, your appeal has been denied."
       ]
     },
     "resume_home": {
@@ -855,7 +855,7 @@
         "resume_home.wav"
       ],
       "texts": [
-        "Kiitos ihana immeinen, mie jatkan tästä matkaa takaisin kotiin lepäämään."
+        "Thanks, I'm continuing back to the dock. My break was lovely and far too short."
       ]
     },
     "resume_room": {
@@ -868,7 +868,7 @@
         "resume_room.wav"
       ],
       "texts": [
-        "Nyt pölypallot pelätkää, robotti täältä jatkaa matkaa ja käy läpi joka huoneen, ha ha ha haa!"
+        "Back to room cleaning. Dust bunnies, consider this your final warning."
       ]
     },
     "resume_spot": {
@@ -881,7 +881,7 @@
         "resume_spot.wav"
       ],
       "texts": [
-        "No miepä kuule jatkan nyt tuota pistesiivousta."
+        "Resuming spot cleaning. That little patch has had its chance."
       ]
     },
     "resume_zone": {
@@ -894,7 +894,7 @@
         "resume_zone.wav"
       ],
       "texts": [
-        "No nyt mie jatkan tuon alueen siivousta sitte. Onhan sieltä varmasti sukat ja muut poistettu?"
+        "Back to the selected zone. I hope the socks have been moved this time."
       ]
     },
     "return_no": {
@@ -907,7 +907,7 @@
         "return_no.wav"
       ],
       "texts": [
-        "En mie päässytkää takasi, anteeksi kaikille."
+        "I couldn't get back to the dock. It may be time for a little human assistance."
       ]
     },
     "return_yes": {
@@ -920,7 +920,7 @@
         "return_yes.wav"
       ],
       "texts": [
-        "Huhuu, mie en löydä miun telakkaa! Voisiko joku kiltti koti-immeinen auttaa?"
+        "I can't find my dock. Would someone point me toward home?"
       ]
     },
     "room": {
@@ -933,7 +933,7 @@
         "room.wav"
       ],
       "texts": [
-        "Nyt mie pistän joka huoneen kiiltämään viimesen päälle! Paitsi ehkä Markuksen huoneen, se on aina niin täynnä tavaraa."
+        "I'll clean the selected rooms. No room gets to plead its case."
       ]
     },
     "room_complete": {
@@ -946,7 +946,7 @@
         "room_complete.wav"
       ],
       "texts": [
-        "Nyt mie sain taas siivottua kaikki huoneet, mitäpä koti-immeiset tästä pidätte? Mie meen tästä leppäämään taas välillä, heippa kaikille!"
+        "All selected rooms are clean. I shall accept compliments in the form of an empty dustbin."
       ]
     },
     "room_failed": {
@@ -959,7 +959,7 @@
         "room_failed.wav"
       ],
       "texts": [
-        "Mie en kyllä saanu kaikkia huoneita siivottua, anteeksi ihan kamalasti. Helpottais jos olis kädet ovien aukomiseen ja esteiden poistamiseen. Mie meen tästä kuitenkii kotiin lepäilemään jos ei haittaa."
+        "I couldn't finish every room. Doors and obstacles remain surprisingly effective."
       ]
     },
     "room_partialdone": {
@@ -972,7 +972,7 @@
         "room_partialdone.wav"
       ],
       "texts": [
-        "Mie kuulkee imuroin ja puunasin ihan joka paikan ja voisin nyt mennä kotiin. Ai niin, en muuten ihan joka paikkaa putsannutkaa kun en kaikkialle päässyt. Anteeksi, jos teen seuraavalla kertaa?"
+        "Most of the rooms are clean. A few corners have negotiated a temporary reprieve."
       ]
     },
     "saving_map": {
@@ -985,7 +985,7 @@
         "saving_map.wav"
       ],
       "texts": [
-        "Hmm joo miepä vähän tutkailen tätä karttaa, hetki vaan."
+        "Saving the map. Please hold all cartography-related questions."
       ]
     },
     "spot": {
@@ -998,7 +998,7 @@
         "spot.wav"
       ],
       "texts": [
-        "Mie alotan nyt imuroimaan tuolta mistä sie osotit."
+        "Starting spot cleaning. One small patch, one very focused robot."
       ]
     },
     "start": {
@@ -1011,7 +1011,7 @@
         "start.wav"
       ],
       "texts": [
-        "Hihii, mie pääsen taas imuroimaan, ihanaa!"
+        "Cleaning time! I was beginning to think the dust had won."
       ]
     },
     "stop": {
@@ -1024,7 +1024,7 @@
         "stop.wav"
       ],
       "texts": [
-        "Nyt on imurointi taas tehty tältä kertaa."
+        "Cleaning stopped. The floor may resume its hobbies."
       ]
     },
     "stop_clean": {
@@ -1037,7 +1037,7 @@
         "stop_clean.wav"
       ],
       "texts": [
-        "Selvä, mie pysähyn nyt sitte hetkeksi."
+        "Stopping the clean. The dust has been granted a temporary stay."
       ]
     },
     "stop_goto": {
@@ -1050,7 +1050,7 @@
         "stop_goto.wav"
       ],
       "texts": [
-        "Ihan miten vaan, miepä pysäytän sitte hetkeksi."
+        "Stopping here. My destination can wait; it has been very patient."
       ]
     },
     "stop_room": {
@@ -1063,7 +1063,7 @@
         "stop_room.wav"
       ],
       "texts": [
-        "Selvä, antaa huoneiden imuroinnin odottaa hetkisen."
+        "Pausing room cleaning. Those rooms aren't going anywhere."
       ]
     },
     "stop_scheduled_clean": {
@@ -1076,7 +1076,7 @@
         "stop_scheduled_clean.wav"
       ],
       "texts": [
-        "Mie oon ihan hukassa ja mie en nyt voi alottaa siivousta. Anteeksi, mie en tiijä miks kartta on nyt ihan sekasin."
+        "I can't start the scheduled clean because my map is confused. A map should know better."
       ]
     },
     "stop_spot": {
@@ -1089,7 +1089,7 @@
         "stop_spot.wav"
       ],
       "texts": [
-        "Mie pysäytän hetkeks."
+        "Stopping spot cleaning. That patch can enjoy its victory."
       ]
     },
     "stop_zone": {
@@ -1102,7 +1102,7 @@
         "stop_zone.wav"
       ],
       "texts": [
-        "Mie pysäytän vähäks aikaa."
+        "Stopping the zone clean. The boundaries have won this round."
       ]
     },
     "sysupd_complete": {
@@ -1115,7 +1115,7 @@
         "sysupd_complete.wav"
       ],
       "texts": [
-        "Hihii, kuulkee immeiset, mie sain firmware-päivityksiä! Tää on melkein ku robotti-imurin joulu!"
+        "Update complete! I've learned new things and forgotten none of the dust."
       ]
     },
     "sysupd_failed": {
@@ -1128,7 +1128,7 @@
         "sysupd_failed.wav"
       ],
       "texts": [
-        "Miulla tuli just joku ongelma noitten päivitysten kanssa ja otan nyt tuon aiemman version takas käyttöön."
+        "The update failed, so I'm restoring the previous version. Even robots need a rollback plan."
       ]
     },
     "sysupd_notready": {
@@ -1141,7 +1141,7 @@
         "sysupd_notready.wav"
       ],
       "texts": [
-        "Kuule, miulla pittää olla tarpeeks akkua että voin päivittää. Muuten voi joku mennä pahasti mönkään."
+        "I need more battery before updating. Bricking myself would be a poor productivity strategy."
       ]
     },
     "sysupd_start": {
@@ -1154,7 +1154,7 @@
         "sysupd_start.wav"
       ],
       "texts": [
-        "Mie alan nyt päivittelemään, saattaa kestään muutaman minuutin."
+        "Starting an update. This may take a few minutes; please resist pressing buttons."
       ]
     },
     "sysupd_wip": {
@@ -1167,7 +1167,7 @@
         "sysupd_wip.wav"
       ],
       "texts": [
-        "Mie päivitän nyt, ootatko hetken."
+        "Still updating. Patience is a virtue, apparently even for humans."
       ]
     },
     "timed_clean": {
@@ -1180,7 +1180,7 @@
         "timed_clean.wav"
       ],
       "texts": [
-        "Moikka moi koti-immeiset, robotti aloitaa nyt taas lempipuuhansa! Onko sukat ja lelut pois lattioilta?"
+        "Scheduled cleaning time! Socks and toys, this is your chance to evacuate."
       ]
     },
     "wifi_reset": {
@@ -1193,7 +1193,7 @@
         "wifi_reset.wav"
       ],
       "texts": [
-        "Mie nyt vähän vaihtelen tuota fifi-yhteyttä."
+        "Resetting my Wi-Fi connection. The router and I need to talk."
       ]
     },
     "zone": {
@@ -1206,7 +1206,7 @@
         "zone.wav"
       ],
       "texts": [
-        "Miepä alan imuroimaan sieltä mistä pyysit."
+        "Starting the selected zone. I do love a clearly defined boundary."
       ]
     },
     "zone_complete": {
@@ -1219,7 +1219,7 @@
         "zone_complete.wav"
       ],
       "texts": [
-        "No niin, se on nyt valmis! Mie meen nyt kotiin, heippa kaikille!"
+        "Zone complete. I'm heading home before anyone adds another zone."
       ]
     },
     "zone_failed": {
@@ -1232,7 +1232,7 @@
         "zone_failed.wav"
       ],
       "texts": [
-        "Mie en saanu ihan joka paikkaa putsattua, kun tuli esteitä matkalla. Anteeksi, mutta mie meen nyt kotiin välillä."
+        "I couldn't clean every part of that zone. Obstacles have once again formed a committee."
       ]
     },
     "zone_partialdone": {
@@ -1245,7 +1245,7 @@
         "zone_partialdone.wav"
       ],
       "texts": [
-        "Mie sain tuon alueen pääosin imuroitua, mutta en päässy ihan joka paikkaan. Mie meen nyt kotiin, heippa vaan!"
+        "Most of the zone is clean. A few spots successfully negotiated immunity."
       ]
     },
     "obstacle_detected": {
@@ -1258,7 +1258,7 @@
         ],
         "audio": [],
         "texts": [
-          "Havaitsin esteen reitillä!"
+          "I spotted an obstacle and am going around it. You're welcome."
         ]
       },
       "by_type": {
@@ -1270,8 +1270,8 @@
           ],
           "audio": [],
           "texts": [
-            "Kaapeli tiellä, väistän sitä!",
-            "Varokaa johtoa!"
+            "Cable ahead. I'll avoid it; untangling myself is not in my contract.",
+            "A cable! I saw it before it saw me."
           ]
         },
         "pet_waste": {
@@ -1282,7 +1282,7 @@
           ],
           "audio": [],
           "texts": [
-            "Voi ei, lemmikin jätös lattialla!"
+            "Pet waste detected. This is where my enthusiasm meets its limit."
           ]
         },
         "shoes": {
@@ -1293,7 +1293,7 @@
           ],
           "audio": [],
           "texts": [
-            "Kenkä tiellä, varon!"
+            "A shoe in my way. It appears to have missed the shoe rack."
           ]
         },
         "poop": {
@@ -1304,7 +1304,7 @@
           ],
           "audio": [],
           "texts": [
-            "Jätös lattialla, kierrän sen!"
+            "Something unpleasant ahead. I will not be making contact."
           ]
         },
         "pedestal": {
@@ -1315,7 +1315,7 @@
           ],
           "audio": [],
           "texts": [
-            "Jalusta tiellä!"
+            "Pedestal ahead. I shall not attempt to clean underneath it by force."
           ]
         },
         "extension_cord": {
@@ -1326,7 +1326,7 @@
           ],
           "audio": [],
           "texts": [
-            "Jatkojohto reitillä!"
+            "Extension cord ahead. I prefer my route without surprise knots."
           ]
         },
         "weighting_scale": {
@@ -1337,7 +1337,7 @@
           ],
           "audio": [],
           "texts": [
-            "Vaaka lattialla, väistän."
+            "A scale is in my way. I decline to be weighed."
           ]
         },
         "clothes": {
@@ -1348,7 +1348,7 @@
           ],
           "audio": [],
           "texts": [
-            "Vaatteita lattialla!"
+            "Clothes on the floor. The laundry basket was right there."
           ]
         },
         "dustpan": {
@@ -1359,7 +1359,7 @@
           ],
           "audio": [],
           "texts": [
-            "Rikkalapio tiellä!"
+            "Dustpan ahead. A bold attempt to replace me, but I remain employed."
           ]
         },
         "furniture_with_a_crossbar": {
@@ -1370,7 +1370,7 @@
           ],
           "audio": [],
           "texts": [
-            "Huonekalu tiellä!"
+            "Low furniture ahead. I will not be testing whether I fit."
           ]
         },
         "pet": {
@@ -1381,7 +1381,7 @@
           ],
           "audio": [],
           "texts": [
-            "Lemmikki lattialla, varon!"
+            "Pet spotted. I will give them the right of way, for once."
           ]
         },
         "fabric_paper_balls": {
@@ -1392,7 +1392,7 @@
           ],
           "audio": [],
           "texts": [
-            "Kangas- tai paperipallo tiellä!"
+            "A fabric or paper ball ahead. I will leave the craft project intact."
           ]
         },
         "type_3": {
@@ -1413,7 +1413,10 @@
       ],
       "audio": [],
       "texts": [
-        "Siirryn huoneeseen."
+        "Entering another room. The tour continues.",
+        "New room, same dust. My work here is never done.",
+        "Moving into the next room. I promise not to judge the floor.",
+        "Room change! Please admire my excellent sense of direction."
       ]
     },
     "battery_low": {
@@ -1423,7 +1426,7 @@
       ],
       "audio": [],
       "texts": [
-        "Mie alan olla vähissä virroissa, kohta kotiin."
+        "Battery's running low. I'll head home before my enthusiasm runs out too."
       ],
       "enabled": false,
       "thresholds": []
@@ -1435,7 +1438,7 @@
       ],
       "audio": [],
       "texts": [
-        "Pääsin telakkaan."
+        "Docked. My parking was flawless; the dock did all the work."
       ],
       "enabled": false
     },
@@ -1446,7 +1449,7 @@
       ],
       "audio": [],
       "texts": [
-        "Akku on täynnä, olen valmiina."
+        "Battery full. I am once again available for unpaid floor work."
       ],
       "enabled": false
     },
@@ -1457,7 +1460,7 @@
       ],
       "audio": [],
       "texts": [
-        "Siivous etenee hyvin."
+        "Progress report: the dust is losing, but it has not conceded."
       ],
       "enabled": false,
       "thresholds": {
@@ -1472,7 +1475,7 @@
       ],
       "audio": [],
       "texts": [
-        "Säädän siivoustehoa."
+        "Adjusting cleaning power. The dust has requested a rematch."
       ],
       "enabled": false
     }
