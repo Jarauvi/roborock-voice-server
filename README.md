@@ -1,8 +1,8 @@
-# Ropso Voice Server
+# roborock-voice-server
 
-**Finnish voice, familiar robot.** Ropso gives a Roborock S6 MaxV custom
-announcements for status changes, rooms, and detected objects—without replacing
-the robot's installed voice pack or modifying its firmware.
+Custom voice announcements for Roborock vacuum robots. This service maps robot
+status, room, and detected-object events to recorded or synthesized speech
+without replacing the installed voice pack or modifying firmware.
 
 It can play recorded WAV variants, speak prewritten text with TTS, or generate a
 short announcement from event context with AI and TTS. The service runs on a
@@ -281,9 +281,10 @@ fan-power update is kept.
 
 ## Technology and constraints
 
-- **Device/API:** built for Roborock S6 MaxV (model `a10`) and its V1
-  `play_audio` RPC. MQTT messages are encrypted using the device's V1 key
-  exchange and session data.
+- **Device/API:** the current playback implementation targets the Roborock
+  S6 MaxV (model `a10`) and its V1 `play_audio` RPC. Compatibility with other
+  models is not established. MQTT messages use the device's V1 encryption and
+  session data.
 - **Voice pack:** custom announcements do not install or replace a voice pack
   or modify firmware. The installed pack remains unchanged during normal use;
   messages are sent temporarily through the robot's `play_audio` interface.
