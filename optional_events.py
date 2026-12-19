@@ -1,8 +1,12 @@
 """Opt-in status-derived announcements for telemetry milestones."""
 import random
+import json
+from datetime import datetime, timedelta
 from numbers import Real
+from pathlib import Path
 
 from roborock.data.v1.v1_code_mappings import RoborockStateCode as State
+import runtime_paths
 
 CLEANING = {State.cleaning, State.spot_cleaning, State.zoned_cleaning, State.segment_cleaning}
 
@@ -39,6 +43,8 @@ def load_config(name=None):
             "minimum_interval_minutes": idle.get("minimum_interval_minutes", 8),
             "maximum_interval_minutes": idle.get("maximum_interval_minutes", 15),
             "max_per_job": idle.get("max_per_job", 2),
+            "remember_events": idle.get("remember_events") is True,
+            "memory_days": idle.get("memory_days", 7),
         },
     }
     minimum = value.get("obstacle_min_confidence", 0)
@@ -46,13 +52,88 @@ def load_config(name=None):
             or not 0 <= minimum <= 100):
         raise ValueError("obstacle_min_confidence must be a number from 0 to 100")
     idle = value["idle_monologue"]
-    low, high, count = (idle["minimum_interval_minutes"],
-                        idle["maximum_interval_minutes"], idle["max_per_job"])
+    low, high, count, days = (idle["minimum_interval_minutes"],
+                              idle["maximum_interval_minutes"], idle["max_per_job"],
+                              idle["memory_days"])
     if (isinstance(low, bool) or not isinstance(low, Real) or low < 1
             or isinstance(high, bool) or not isinstance(high, Real) or high < low
             or isinstance(count, bool) or not isinstance(count, int) or count < 0):
         raise ValueError("idle_monologue intervals must be >= 1 minute and ordered; max_per_job must be >= 0")
+    if isinstance(days, bool) or not isinstance(days, int) or not 1 <= days <= 30:
+        raise ValueError("idle_monologue.memory_days must be a whole number from 1 to 30")
     return value
+
+
+class RecentEventMemory:
+    """Keep a small local history of map-reported objects for AI context."""
+
+    PATH = runtime_paths.DATA_DIR / "event-memory.json"
+    MAX_ENTRIES = 50
+
+    def __init__(self, path=None):
+        self.path = Path(path or self.PATH)
+
+    def _load(self):
+        try:
+            value = json.loads(self.path.read_text())
+        except (FileNotFoundError, json.JSONDecodeError, OSError):
+            return []
+        return value if isinstance(value, list) else []
+
+    def _within_days(self, entries, days):
+        cutoff = datetime.now().astimezone() - timedelta(days=days)
+        kept = []
+        for item in entries:
+            if not isinstance(item, dict):
+                continue
+            try:
+                when = datetime.fromisoformat(item["time"])
+                if when.tzinfo is None:
+                    when = when.astimezone()
+            except (KeyError, TypeError, ValueError):
+                continue
+            if when >= cutoff:
+                kept.append(item)
+        return kept
+
+    def _save(self, entries):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(json.dumps(entries, indent=2, ensure_ascii=False) + "\n")
+
+    def record(self, event, context, *, room_id=None, room_name=None, retention_days=7):
+        if event != "obstacle_detected":
+            return
+        item = {
+            "time": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "description": str(context.get("description") or "unknown object")[:120],
+            "type": context.get("type"),
+            "confidence": context.get("confidence"),
+            "room_id": room_id,
+            "room_name": room_name,
+        }
+        entries = self._within_days(self._load(), retention_days)
+        entries.append(item)
+        self._save(entries[-self.MAX_ENTRIES:])
+
+    def summary(self, days=7, limit=5):
+        entries = self._within_days(self._load(), days)
+        recent = [(datetime.fromisoformat(item["time"]), item) for item in entries]
+        if entries != self._load():
+            self._save(entries[-self.MAX_ENTRIES:])
+        recent = recent[-limit:]
+        if not recent:
+            return "No recent map-reported object detections are stored."
+        lines = []
+        today = datetime.now().astimezone().date()
+        for when, item in recent:
+            age = (today - when.astimezone().date()).days
+            when_text = "today" if age == 0 else "yesterday" if age == 1 else f"{age} days ago"
+            place = item.get("room_name")
+            confidence = item.get("confidence")
+            detail = f", {confidence}% confidence" if isinstance(confidence, Real) else ""
+            location = f" in {place}" if isinstance(place, str) and place else ""
+            lines.append(f"{when_text}: {item.get('description', 'unknown object')}{location}{detail}")
+        return "; ".join(lines)
 
 
 def _thresholds(values):

@@ -76,10 +76,15 @@ class MapEventTracker:
                 continue
             description = details.description or f"tunnistamaton este ({details.type})"
             confidence = details.confidence_level
-            result.append(Announcement("obstacle_detected", "", {
+            obstacle_context = {
                 "type": details.type, "description": description,
                 "confidence": confidence, "photo_id": details.photo_name,
                 "x": obstacle.x, "y": obstacle.y,
-            }))
+            }
+            if self.room_id is not None:
+                obstacle_context["room_id"] = self.room_id
+                if room_names and self.room_id in room_names:
+                    obstacle_context["room_name"] = room_names[self.room_id]
+            result.append(Announcement("obstacle_detected", "", obstacle_context))
         self.seeded = True
         return result

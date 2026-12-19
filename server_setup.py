@@ -434,13 +434,15 @@ def configure_optional_events(set_name, sets_dir):
         "minimum_interval_minutes": 8,
         "maximum_interval_minutes": 15,
         "max_per_job": 2,
+        "remember_events": False,
+        "memory_days": 7,
         "audio": [],
         "tts": [
             "Just me, the floor, and an unreasonable amount of dust.",
             "I wonder if the furniture notices how hard I work. Probably not.",
         ],
         "ai": [
-            "Offer one brief, playful idle thought while cleaning. Do not claim a new event or invent what you see. Keep it under 20 words."
+            "Offer one brief, playful idle thought while cleaning. If recent_detections lists an earlier object, you may make a light callback to it. Treat that list as the only evidence, do not claim new detections, and keep it under 20 words. Context: {context}"
         ],
     })
     if not isinstance(idle, dict):
@@ -449,9 +451,15 @@ def configure_optional_events(set_name, sets_dir):
     idle.setdefault("minimum_interval_minutes", 8)
     idle.setdefault("maximum_interval_minutes", 15)
     idle.setdefault("max_per_job", 2)
+    idle.setdefault("remember_events", False)
+    idle.setdefault("memory_days", 7)
     idle.setdefault("audio", [])
     idle.setdefault("tts", ["Just me, the floor, and an unreasonable amount of dust."])
     idle.setdefault("ai", [])
+    if not idle["ai"]:
+        idle["ai"] = [
+            "Offer one brief, playful idle thought while cleaning. If recent_detections lists an earlier object, you may make a light callback to it. Treat that list as the only evidence, do not claim new detections, and keep it under 20 words. Context: {context}"
+        ]
     obstacle = events.setdefault("obstacle_detected", {
         "enabled": False,
         "minimum_confidence": 0,
@@ -487,10 +495,14 @@ def configure_optional_events(set_name, sets_dir):
     fan["enabled"] = yes_no("Announce reported fan power changes", fan.get("enabled") is True)
     idle["enabled"] = yes_no("Enable random idle monologues during cleaning",
                              idle.get("enabled") is True)
+    idle["remember_events"] = yes_no(
+        "Remember recent detected objects for AI idle comments",
+        idle.get("remember_events") is True)
     for key, label, default in (
             ("minimum_interval_minutes", "Minimum idle-monologue interval in minutes", 8),
             ("maximum_interval_minutes", "Maximum idle-monologue interval in minutes", 15),
-            ("max_per_job", "Maximum idle monologues per cleaning job", 2)):
+            ("max_per_job", "Maximum idle monologues per cleaning job", 2),
+            ("memory_days", "Days to retain detected-object memories (1-30)", 7)):
         value = ask(label, str(idle.get(key, default)))
         try:
             idle[key] = int(value)
@@ -498,8 +510,9 @@ def configure_optional_events(set_name, sets_dir):
             raise ValueError(f"{label} must be a whole number") from exc
     if (idle["minimum_interval_minutes"] < 1
             or idle["maximum_interval_minutes"] < idle["minimum_interval_minutes"]
-            or idle["max_per_job"] < 0):
-        raise ValueError("Idle monologue intervals must be >= 1 and ordered; max per job must be >= 0")
+            or idle["max_per_job"] < 0
+            or not 1 <= idle["memory_days"] <= 30):
+        raise ValueError("Idle intervals must be >= 1 and ordered, max per job >= 0, and memory retention 1-30 days")
     obstacle["enabled"] = yes_no(
         "Announce detected objects", obstacle.get("enabled") is True)
     confidence = ask("Minimum obstacle confidence to announce (0-100; 0 includes all)",

@@ -148,6 +148,7 @@ The root contains one `events` object. Each event value uses this shape:
 | `minimum_confidence` | number 0–100 | Obstacle announcement confidence filter. |
 | `default`, `by_type` | objects | Default and typed output entries for `obstacle_detected`. |
 | `minimum_interval_minutes`, `maximum_interval_minutes`, `max_per_job` | integers | Idle monologue schedule and per-cleaning-job limit. |
+| `remember_events`, `memory_days` | boolean, integer | Store recent map-reported object detections for AI idle comments; memory is off by default and limited to 1–30 days. |
 
 No `strategy` field is needed. The fixed fallback order is AI, then TTS, then
 audio. For example, a prewritten TTS line falls back to audio if the speech
@@ -232,9 +233,11 @@ monitor feature, also disabled by default:
       "minimum_interval_minutes": 8,
       "maximum_interval_minutes": 15,
       "max_per_job": 2,
+      "remember_events": false,
+      "memory_days": 7,
       "audio": [],
       "tts": ["Just me, the floor, and an unreasonable amount of dust."],
-      "ai": ["Offer one brief, playful idle thought while cleaning. Keep it under 20 words."]
+      "ai": ["Use recent_detections from context for a brief, playful callback to a prior object when useful. Treat it as the only evidence."]
     }
   }
 }
@@ -245,7 +248,13 @@ minimum and maximum, then announces at most `max_per_job` times during one
 cleaning job. Set the limit to `0` to silence them without disabling the
 configuration. The scheduler waits for active cleaning, avoids quiet hours,
 and lets ordinary status and queued optional events go first. Its output uses
-the normal AI → TTS → audio fallback order.
+the normal AI → TTS → audio fallback order. `remember_events: true` stores
+map-reported object descriptions, confidence, room, and timestamp locally in
+`ROBOROCK_VOICE_DATA_DIR/event-memory.json`; `memory_days` controls which
+recent entries can be used and removes older entries. It stores no photos or
+photo IDs. AI receives a short summary as `recent_detections` in the event
+context, so it can refer back to a reported object without pretending it saw
+anything the map did not report.
 
 ## `rooms.json`
 

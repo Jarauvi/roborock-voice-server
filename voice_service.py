@@ -482,6 +482,7 @@ async def monitor():
     map_events = MapEventTracker()
     optional_status = OptionalStatusEvents()
     idle_monologues = optional_events.IdleMonologueScheduler()
+    recent_memory = optional_events.RecentEventMemory()
     pending_optional = deque(maxlen=MAX_PENDING_OPTIONAL)
     maps_response = None
     last_map_poll = 0.0
@@ -540,7 +541,18 @@ async def monitor():
             elif (idle_ready and not delay.pending and current.get("dnd_enabled") == 0
                   and now - last_map_poll < 15):
                 try:
-                    await deliver_announcement(rpc, Announcement("idle_monologue", "", {}), current)
+                    idle_config = optional_config.get("idle_monologue", {})
+                    try:
+                        memory_text = (recent_memory.summary(idle_config.get("memory_days", 7))
+                                       if idle_config.get("remember_events") is True
+                                       else "Recent event memory is disabled.")
+                    except Exception as exc:
+                        print(time.strftime("%H:%M:%S"), f"event memory read failed: {exc}", flush=True)
+                        memory_text = "Recent event memory is unavailable."
+                    await deliver_announcement(
+                        rpc, Announcement("idle_monologue", "", {
+                            "recent_detections": memory_text,
+                        }), current)
                     idle_monologues.announced(optional_config, time.monotonic())
                 except Exception as exc:
                     print(time.strftime("%H:%M:%S"), f"idle monologue failed: {exc}", flush=True)
@@ -573,6 +585,18 @@ async def monitor():
                             print(time.strftime("%H:%M:%S"), "skipping low-confidence obstacle",
                                   confidence, "<", minimum, flush=True)
                             continue
+                        idle_config = optional_config.get("idle_monologue", {})
+                        if (announcement.event == "obstacle_detected"
+                                and idle_config.get("remember_events") is True):
+                            try:
+                                recent_memory.record(
+                                    announcement.event, announcement.data,
+                                    room_id=announcement.data.get("room_id"),
+                                    room_name=announcement.data.get("room_name"),
+                                    retention_days=idle_config.get("memory_days", 7),
+                                )
+                            except Exception as exc:
+                                print(time.strftime("%H:%M:%S"), f"event memory write failed: {exc}", flush=True)
                         await deliver_announcement(rpc, announcement, current)
                 except Exception as exc:
                     print(time.strftime("%H:%M:%S"), f"map monitor failed: {exc}", flush=True)
