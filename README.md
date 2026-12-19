@@ -60,9 +60,29 @@ limits can require longer clips to be sped up or reduced in quality.
 - Linux (ARM64 or x86_64) or Windows 10/11, with Python 3.11.
 - Docker Engine with Docker Compose for container deployment.
 - Network access to the selected Roborock MQTT service.
-- For local-server mode, the configured protocol login email and six-digit PIN;
-  for official-cloud mode, the Roborock account email and one-time email code.
-  Both modes also need the robot's local key and device ID (DUID).
+- The connection credentials described below. Both connection modes need the
+  robot's local key and device ID (DUID).
+
+### Roborock credentials
+
+For **local-server mode**, collect these from the Roborock Local Server you
+already configured:
+
+| Setup asks for | Where to find it |
+| --- | --- |
+| Local Roborock server base URL | The server address you use to reach its API, for example `https://roborock.example.net`. Enter the base address, without `/admin`. |
+| Local protocol login email and six-digit PIN | Sign in to the server's `/admin` page with its admin password, then open **Protocol Auth**. Use the protocol email and PIN configured there. These are not email verification credentials. |
+| Robot local key and DUID | In `/admin`, open **Inventory**, select the robot, and copy its `local_key` and DUID/device ID. They are shown with the robot's inventory details. |
+
+The **admin password** only signs you in to the admin page; it is not entered
+into this service. The **local protocol PIN** is also separate from the robot
+local key. The key is not a Miio token. Treat the local key as a secret and do
+not share it publicly.
+
+For **official-cloud mode**, setup asks for your Roborock account email and a
+one-time code sent to that email. You still need the robot's local key and DUID
+from the local server's `/admin` → **Inventory** page. The cloud login does not
+provide those device credentials.
 
 ### Linux
 
