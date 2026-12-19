@@ -75,8 +75,10 @@ The installer creates a virtual environment, installs all packages from
 `requirements.txt`, creates a starter voice set from the bundled templates,
 and opens the guided configuration menu. To initialize local-server login,
 enter the local Roborock server base URL, account email, and one-time email
-code. Then choose **Configure robot device credentials** and enter the robot's
-local key and DUID. Setup saves them privately under `data/`; no
+code. Use its HTTPS URL (for example, `https://api-roborock.example.net`); if
+you enter only a hostname, setup assumes HTTPS. Then choose
+**Configure robot device credentials** and enter the robot's local key and DUID.
+Setup saves them privately under `data/`; no
 `voice_cmd.py` needs to be created or copied. Select Piper to automatically
 download its package and chosen voice model. The setup menu also configures
 connection mode, TTS, optional AI/TTS, optional triggers, and volume.

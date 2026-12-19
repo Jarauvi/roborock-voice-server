@@ -241,18 +241,21 @@ async def _login_local_server(email, base_url):
 
 def login_local_server():
     email = ask("Roborock account email")
-    base_url = ask("Local Roborock server base URL (include http:// or https://)")
+    base_url = ask("Local Roborock server base URL (https:// is assumed if omitted)")
     if not email or not base_url:
         raise ValueError("email and local server base URL cannot be empty")
     parsed = _validate_http_base_url(base_url, "Local Roborock server base URL")
-    base_url = base_url.strip().rstrip("/")
-    print(f"Using local Roborock server at {parsed.netloc}.")
+    base_url = parsed.geturl().rstrip("/")
+    print(f"Using local Roborock server at {parsed.scheme}://{parsed.netloc}.")
     asyncio.run(_login_local_server(email, base_url))
 
 
 def _validate_http_base_url(value: str, label: str):
     try:
-        parsed = urlsplit(value.strip())
+        value = value.strip()
+        if "://" not in value:
+            value = f"https://{value}"
+        parsed = urlsplit(value)
         port = parsed.port
     except ValueError as exc:
         raise ValueError(f"{label} is invalid: {exc}") from exc
