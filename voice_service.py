@@ -1,4 +1,4 @@
-"""Ropso voice service: REST API + optional event monitor over the local Roborock server.
+"""Ropso voice service: REST API + event monitor over local-server or cloud MQTT.
 
 Voice sets live under /opt/kotikallio/data/roborock/voice-sets/<set>/ with
 clips/*.wav, events.json, and rooms.json. Event and room entries resolve to a
@@ -38,6 +38,8 @@ from roborock.data.v1.v1_code_mappings import RoborockStateCode as State
 import rooms
 import tts
 from map_events import Announcement, MapEventTracker
+from optional_events import OptionalStatusEvents
+import server_config
 
 SETS_DIR = Path("/opt/kotikallio/data/roborock/voice-sets")
 ACTIVE_FILE = SETS_DIR / "active.txt"
@@ -260,13 +262,16 @@ async def play_resolved(rpc, resolved: dict, current: dict):
         label = f"tts:{text[:48]}"
     else:
         return "skipped: no output strategy configured", None
-    reply = await play_boosted(rpc, audio, expected=current,
-                               positioning=resolved.get("event") == "positioning")
+    reply = await play_boosted(
+        rpc, audio, expected=current,
+        positioning=resolved.get("event") == "positioning",
+        volume_level=server_config.load()["announcement_volume"],
+    )
     return reply, label
 
 
 async def handle_play(request):
-    """Boosted playback: mute, play at 100, wait out the clip, mute again.
+    """Boosted playback: mute, play at the configured level, then mute again.
     Events resolve via the unified {audio, texts, tts} mapping."""
     body = await request.json()
     if not isinstance(body.get("clip"), str) and not isinstance(body.get("event"), str):
@@ -332,6 +337,8 @@ async def monitor():
     delay = CleaningDelay()
     faults = FaultNotifications()
     map_events = MapEventTracker()
+    optional_status = OptionalStatusEvents()
+    pending_optional = []
     maps_response = None
     last_map_poll = 0.0
     last_maps_poll = 0.0
@@ -346,8 +353,24 @@ async def monitor():
             if status_signature != last_status_log:
                 print(time.strftime("%H:%M:%S"), "status", status_signature, flush=True)
                 last_status_log = status_signature
+            try:
+                optional_config = optional_status.load_config()
+            except Exception as exc:
+                print(time.strftime("%H:%M:%S"), f"optional event config failed: {exc}", flush=True)
+                optional_config = {}
             event = faults.recent(previous, current) or prompt(previous, current)
+            # When opted in, use a dedicated docked phrase in place of the
+            # ordinary charging announcement for the same state transition.
+            if event == "charging" and optional_config.get("docked") is True:
+                event = "docked"
             event = delay.select(current, event, time.monotonic())
+            pending_optional[:] = [announcement for announcement in pending_optional
+                                   if optional_status.enabled(announcement.event, optional_config)]
+            if current.get("dnd_enabled") != 0:
+                pending_optional.clear()
+            else:
+                for optional_name, context in optional_status.select(previous, current, optional_config):
+                    pending_optional.append(Announcement(optional_name, "", context))
             level = await rpc("get_sound_volume")
             if level != 0 and not delay.pending:
                 await volume(rpc, 0)
@@ -357,6 +380,13 @@ async def monitor():
                     await deliver_announcement(rpc, Announcement(event, "", {}), current)
                 except Exception as exc:
                     print(time.strftime("%H:%M:%S"), f"event {event} failed: {exc}", flush=True)
+            elif pending_optional and not delay.pending:
+                announcement = pending_optional.pop(0)
+                try:
+                    await deliver_announcement(rpc, announcement, current)
+                except Exception as exc:
+                    print(time.strftime("%H:%M:%S"),
+                          f"event {announcement.event} failed: {exc}", flush=True)
 
             now = time.monotonic()
             if current.get("state") in (State.cleaning, State.spot_cleaning, State.zoned_cleaning,

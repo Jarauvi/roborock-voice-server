@@ -2,9 +2,10 @@
 
 Service: `voice_service.py` (aiohttp) on the host, default `http://<host>:8090`.
 Voice sets: `/opt/kotikallio/data/roborock/voice-sets/<set>/{clips/*.wav, events.json}`.
-Active set: `voice-sets/active.txt`. Robot: S6 MaxV (a10) via local server MQTT 8883.
+Active set: `voice-sets/active.txt`. Robot: S6 MaxV (a10), using the configured
+local-server or Roborock-cloud MQTT transport.
 Playback uses the V1 `play_audio` voice-message API (cipher suite 1, fresh
-`get_random_pkey`, AES-CBC Ogg Vorbis 16 kHz q8) — no firmware change, no cloud.
+`get_random_pkey`, AES-CBC Ogg Vorbis 16 kHz q8) — no firmware change.
 
 ## Run
 
@@ -128,9 +129,10 @@ The robot's installed pack stays English (sid 3); stock announcements are silenc
 by holding volume at 0 and raising it only during our clips:
 
 1. Monitor mode (`--monitor`) or `/api/play` saves the current volume, sets 0,
-   plays the clip at 100, waits clip duration + 350 ms, sets 0 again, restores the
-   saved volume on exit.
-2. Verify: `GET /api/volume` between events must read 0; during a clip it reads 100
+   plays the clip at the configured announcement volume (default 100), waits clip
+   duration + 350 ms, sets 0 again, restores the saved volume on exit.
+2. Verify: `GET /api/volume` between events must read 0; during a clip it reads the
+   configured announcement volume
    only for the clip window (check `voice_service` / monitor log timestamps).
 3. Known limitation: if the robot fires a stock announcement *during* our raised
    window, it can be audible. The monitor's `CleaningDelay` waits out positioning
@@ -180,9 +182,103 @@ then configured prewritten text + TTS, then configured AI + TTS. Use a one-item
 list to require a specific mode. The `tts` object controls speech rendering;
 `ai` controls text generation. They are separate providers and settings.
 
+## TTS engines and provisioning
+
+Run the local setup menu from the repository using the same Python environment
+as the service:
+
+```sh
+.venv/bin/python server_setup.py
+```
+
+It configures the active voice set's TTS renderer, AI text generator, and
+optional status triggers, plus the robot transport and announcement volume.
+Choosing Piper can install the package and download the selected model. The
+menu writes configuration only except when you explicitly choose to initialize
+cloud login, which requests an email code. It does not connect to the robot or
+play audio. API keys entered there are stored in `rooms.json`, whose permissions
+are owner-only. When optional triggers are enabled, the menu adds default event
+mappings if they are missing; edit `events.json` to customize those lines or
+strategies.
+
+## Robot connection and playback volume
+
+The connection and output level are stored separately from voice-set content
+in `/opt/kotikallio/data/roborock/voice-server.json`:
+
 ```json
 {
-  "default_tts": {"engine": "piper-local", "voice": "fi_FI-harri"},
+  "transport": "local-server",
+  "announcement_volume": 100
+}
+```
+
+`transport` can be `local-server` or `roborock-cloud`. Local-server mode keeps
+using the local server credentials in the private `voice_cmd.py`. Cloud mode
+uses the one-time Roborock email-code login initialized from the setup menu;
+its cached session is stored owner-only in a separate file. Re-run cloud login
+if Roborock expires or rejects that session.
+
+The announcement volume accepts an integer from 0 to 100. Each custom message
+temporarily uses this level, then returns the robot to mute between messages;
+monitor shutdown restores the volume it found when it started. This setting
+does not change the robot's saved in-app volume.
+
+Cloud mode uses Roborock's reverse-engineered cloud API and MQTT protocol, not a
+publicly supported developer API. It can reach the robot only while the robot
+is connected to that cloud. If it is onboarded to the local server instead,
+selecting cloud mode alone will not make it reachable. Cloud transport and
+playback have not been tested for this service; first validation should use a
+read-only status request.
+
+Piper is the default renderer. Install it and download the default English
+voice into the local TTS data directory with:
+
+```sh
+bash install_piper.sh
+```
+
+The script installs the pinned Piper package in the service virtual environment
+and downloads `en_US-lessac-medium` to
+`/opt/kotikallio/data/roborock/tts/voices`. The Python package resolves native
+wheels for both Linux ARM64 and x86_64 on supported glibc systems. Set
+`ROPSO_VENV_PYTHON`, `ROPSO_PIPER_DATA_DIR`, or `ROPSO_PIPER_VOICE_NAME` to
+override the install locations or model. The selected `.onnx` voice model and
+its neighboring `.onnx.json` file stay outside the Git repository. The
+`tts.voice` setting accepts any downloaded Piper model path, so other languages
+can be selected per voice set or per event. Piper itself is GPL-3.0; voice
+models have their own license metadata, which should be checked when selecting
+a model.
+
+An OpenAI-compatible speech renderer can be selected per voice set, room, or
+event:
+
+```json
+{
+  "engine": "openai-compatible",
+  "base_url": "https://tts.example/v1",
+  "key_env": "ROPSO_TTS_API_KEY",
+  "model": "provider-tts-model",
+  "voice": "provider-voice",
+  "response_format": "wav",
+  "instructions": "Speak clearly and warmly."
+}
+```
+
+The adapter sends `POST {base_url}/audio/speech` with the OpenAI-style
+`model`, `input`, `voice`, and `response_format` fields; `url` can specify the
+full endpoint instead. It requests WAV because the robot playback path accepts
+WAV input. OpenAI's current Speech API documentation schedules its existing
+Speech API models for shutdown on 6 January 2027, so this adapter does not
+choose or assume a model ID; compatible providers supply their own model and
+voice names.
+
+```json
+{
+  "default_tts": {
+    "engine": "piper-local",
+    "voice": "/opt/kotikallio/data/roborock/tts/voices/en_US-lessac-medium.onnx"
+  },
   "default_ai": {
     "engine": "openai-compatible",
     "url": "https://example.invalid/v1/chat/completions",
@@ -223,6 +319,44 @@ resolver accepts the existing `{audio, texts, tts}` entries and legacy
 audio-only lists, so existing voice-set data remains usable during migration.
 If text modes are configured but no renderer exists, resolution reports them as
 unavailable instead of attempting playback.
+
+## Optional status announcements
+
+Telemetry-derived announcements are opt-in. Add the event's output mapping to
+`events.json`, then configure thresholds or switches in the voice set's
+`monitor.json`. Missing options mean disabled; the example voice set includes
+the complete disabled-by-default file. These settings are read while the
+monitor runs, so changing them does not require restarting it. `rooms.json` is
+reserved for room names and room-specific announcements.
+
+```json
+{
+  "battery_below": [],
+  "docked": false,
+  "charging_complete": false,
+  "cleaning_progress": {"area_m2": [], "minutes": []},
+  "fan_power_changed": false
+}
+```
+
+- `battery_below`: percentage thresholds, e.g. `[20, 10]`; fires when battery
+  crosses downward through a threshold and re-arms after rising five points
+  above it.
+- `docked`: use the `docked` event instead of the usual `charging` event when
+  the robot enters charging, avoiding two announcements for one transition.
+- `charging_complete`: announce the transition into the robot's
+  `charging_complete` state.
+- `cleaning_progress`: area in square metres and elapsed minutes, e.g.
+  `{"area_m2": [20], "minutes": [30]}`. Each threshold fires once per job.
+- `fan_power_changed`: announce a reported `fan_power` change during cleaning.
+  The value can also change automatically, so enable this only if those updates
+  are useful in your setup.
+
+The emitted event keys are `battery_low`, `docked`, `charging_complete`,
+`cleaning_milestone`, and `cleaning_power_changed`. They still need a configured
+audio or text strategy in `events.json`; otherwise the resolver safely skips
+playback. Optional events wait behind ordinary status announcements and are
+discarded during quiet hours.
 
 Map-generated context includes `room_id`, `room_name`, `type`, `description`,
 `confidence`, `photo_id`, and map coordinates where applicable. AI prompt

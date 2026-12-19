@@ -9,6 +9,10 @@ from pathlib import Path
 
 SETS_DIR = Path("/opt/kotikallio/data/roborock/voice-sets")
 STRATEGIES = {"audio", "prewritten_tts", "ai_tts"}
+DEFAULT_TTS = {
+    "engine": "piper-local",
+    "voice": "/opt/kotikallio/data/roborock/tts/voices/en_US-lessac-medium.onnx",
+}
 
 
 def active_set_name(sets_dir: Path = SETS_DIR) -> str:
@@ -40,7 +44,7 @@ def load_rooms(name: str | None = None, sets_dir: Path = SETS_DIR) -> dict:
     f = rooms_file(name, sets_dir)
     if f.is_file():
         return json.loads(f.read_text())
-    return {"default_tts": {"engine": "none"}, "default_ai": {"engine": "none"}, "rooms": {}}
+    return {"default_tts": dict(DEFAULT_TTS), "default_ai": {"engine": "none"}, "rooms": {}}
 
 
 def save_rooms(cfg: dict, name: str | None = None, sets_dir: Path = SETS_DIR) -> None:
@@ -85,7 +89,7 @@ _normalize_entry = normalize_entry
 
 
 def _tts_config(entry: dict, cfg: dict) -> dict:
-    return entry.get("tts") or cfg.get("default_tts") or {"engine": "none"}
+    return entry.get("tts") or cfg.get("default_tts") or dict(DEFAULT_TTS)
 
 
 def _ai_config(entry: dict, cfg: dict) -> dict:

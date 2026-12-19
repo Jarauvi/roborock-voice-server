@@ -1,0 +1,375 @@
+#!/usr/bin/env python3
+"""Interactive local setup for TTS providers and optional monitor events.
+
+This program edits voice-set JSON and can provision Piper. It never connects to
+the robot or plays audio.
+"""
+import argparse
+import asyncio
+import getpass
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import rooms
+import server_config
+
+DEFAULT_PIPER_VOICE = "en_US-lessac-medium"
+DEFAULT_PIPER_DIR = Path("/opt/kotikallio/data/roborock/tts/voices")
+OPTIONAL_EVENT_TEXT = {
+    "battery_low": "My battery is getting low.",
+    "docked": "I'm back at my dock.",
+    "charging_complete": "I'm fully charged and ready to go.",
+    "cleaning_milestone": "Cleaning is making good progress.",
+    "cleaning_power_changed": "I'm adjusting my cleaning power.",
+}
+def ask(prompt, default=""):
+    suffix = f" [{default}]" if default else ""
+    value = input(f"{prompt}{suffix}: ").strip()
+    return value or default
+
+
+def choose(prompt, options, default=1):
+    print(prompt)
+    for index, value in enumerate(options, 1):
+        marker = " (current)" if index == default else ""
+        print(f"  {index}. {value}{marker}")
+    while True:
+        answer = input(f"Choose 1-{len(options)} [{default}]: ").strip()
+        if not answer:
+            return default - 1
+        if answer.isdigit() and 1 <= int(answer) <= len(options):
+            return int(answer) - 1
+        print("Enter one of the listed numbers.")
+
+
+def yes_no(prompt, default=False):
+    default_text = "Y/n" if default else "y/N"
+    answer = input(f"{prompt} ({default_text}): ").strip().lower()
+    return default if not answer else answer in {"y", "yes"}
+
+
+def voice_dir(set_name, sets_dir):
+    return rooms.set_dir(set_name, sets_dir)
+
+
+def read_json(path, default):
+    if not path.is_file():
+        return default
+    value = json.loads(path.read_text())
+    if not isinstance(value, dict):
+        raise ValueError(f"{path} must contain a JSON object")
+    return value
+
+
+def write_json(path, value, *, private=False):
+    temp = path.with_suffix(path.suffix + ".tmp")
+    if private:
+        fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(value, indent=2, ensure_ascii=False) + "\n")
+    else:
+        temp.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n")
+    temp.replace(path)
+    if private:
+        path.chmod(0o600)
+
+
+def redact(value):
+    if isinstance(value, dict):
+        return {key: ("<configured>" if key.lower() in {"key", "api_key", "token"} and item
+                      else redact(item)) for key, item in value.items()}
+    if isinstance(value, list):
+        return [redact(item) for item in value]
+    return value
+
+
+def ask_secret(label, current=None):
+    if current:
+        print(f"{label} is configured; leave blank to keep it, or enter a new value.")
+    value = getpass.getpass(f"{label}: ")
+    if value:
+        return value
+    return current or ""
+
+
+def configure_tts(set_name, sets_dir, repo_dir):
+    rooms_path = voice_dir(set_name, sets_dir) / "rooms.json"
+    config = read_json(rooms_path, {"rooms": {}})
+    current = config.get("default_tts") or rooms.DEFAULT_TTS
+    choice = choose("Default speech renderer", [
+        "Local Piper (recommended)", "OpenAI-compatible speech API", "Disabled",
+    ], {"piper-local": 1, "openai-compatible": 2, "none": 3}.get(current.get("engine"), 1))
+
+    if choice == 0:
+        current_model = Path(current.get("voice", str(DEFAULT_PIPER_DIR / f"{DEFAULT_PIPER_VOICE}.onnx")))
+        model_id = ask("Piper model name (or full .onnx path)",
+                       current_model.stem if current_model.suffix == ".onnx" else str(current_model))
+        data_dir = Path(ask("Directory for downloaded Piper models", str(DEFAULT_PIPER_DIR))).expanduser()
+        if model_id.endswith(".onnx") or Path(model_id).is_absolute():
+            model_path = Path(model_id).expanduser()
+            voice_name = model_path.stem
+        else:
+            model_path = data_dir / f"{model_id}.onnx"
+            voice_name = model_id
+        if not model_path.is_file():
+            if not yes_no(f"Install Piper and download {voice_name} now", True):
+                raise ValueError(f"Voice model is missing: {model_path}; install it before selecting Piper")
+            ropso_python = Path(sys.executable)
+            project_python = repo_dir / ".venv" / "bin" / "python"
+            if project_python.is_file():
+                ropso_python = project_python
+            env = os.environ.copy()
+            env.update({
+                "ROPSO_VENV_PYTHON": str(ropso_python),
+                "ROPSO_PIPER_DATA_DIR": str(data_dir),
+                "ROPSO_PIPER_VOICE_NAME": voice_name,
+            })
+            subprocess.run(["bash", str(repo_dir / "install_piper.sh")], env=env, check=True)
+            if not model_path.is_file():
+                raise ValueError(f"Piper installer did not create model: {model_path}")
+        config["default_tts"] = {
+            "engine": "piper-local", "voice": str(model_path.resolve()),
+        }
+    elif choice == 1:
+        previous_key = current.get("key")
+        print("Enter the provider's OpenAI-compatible /v1 base URL or full /audio/speech URL.")
+        previous_url = current.get("base_url") or current.get("url", "")
+        if previous_url.endswith("/audio/speech"):
+            previous_url = previous_url[:-len("/audio/speech")]
+        base_url = ask("Base URL", previous_url or "https://api.example/v1")
+        model = ask("Speech model", current.get("model", ""))
+        voice = ask("Speech voice", current.get("voice", ""))
+        if not model:
+            raise ValueError("Speech model cannot be empty")
+        key = ask_secret("API key (optional for local servers)", previous_key)
+        tts_config = {
+            "engine": "openai-compatible",
+            "model": model, "voice": voice or "alloy", "response_format": "wav",
+        }
+        if base_url.rstrip("/").endswith("/audio/speech"):
+            tts_config["url"] = base_url.rstrip("/")
+        else:
+            tts_config["base_url"] = base_url.rstrip("/")
+        instructions = ask("Voice instructions (optional)", current.get("instructions", ""))
+        if instructions:
+            tts_config["instructions"] = instructions
+        if key:
+            tts_config["key"] = key
+        elif current.get("key_env"):
+            tts_config["key_env"] = current["key_env"]
+        config["default_tts"] = tts_config
+    else:
+        config["default_tts"] = {"engine": "none"}
+
+    write_json(rooms_path, config, private=True)
+    print(f"Saved default TTS settings for voice set '{set_name}'.")
+
+
+def configure_transport():
+    settings = server_config.load()
+    choice = choose("Robot connection transport", [
+        "Local Roborock server", "Official Roborock cloud",
+    ], 2 if settings["transport"] == "roborock-cloud" else 1)
+    settings["transport"] = "roborock-cloud" if choice == 1 else "local-server"
+    server_config.save(settings)
+    if settings["transport"] == "roborock-cloud" and not server_config.CLOUD_SESSION_PATH.is_file():
+        print("Cloud mode selected. Use 'Initialize official-cloud login' before starting the service.")
+    print(f"Saved robot transport: {settings['transport']}.")
+
+
+async def _login_official_cloud(email):
+    from roborock.web_api.auth import AuthApi
+
+    api = AuthApi(email)
+    print("Requesting a one-time login code from Roborock by email...")
+    await api.request_code()
+    code = input("Roborock email code: ").strip()
+    if not code:
+        raise ValueError("login code cannot be empty")
+    user_data = await api.code_login(code)
+    base_url = await api.base_url
+    server_config.save_cloud_session(user_data, base_url)
+    print(f"Saved official-cloud session for {email} at {server_config.CLOUD_SESSION_PATH}.")
+
+
+def login_official_cloud():
+    email = ask("Roborock account email")
+    if not email:
+        raise ValueError("email cannot be empty")
+    asyncio.run(_login_official_cloud(email))
+
+
+def configure_playback_volume():
+    settings = server_config.load()
+    value = ask("Announcement volume (0-100)", str(settings["announcement_volume"]))
+    try:
+        level = int(value)
+    except ValueError as exc:
+        raise ValueError("announcement volume must be an integer from 0 to 100") from exc
+    if not 0 <= level <= 100:
+        raise ValueError("announcement volume must be from 0 to 100")
+    settings["announcement_volume"] = level
+    server_config.save(settings)
+    print(f"Saved announcement volume: {level}.")
+
+
+def configure_ai(set_name, sets_dir):
+    rooms_path = voice_dir(set_name, sets_dir) / "rooms.json"
+    config = read_json(rooms_path, {"rooms": {}})
+    current = config.get("default_ai") or {"engine": "none"}
+    choice = choose("AI text generation", ["Disabled", "OpenAI-compatible chat API"],
+                    2 if current.get("engine") == "openai-compatible" else 1)
+    if choice == 0:
+        config["default_ai"] = {"engine": "none"}
+    else:
+        endpoint = ask("Chat completions endpoint", current.get("url", "https://api.example/v1/chat/completions"))
+        model = ask("Chat model", current.get("model", ""))
+        if not endpoint or not model:
+            raise ValueError("Chat endpoint and model cannot be empty")
+        key = ask_secret("AI API key", current.get("key"))
+        system = ask("System prompt", current.get("system", "Write a brief, natural announcement. Use only provided facts."))
+        prompt = ask("User prompt template", current.get("prompt_template", "Announce {event}. Context: {context}"))
+        ai_config = {
+            "engine": "openai-compatible", "url": endpoint, "model": model,
+            "system": system, "prompt_template": prompt,
+        }
+        if key:
+            ai_config["key"] = key
+        elif current.get("key_env"):
+            ai_config["key_env"] = current["key_env"]
+        config["default_ai"] = ai_config
+    write_json(rooms_path, config, private=True)
+    print(f"Saved AI text settings for voice set '{set_name}'.")
+
+
+def parse_thresholds(label, current):
+    shown = ",".join(str(int(x) if float(x).is_integer() else x) for x in current)
+    value = ask(f"{label} thresholds, comma-separated; blank disables", shown)
+    if not value:
+        return []
+    try:
+        values = sorted({float(part.strip()) for part in value.split(",") if part.strip()})
+    except ValueError as exc:
+        raise ValueError("Thresholds must be numbers separated by commas") from exc
+    if any(item <= 0 for item in values):
+        raise ValueError("Thresholds must be greater than zero")
+    return values
+
+
+def configure_optional_events(set_name, sets_dir):
+    directory = voice_dir(set_name, sets_dir)
+    monitor_path = directory / "monitor.json"
+    options = read_json(monitor_path, {
+        "battery_below": [], "docked": False, "charging_complete": False,
+        "cleaning_progress": {"area_m2": [], "minutes": []},
+        "fan_power_changed": False,
+    })
+    progress = options.get("cleaning_progress")
+    progress = progress if isinstance(progress, dict) else {}
+    options["battery_below"] = parse_thresholds("Battery below percent", options.get("battery_below", []))
+    options["docked"] = yes_no("Announce docking", options.get("docked") is True)
+    options["charging_complete"] = yes_no(
+        "Announce fully charged", options.get("charging_complete") is True)
+    options["cleaning_progress"] = {
+        "area_m2": parse_thresholds("Cleaning area milestones in m²", progress.get("area_m2", [])),
+        "minutes": parse_thresholds("Cleaning time milestones in minutes", progress.get("minutes", [])),
+    }
+    options["fan_power_changed"] = yes_no(
+        "Announce reported fan power changes", options.get("fan_power_changed") is True)
+    write_json(monitor_path, options)
+
+    event_path = directory / "events.json"
+    events = read_json(event_path, {})
+    enabled = []
+    if options["battery_below"]:
+        enabled.append("battery_low")
+    for name in ("docked", "charging_complete"):
+        if options[name]:
+            enabled.append(name)
+    if options["cleaning_progress"]["area_m2"] or options["cleaning_progress"]["minutes"]:
+        enabled.append("cleaning_milestone")
+    if options["fan_power_changed"]:
+        enabled.append("cleaning_power_changed")
+    for event in enabled:
+        if event not in events:
+            ai_first = event in {"cleaning_milestone", "cleaning_power_changed"}
+            events[event] = {
+                "strategy": (["ai_tts", "prewritten_tts"] if ai_first
+                             else ["prewritten_tts", "ai_tts"]),
+                "audio": [], "texts": [OPTIONAL_EVENT_TEXT[event]],
+                "ai": None, "tts": None,
+            }
+    write_json(event_path, events)
+    print(f"Saved optional monitor events for voice set '{set_name}'.")
+
+
+def show_config(set_name, sets_dir):
+    directory = voice_dir(set_name, sets_dir)
+    print("\n--- voice-server.json ---")
+    settings = server_config.load()
+    settings["cloud_session"] = "configured" if server_config.CLOUD_SESSION_PATH.is_file() else "not configured"
+    print(json.dumps(settings, indent=2))
+    print(f"Voice set: {set_name}")
+    for filename in ("rooms.json", "monitor.json", "events.json"):
+        path = directory / filename
+        print(f"\n--- {filename} ---")
+        if not path.is_file():
+            print("(not configured)")
+            continue
+        data = read_json(path, {})
+        print(json.dumps(redact(data), indent=2, ensure_ascii=False))
+
+
+def menu(set_name, sets_dir, repo_dir):
+    while True:
+        print(f"\nRopso voice setup — set '{set_name}'")
+        choice = choose("Choose a task", [
+            "Select robot connection transport",
+            "Initialize official-cloud login",
+            "Set announcement volume",
+            "Configure default speech renderer",
+            "Configure AI text generation",
+            "Configure optional status events",
+            "Show current configuration",
+            "Exit",
+        ], 8)
+        try:
+            if choice == 0:
+                configure_transport()
+            elif choice == 1:
+                login_official_cloud()
+            elif choice == 2:
+                configure_playback_volume()
+            elif choice == 3:
+                configure_tts(set_name, sets_dir, repo_dir)
+            elif choice == 4:
+                configure_ai(set_name, sets_dir)
+            elif choice == 5:
+                configure_optional_events(set_name, sets_dir)
+            elif choice == 6:
+                show_config(set_name, sets_dir)
+            else:
+                return
+        except (OSError, ValueError, json.JSONDecodeError, subprocess.CalledProcessError) as exc:
+            print(f"Configuration was not completed: {exc}", file=sys.stderr)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sets-dir", type=Path, default=rooms.SETS_DIR,
+                        help="voice-set directory (default: %(default)s)")
+    parser.add_argument("--voice-set", help="voice-set name (default: active set)")
+    args = parser.parse_args()
+    try:
+        set_name = args.voice_set or rooms.active_set_name(args.sets_dir)
+        voice_dir(set_name, args.sets_dir)
+        menu(set_name, args.sets_dir, Path(__file__).resolve().parent)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+
+
+if __name__ == "__main__":
+    main()

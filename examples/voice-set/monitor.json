@@ -1,0 +1,10 @@
+{
+  "battery_below": [],
+  "docked": false,
+  "charging_complete": false,
+  "cleaning_progress": {
+    "area_m2": [],
+    "minutes": []
+  },
+  "fan_power_changed": false
+}

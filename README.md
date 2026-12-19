@@ -1,14 +1,19 @@
 # roborock-voice-server
 
-Local Finnish voice announcements for Roborock S6 MaxV (a10) via the
-local_roborock_server MQTT bridge — no cloud, no firmware changes.
+Local Finnish voice announcements for Roborock S6 MaxV (a10) via MQTT, with
+selectable local-server or official Roborock cloud transport — no firmware changes.
 
 - `voice_service.py` — REST API (:8090) + `--monitor` event announcements
-- `ropso.py` — V1 `play_audio` voice-message client (cipher suite 1, Ogg Vorbis, 64 KiB limit handling)
+- `ropso.py` — V1 `play_audio` client over local-server or Roborock-cloud MQTT
+- `server_config.py` — private transport, cloud-session, and announcement-volume settings
 - `prompts.py` — robot status/error → semantic event mapping
 - `map_events.py` — live map changes → room/object announcements with structured context
+- `optional_events.py` — opt-in battery, charging, cleaning-progress, and fan-power events
+- per-set `monitor.json` — optional telemetry triggers (all off unless enabled)
 - `rooms.py` — shared audio / prewritten TTS / AI+TTS resolver for events and rooms
-- `tts.py` — separate AI text-generation and TTS-rendering adapters
+- `tts.py` — separate AI text-generation and local Piper / OpenAI-compatible TTS adapters
+- `install_piper.sh` — provision Piper and the default English voice in the service environment
+- `server_setup.py` — interactive TTS, AI, and optional monitor-event configuration menu
 - `VOICE-SERVICE.md` — API reference, Home Assistant `rest_command` YAML, systemd units, mute protocol
 - `audio_fi.csv` — transcriptions for the 96-clip Finnish set
 - voice sets (wav + events.json + clips.json) live in `/opt/kotikallio/data/roborock/voice-sets/<set>/`

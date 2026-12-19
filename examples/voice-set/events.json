@@ -13,5 +13,27 @@
     "strategy": ["ai_tts"],
     "audio": [],
     "texts": []
+  },
+  "battery_low": {
+    "texts": ["Mie alan olla vähissä virroissa, kohta kotiin."],
+    "audio": []
+  },
+  "docked": {
+    "texts": ["Pääsin telakkaan."],
+    "audio": []
+  },
+  "charging_complete": {
+    "texts": ["Akku on täynnä, olen valmiina."],
+    "audio": []
+  },
+  "cleaning_milestone": {
+    "strategy": ["ai_tts"],
+    "audio": [],
+    "texts": []
+  },
+  "cleaning_power_changed": {
+    "strategy": ["ai_tts"],
+    "audio": [],
+    "texts": []
   }
 }

@@ -1,10 +1,14 @@
 """Independent text generation and speech rendering adapters."""
 import json
+import io
 import os
-import shutil
-import subprocess
-import tempfile
+import threading
 import urllib.request
+import wave
+from pathlib import Path
+
+_PIPER_VOICES = {}
+_PIPER_LOCK = threading.Lock()
 
 
 def _api_key(cfg: dict) -> str:
@@ -39,25 +43,33 @@ def generate_text(event: str, context: dict, cfg: dict) -> str:
 
 
 def _piper_local(text: str, cfg: dict) -> bytes:
-    binary = shutil.which(cfg.get("binary", "piper"))
-    if not binary:
-        raise RuntimeError("piper binary not found")
-    voice = cfg.get("voice", "fi_FI-default")
-    tmp_path = None
+    model = (cfg.get("voice") or os.environ.get("ROPSO_PIPER_VOICE")
+             or "/opt/kotikallio/data/roborock/tts/voices/en_US-lessac-medium.onnx")
+    model_path = Path(os.path.expanduser(model))
+    if not model_path.is_file() and cfg.get("data_dir"):
+        candidate = Path(os.path.expanduser(cfg["data_dir"])) / model
+        if not candidate.suffix:
+            candidate = candidate.with_suffix(".onnx")
+        model_path = candidate
+    model_path = str(model_path.resolve())
+    if not os.path.isfile(model_path):
+        raise FileNotFoundError(f"Piper voice model not found: {model_path}")
     try:
-        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as out:
-            tmp_path = out.name
-        subprocess.check_output([binary, "--model", voice, "--output_file", tmp_path],
-                                input=text.encode(), stderr=subprocess.DEVNULL)
-        with open(tmp_path, "rb") as audio:
-            return audio.read()
-    finally:
-        if tmp_path:
-            try:
-                import os
-                os.unlink(tmp_path)
-            except FileNotFoundError:
-                pass
+        from piper_tts import PiperVoice, SynthesisConfig
+    except ImportError as exc:
+        raise RuntimeError("Piper is not installed; run install_piper.sh") from exc
+
+    with _PIPER_LOCK:
+        voice = _PIPER_VOICES.get(model_path)
+        if voice is None:
+            voice = PiperVoice.load(model_path)
+            _PIPER_VOICES[model_path] = voice
+        synthesis = cfg.get("synthesis")
+        syn_config = SynthesisConfig(**synthesis) if isinstance(synthesis, dict) and synthesis else None
+        with io.BytesIO() as output:
+            with wave.open(output, "wb") as wav_file:
+                voice.synthesize_wav(text, wav_file, syn_config=syn_config)
+            return output.getvalue()
 
 
 def _online(text: str, cfg: dict) -> bytes:
@@ -69,6 +81,38 @@ def _online(text: str, cfg: dict) -> bytes:
         return response.read()
 
 
+def _openai_compatible(text: str, cfg: dict) -> bytes:
+    """Use the common OpenAI-style POST /v1/audio/speech contract."""
+    url = cfg.get("url")
+    if not url:
+        base_url = cfg.get("base_url")
+        if not base_url:
+            raise ValueError("configure tts.url or tts.base_url for OpenAI-compatible TTS")
+        url = base_url.rstrip("/") + "/audio/speech"
+    response_format = cfg.get("response_format", "wav")
+    if response_format != "wav":
+        raise ValueError("OpenAI-compatible TTS must return WAV audio")
+    body = {
+        "model": cfg["model"],
+        "input": text,
+        "voice": cfg.get("voice", "alloy"),
+        "response_format": response_format,
+    }
+    for key in ("instructions", "speed"):
+        if key in cfg:
+            body[key] = cfg[key]
+    headers = {"Content-Type": "application/json"}
+    key = _api_key(cfg)
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers)
+    with urllib.request.urlopen(req, timeout=cfg.get("timeout", 45)) as response:
+        audio = response.read()
+    if not audio.startswith(b"RIFF") or audio[8:12] != b"WAVE":
+        raise ValueError("TTS endpoint did not return a WAV file")
+    return audio
+
+
 def render_text(text: str, cfg: dict) -> bytes:
     """Render text to WAV bytes; this layer never generates wording."""
     engine = (cfg or {}).get("engine", "none")
@@ -76,6 +120,8 @@ def render_text(text: str, cfg: dict) -> bytes:
         raise ValueError("no TTS engine configured")
     if engine == "piper-local":
         return _piper_local(text, cfg)
+    if engine == "openai-compatible":
+        return _openai_compatible(text, cfg)
     if engine == "online":
         return _online(text, cfg)
     raise ValueError(f"unsupported TTS engine {engine!r}")

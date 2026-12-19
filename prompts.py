@@ -8,6 +8,7 @@ from pathlib import Path
 from roborock.data.v1.v1_code_mappings import RoborockStateCode as State
 
 from ropso import connect, encode_clip, muted_session, play, play_boosted, volume
+import server_config
 
 WAV = Path(__file__).resolve().parent / "wav"
 CLEANING = {
@@ -203,7 +204,8 @@ async def watch(samples, output="log", *, room_cycle=False):
                         audio = encode_clip(path)
                         if output == "boost":
                             reply = await play_boosted(rpc, audio, expected=current,
-                                                       positioning=clip == "positioning")
+                                                       positioning=clip == "positioning",
+                                                       volume_level=server_config.load()["announcement_volume"])
                         else:
                             reply = await play(rpc, audio)
                         print("Ropso", reply, flush=True)
@@ -237,7 +239,7 @@ if __name__ == "__main__":
     outputs.add_argument("--play-robot", dest="output", action="store_const", const="robot",
                          help="Send Finnish messages to Ropso’s speaker on status changes")
     outputs.add_argument("--finnish-only", dest="output", action="store_const", const="boost",
-                         help="Mute between Finnish clips, play them at 100, restore volume on exit")
+                         help="Mute between Finnish clips, use configured volume, restore on exit")
     outputs.add_argument("--resume-room-until-docked", dest="output", action="store_const", const="cycle",
                          help="Resume a paused room job in Finnish-only mode and monitor until charging")
     args = parser.parse_args()

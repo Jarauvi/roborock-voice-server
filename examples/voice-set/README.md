@@ -1,14 +1,18 @@
 # Example voice-set configuration
 
-These are templates for a voice set's `events.json` and `rooms.json`. They are
-not installed or activated automatically. Copy them into an existing voice-set
-directory only after replacing the example room ID, WAV names, Piper model,
-and AI endpoint with values that exist in your setup.
+These are templates for a voice set's `events.json`, `rooms.json`, and
+`monitor.json`. They are not installed or activated automatically. Copy them
+into an existing voice-set directory only after replacing the example room ID,
+WAV names, and AI endpoint with values that exist in your setup. The rooms
+template uses the provisioned English Piper model as its default renderer;
+`bash install_piper.sh` installs Piper and downloads that model. Change the
+`tts.voice` path to any other downloaded language model when desired.
 
 `events.json` contains event-key entries. `rooms.json` contains defaults plus
 room mappings; room-level `events` can override the room's general announcement
-for a specific event. The strategy list is tried from left to right, and each
-configured audio or text variant is selected randomly.
+for a specific event. `monitor.json` controls which telemetry-derived events
+are emitted and is disabled by default. The strategy list is tried from left to
+right, and each configured audio or text variant is selected randomly.
 
 To inspect a resolution without connecting to the robot or playing audio, use
 the service's existing dry-run endpoint after installing a configuration:

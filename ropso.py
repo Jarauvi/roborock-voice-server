@@ -24,6 +24,7 @@ from roborock.protocol import create_mqtt_params
 from roborock.protocols.v1_protocol import RequestMessage, create_security_data, decode_rpc_response
 from roborock.roborock_message import RoborockMessageProtocol as Protocol
 from roborock.web_api.auth import AuthApi
+import server_config
 
 EN_URL = "https://awsde0.fds.api.xiaomi.com/tanosv/app/voice-pkg/package/tanosv_en_v6.pkg"
 EN_SHA256 = "5d6dd63171d0bcbb6ad30683a2dd95f3c9e24dbafb1c371e1d48731ca76db930"
@@ -138,7 +139,9 @@ async def muted_session(rpc):
                 await volume(fresh, original)
 
 
-async def play_boosted(rpc, audio, *, expected=None, positioning=False):
+async def play_boosted(rpc, audio, *, expected=None, positioning=False, volume_level=100):
+    if isinstance(volume_level, bool) or not isinstance(volume_level, int) or not 0 <= volume_level <= 100:
+        raise ValueError("playback volume must be an integer from 0 to 100")
     duration = clip_seconds(audio)
     params = await prepare_message(rpc, audio)
     latest = await rpc("get_status")
@@ -152,7 +155,7 @@ async def play_boosted(rpc, audio, *, expected=None, positioning=False):
         if not positioning and latest.get("is_locating") and not latest.get("error_code"):
             return "Skipped while positioning"
     try:
-        await volume(rpc, 100)
+        await volume(rpc, volume_level)
         reply = await rpc("play_audio", params)
         print(f"Playback reply {reply}, clip length {duration:.2f}s", flush=True)
         await asyncio.sleep(duration + 0.35)
@@ -200,12 +203,17 @@ def matching_reply(msg, request_id, on_error=None):
 async def connect(*, on_error=None):
     import voice_cmd as private
 
-    user = await AuthApi(private.EMAIL, base_url=private.BASE).code_login(private.PIN)
-    mp = create_mqtt_params(user.rriot)
+    settings = server_config.load()
+    if settings["transport"] == "local-server":
+        user = await AuthApi(private.EMAIL, base_url=private.BASE).code_login(private.PIN)
+        user_data = user
+    else:
+        user_data, _ = server_config.load_cloud_session()
+    mp = create_mqtt_params(user_data.rriot)
     encode = create_mqtt_encoder(private.LOCAL_KEY)
     decode = create_mqtt_decoder(private.LOCAL_KEY)
-    security = create_security_data(user.rriot)
-    suffix = f"{user.rriot.u}/{mp.username}/{private.DUID}"
+    security = create_security_data(user_data.rriot)
+    suffix = f"{user_data.rriot.u}/{mp.username}/{private.DUID}"
     async with aiomqtt.Client(mp.host, port=mp.port, username=mp.username,
                               password=mp.password, tls_context=ssl.create_default_context()) as client:
         await client.subscribe("rr/m/o/" + suffix)

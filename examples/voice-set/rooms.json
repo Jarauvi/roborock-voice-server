@@ -1,8 +1,7 @@
 {
   "default_tts": {
     "engine": "piper-local",
-    "binary": "piper",
-    "voice": "/path/to/finnish-voice.onnx"
+    "voice": "/opt/kotikallio/data/roborock/tts/voices/en_US-lessac-medium.onnx"
   },
   "default_ai": {
     "engine": "openai-compatible",
@@ -10,7 +9,7 @@
     "key_env": "ROPSO_AI_KEY",
     "model": "your-model",
     "system": "Write one short, natural Finnish sentence for a friendly robot vacuum. Use only facts in the context.",
-    "prompt_template": "Announce {event}. Room: {room_name}. Detected object: {description}. Confidence: {confidence}%. Keep it brief and do not invent details."
+    "prompt_template": "Announce {event} using this context: {context}. Keep it brief and do not invent details."
   },
   "rooms": {
     "22125": {
