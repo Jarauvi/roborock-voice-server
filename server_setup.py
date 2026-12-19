@@ -265,7 +265,7 @@ def configure_optional_events(set_name, sets_dir):
     options = read_json(monitor_path, {
         "battery_below": [], "docked": False, "charging_complete": False,
         "cleaning_progress": {"area_m2": [], "minutes": []},
-        "fan_power_changed": False,
+        "fan_power_changed": False, "obstacle_min_confidence": 0,
     })
     progress = options.get("cleaning_progress")
     progress = progress if isinstance(progress, dict) else {}
@@ -279,6 +279,14 @@ def configure_optional_events(set_name, sets_dir):
     }
     options["fan_power_changed"] = yes_no(
         "Announce reported fan power changes", options.get("fan_power_changed") is True)
+    confidence = ask("Minimum obstacle confidence to announce (0-100; 0 includes all)",
+                     str(options.get("obstacle_min_confidence", 0)))
+    try:
+        options["obstacle_min_confidence"] = int(confidence)
+    except ValueError as exc:
+        raise ValueError("Minimum obstacle confidence must be an integer from 0 to 100") from exc
+    if not 0 <= options["obstacle_min_confidence"] <= 100:
+        raise ValueError("Minimum obstacle confidence must be from 0 to 100")
     write_json(monitor_path, options)
 
     event_path = directory / "events.json"

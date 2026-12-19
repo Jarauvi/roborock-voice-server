@@ -2,6 +2,7 @@
   "battery_below": [],
   "docked": false,
   "charging_complete": false,
+  "obstacle_min_confidence": 0,
   "cleaning_progress": {
     "area_m2": [],
     "minutes": []

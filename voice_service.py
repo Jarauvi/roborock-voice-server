@@ -15,6 +15,7 @@ API (default http://0.0.0.0:8090):
   GET  /api/rooms                  room names and strategies for the active set
   GET  /api/map/rooms              room IDs/names exposed by the robot's map
   POST /api/resolve                resolve a strategy without playing audio
+  POST /api/preview                render/download WAV without robot I/O
   POST /api/speak  {"clip": "findme.wav"}          play one clip (no volume management)
   POST /api/play   {"event": "home"}               boosted muted strategy playback
   POST /api/play   {"clip": "pause.wav"}           boosted muted playback, exact clip
@@ -28,21 +29,43 @@ import json
 import re
 import secrets
 import time
+from collections import deque
 from pathlib import Path
+from urllib.parse import quote
 
 from aiohttp import web
 
-from ropso import connect, encode_clip, muted_session, play, play_boosted, volume
+from ropso import connect, encode_clip, clip_seconds, muted_session, play, play_boosted, volume
 from prompts import CleaningDelay, FaultNotifications, prompt
 from roborock.data.v1.v1_code_mappings import RoborockStateCode as State
 import rooms
 import tts
+import optional_events
 from map_events import Announcement, MapEventTracker
 from optional_events import OptionalStatusEvents
 import server_config
 
 SETS_DIR = Path("/opt/kotikallio/data/roborock/voice-sets")
 ACTIVE_FILE = SETS_DIR / "active.txt"
+MAX_PENDING_OPTIONAL = 8
+
+
+def enqueue_optional(queue, announcement):
+    """Coalesce repeatable telemetry and bound the low-priority backlog."""
+    if announcement.event == "cleaning_power_changed":
+        for item in tuple(queue):
+            if item.event == announcement.event:
+                queue.remove(item)
+    signature = (announcement.event, json.dumps(announcement.data, sort_keys=True, default=str))
+    if any((item.event, json.dumps(item.data, sort_keys=True, default=str)) == signature
+           for item in queue):
+        return
+    if queue.maxlen is not None and len(queue) == queue.maxlen:
+        dropped = queue[0]
+        print(time.strftime("%H:%M:%S"), "dropping queued optional event", dropped.event, flush=True)
+    queue.append(announcement)
+
+
 def current_map_id(status: dict) -> int | None:
     map_status = status.get("map_status")
     return (map_status >> 2) if isinstance(map_status, int) else None
@@ -216,6 +239,95 @@ async def handle_resolve(request):
     return web.json_response(redact_secrets(resolve_request(event, context, room_id)))
 
 
+def preview_plan(body):
+    """Resolve an event, clip, or supplied text for TTS preview without robot I/O."""
+    if "tts" in body:
+        raise web.HTTPBadRequest(text="configure the TTS renderer in rooms.json before previewing")
+    event = body.get("event")
+    context = body.get("context", {})
+    room_id = body.get("room_id")
+    if not isinstance(context, dict):
+        raise web.HTTPBadRequest(text="context must be an object")
+    if room_id is not None:
+        try:
+            room_id = int(room_id)
+        except (TypeError, ValueError):
+            raise web.HTTPBadRequest(text="room_id must be an integer") from None
+
+    if isinstance(event, str) and event:
+        resolved = resolve_request(event, context, room_id)
+    elif isinstance(body.get("clip"), str):
+        clip = body["clip"]
+        if not clip_is_safe(clip):
+            raise web.HTTPBadRequest(text="clip must be a plain .wav filename")
+        name = active_set_name()
+        if not (set_dir(name) / "clips" / clip).is_file():
+            raise web.HTTPNotFound(text=f"clip {clip!r} not in set {name!r}")
+        resolved = {"kind": "audio", "file": clip, "set": name, "event": "preview"}
+    elif isinstance(body.get("text"), str) and body["text"].strip():
+        config = rooms.load_rooms()
+        tts_config = config.get("default_tts") or rooms.DEFAULT_TTS
+        resolved = {
+            "kind": "text", "text": body["text"], "event": "preview",
+            "context": context, "set": active_set_name(),
+            "tts": tts_config,
+        }
+    else:
+        raise web.HTTPBadRequest(text="event, clip, or non-empty text required")
+
+    if "text" in body and isinstance(event, str) and isinstance(body["text"], str):
+        if not body["text"].strip():
+            raise web.HTTPBadRequest(text="text must not be empty")
+        tts_config = resolved.get("tts")
+        if not isinstance(tts_config, dict):
+            raise web.HTTPBadRequest(text="tts must be an object")
+        resolved = {**resolved, "kind": "text", "text": body["text"], "tts": tts_config}
+    return resolved
+
+
+async def render_text_wav(resolved):
+    engine = resolved.get("tts") or {"engine": "none"}
+    if engine.get("engine") in (None, "none"):
+        return None, None
+    text = resolved.get("text")
+    if resolved["kind"] == "ai":
+        ai_config = resolved.get("ai") or {"engine": "none"}
+        if ai_config.get("engine") in (None, "none"):
+            return None, None
+        text = await asyncio.to_thread(
+            tts.generate_text, resolved["event"], resolved.get("context", {}), ai_config)
+    wav_bytes = await asyncio.to_thread(tts.render_text, text, engine)
+    if not wav_bytes.startswith(b"RIFF") or wav_bytes[8:12] != b"WAVE":
+        raise ValueError("TTS engine did not return WAV audio")
+    return wav_bytes, text
+
+
+async def handle_preview(request):
+    """Generate or retrieve a WAV preview without connecting to the robot."""
+    body = await request.json()
+    if not isinstance(body, dict):
+        raise web.HTTPBadRequest(text="request body must be an object")
+    resolved = preview_plan(body)
+    text = None
+    if resolved["kind"] == "audio":
+        path = set_dir(resolved["set"]) / "clips" / resolved["file"]
+        wav_bytes = path.read_bytes()
+    elif resolved["kind"] in ("text", "ai"):
+        wav_bytes, text = await render_text_wav(resolved)
+        if wav_bytes is None:
+            raise web.HTTPBadRequest(text="no TTS renderer or AI generator configured")
+    else:
+        raise web.HTTPBadRequest(text="event has no configured audio or text output")
+    headers = {
+        "X-Ropso-Event": quote(str(resolved.get("event", "preview")), safe=""),
+        "X-Ropso-Output": resolved["kind"],
+        "Content-Disposition": 'inline; filename="ropso-preview.wav"',
+    }
+    if text is not None:
+        headers["X-Ropso-Text"] = quote(text, safe="")
+    return web.Response(body=wav_bytes, content_type="audio/wav", headers=headers)
+
+
 async def handle_speak(request):
     body = await request.json()
     clip = body.get("clip")
@@ -224,7 +336,9 @@ async def handle_speak(request):
     path, _ = resolve_clip(clip, body.get("event"))
     audio = encode_clip(path)
     async with connect() as (rpc, _):
-        reply = await play(rpc, audio)
+        async with server_config.playback_lock():
+            reply = await play(rpc, audio)
+            await asyncio.sleep(clip_seconds(audio) + 0.35)
     return web.json_response({"reply": reply, "clip": path.name, "set": active_set_name()})
 
 
@@ -241,17 +355,9 @@ async def play_resolved(rpc, resolved: dict, current: dict):
         audio = encode_clip(path)
         label = path.name
     elif resolved["kind"] in ("text", "ai"):
-        engine = resolved.get("tts") or {"engine": "none"}
-        if engine.get("engine") in (None, "none"):
+        wav_bytes, text = await render_text_wav(resolved)
+        if wav_bytes is None:
             return "skipped: no TTS engine configured", f"{resolved['kind']}:{resolved.get('text', '')}"
-        text = resolved.get("text")
-        if resolved["kind"] == "ai":
-            ai_cfg = resolved.get("ai") or {"engine": "none"}
-            if ai_cfg.get("engine") in (None, "none"):
-                return "skipped: no AI text generator configured", "ai"
-            text = await asyncio.to_thread(tts.generate_text, resolved["event"],
-                                           resolved.get("context", {}), ai_cfg)
-        wav_bytes = await asyncio.to_thread(tts.render_text, text, engine)
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
             f.write(wav_bytes)
             tmp = f.name
@@ -262,11 +368,12 @@ async def play_resolved(rpc, resolved: dict, current: dict):
         label = f"tts:{text[:48]}"
     else:
         return "skipped: no output strategy configured", None
-    reply = await play_boosted(
-        rpc, audio, expected=current,
-        positioning=resolved.get("event") == "positioning",
-        volume_level=server_config.load()["announcement_volume"],
-    )
+    async with server_config.playback_lock():
+        reply = await play_boosted(
+            rpc, audio, expected=current,
+            positioning=resolved.get("event") == "positioning",
+            volume_level=server_config.load()["announcement_volume"],
+        )
     return reply, label
 
 
@@ -338,7 +445,7 @@ async def monitor():
     faults = FaultNotifications()
     map_events = MapEventTracker()
     optional_status = OptionalStatusEvents()
-    pending_optional = []
+    pending_optional = deque(maxlen=MAX_PENDING_OPTIONAL)
     maps_response = None
     last_map_poll = 0.0
     last_maps_poll = 0.0
@@ -354,7 +461,7 @@ async def monitor():
                 print(time.strftime("%H:%M:%S"), "status", status_signature, flush=True)
                 last_status_log = status_signature
             try:
-                optional_config = optional_status.load_config()
+                optional_config = optional_events.load_config()
             except Exception as exc:
                 print(time.strftime("%H:%M:%S"), f"optional event config failed: {exc}", flush=True)
                 optional_config = {}
@@ -364,13 +471,16 @@ async def monitor():
             if event == "charging" and optional_config.get("docked") is True:
                 event = "docked"
             event = delay.select(current, event, time.monotonic())
-            pending_optional[:] = [announcement for announcement in pending_optional
-                                   if optional_status.enabled(announcement.event, optional_config)]
+            pending_optional = deque(
+                (announcement for announcement in pending_optional
+                 if optional_status.enabled(announcement.event, optional_config)),
+                maxlen=MAX_PENDING_OPTIONAL,
+            )
             if current.get("dnd_enabled") != 0:
                 pending_optional.clear()
             else:
                 for optional_name, context in optional_status.select(previous, current, optional_config):
-                    pending_optional.append(Announcement(optional_name, "", context))
+                    enqueue_optional(pending_optional, Announcement(optional_name, "", context))
             level = await rpc("get_sound_volume")
             if level != 0 and not delay.pending:
                 await volume(rpc, 0)
@@ -381,7 +491,7 @@ async def monitor():
                 except Exception as exc:
                     print(time.strftime("%H:%M:%S"), f"event {event} failed: {exc}", flush=True)
             elif pending_optional and not delay.pending:
-                announcement = pending_optional.pop(0)
+                announcement = pending_optional.popleft()
                 try:
                     await deliver_announcement(rpc, announcement, current)
                 except Exception as exc:
@@ -408,6 +518,14 @@ async def monitor():
                                 continue
                     for announcement in map_events.update(
                             map_bytes, map_id=map_id, room_names=room_names):
+                        minimum = optional_config.get("obstacle_min_confidence", 0)
+                        confidence = announcement.data.get("confidence")
+                        if (announcement.event == "obstacle_detected" and minimum > 0
+                                and (not isinstance(confidence, (int, float))
+                                     or confidence < minimum)):
+                            print(time.strftime("%H:%M:%S"), "skipping low-confidence obstacle",
+                                  confidence, "<", minimum, flush=True)
+                            continue
                         await deliver_announcement(rpc, announcement, current)
                 except Exception as exc:
                     print(time.strftime("%H:%M:%S"), f"map monitor failed: {exc}", flush=True)
@@ -439,6 +557,7 @@ def make_app() -> web.Application:
     app.router.add_get("/api/rooms", handle_rooms)
     app.router.add_get("/api/map/rooms", handle_map_rooms)
     app.router.add_post("/api/resolve", handle_resolve)
+    app.router.add_post("/api/preview", handle_preview)
     app.router.add_post("/api/speak", handle_speak)
     app.router.add_post("/api/play", handle_play)
     app.router.add_put("/api/rooms/{room_id}", handle_update_room)

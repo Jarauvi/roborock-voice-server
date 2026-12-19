@@ -19,6 +19,10 @@ def load_config(name=None):
         return {}
     if not isinstance(value, dict):
         raise ValueError(f"{path} must contain a JSON object")
+    minimum = value.get("obstacle_min_confidence", 0)
+    if (isinstance(minimum, bool) or not isinstance(minimum, Real)
+            or not 0 <= minimum <= 100):
+        raise ValueError("obstacle_min_confidence must be a number from 0 to 100")
     return value
 
 

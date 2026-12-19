@@ -29,6 +29,7 @@ cd /home/jarno/ropso-voice-pack
 | GET | /api/rooms | – | active voice set's room configuration |
 | GET | /api/map/rooms | – | current map room IDs and detected names |
 | POST | /api/resolve | `{"event": "...", "context": {...}}` | resolve a strategy without playing audio |
+| POST | /api/preview | event, clip, or text payload | render/download WAV without robot I/O |
 | POST | /api/speak | `{"clip": "findme.wav"}` | play one clip immediately |
 | POST | /api/play | `{"event": "home"}` or `{"clip": "pause.wav"}` | boosted muted playback |
 | POST | /api/announce | `{"event": "room_entered", "room_id": 22125}` | resolve and play a semantic announcement |
@@ -72,6 +73,22 @@ shows which strategy would be selected without connecting to the robot or
 playing audio. Room names and per-room output settings live together in the
 active voice set's `rooms.json`; `/api/map/rooms` reports the IDs/names exposed
 by the robot for mapping those entries.
+
+`POST /api/preview` returns a WAV response for a configured event, a clip, or
+provided text. For example, render a sample obstacle announcement and save it
+locally without contacting the robot:
+
+```sh
+curl -sS -X POST http://localhost:8090/api/preview \
+  -H 'Content-Type: application/json' \
+  -d '{"event":"obstacle_detected","context":{"description":"shoe","confidence":82}}' \
+  -D preview.headers -o preview.wav
+```
+
+For AI strategies, the response header `X-Ropso-Text` contains the generated
+text URL-encoded. A preview may call the configured AI or TTS provider, but it
+never connects to or plays on the robot. Raw text uses the voice set's default
+TTS renderer; configure renderer overrides in `rooms.json` before previewing.
 
 ## Home Assistant
 
@@ -336,6 +353,7 @@ reserved for room names and room-specific announcements.
   "battery_below": [],
   "docked": false,
   "charging_complete": false,
+  "obstacle_min_confidence": 0,
   "cleaning_progress": {"area_m2": [], "minutes": []},
   "fan_power_changed": false
 }
@@ -353,12 +371,19 @@ reserved for room names and room-specific announcements.
 - `fan_power_changed`: announce a reported `fan_power` change during cleaning.
   The value can also change automatically, so enable this only if those updates
   are useful in your setup.
+- `obstacle_min_confidence`: announce detected objects only when their reported
+  confidence meets this 0–100 threshold. `0` keeps all detections, including
+  detections without a confidence value.
 
 The emitted event keys are `battery_low`, `docked`, `charging_complete`,
 `cleaning_milestone`, and `cleaning_power_changed`. They still need a configured
 audio or text strategy in `events.json`; otherwise the resolver safely skips
 playback. Optional events wait behind ordinary status announcements and are
-discarded during quiet hours.
+discarded during quiet hours. Their queue is capped at eight; repeated identical
+events are coalesced, and pending fan-power updates collapse to the newest one.
+Status/error announcements take priority over this optional queue. Playback
+requests from the API and monitor share a file lock, so their custom messages do
+not interrupt each other across the two service processes.
 
 Map-generated context includes `room_id`, `room_name`, `type`, `description`,
 `confidence`, `photo_id`, and map coordinates where applicable. AI prompt
