@@ -4,12 +4,18 @@
       "audio": [],
       "tts": [
         "I can't reach the dock. Someone has left the obstacle course out again."
+      ],
+      "ai": [
+        "Say that you cannot reach the charging dock. Ask for help clearing the route if needed, then add a brief dry quip. Do not claim you are charging. Context: {context}"
       ]
     },
     "back_dock_nearby": {
       "audio": [],
       "tts": [
         "The dock is close. My parking confidence is less close."
+      ],
+      "ai": [
+        "Say the charging dock is nearby but you have not reached it yet. Add a small joke about navigation. Context: {context}"
       ]
     },
     "bin_in": {
@@ -34,36 +40,54 @@
       "audio": [],
       "tts": [
         "My filter is blocked. I vacuum dust; I don't perform miracles."
+      ],
+      "ai": [
+        "Say that the filter is blocked and needs attention. Keep the practical instruction clear, then add a short joke about dust. Do not invent a cause. Context: {context}"
       ]
     },
     "bl_recovery_bootfailed": {
       "audio": [],
       "tts": [
         "Startup failed. I'm attempting a factory reset. This may take five minutes, so perhaps make a cup of tea."
+      ],
+      "ai": [
+        "Explain that startup recovery failed and a factory reset is being attempted. Keep the update clear and do not promise success. Add a brief dry aside. Context: {context}"
       ]
     },
     "bl_recovery_failed": {
       "audio": [],
       "tts": [
         "Factory reset failed. Would anyone like to try that again, with feeling?"
+      ],
+      "ai": [
+        "Say that factory reset failed and a person may need to intervene. Do not imply cleaning can continue. Add a brief wry aside. Context: {context}"
       ]
     },
     "bl_recovery_retry": {
       "audio": [],
       "tts": [
         "Trying the factory reset again. Fingers crossed; I don't have any."
+      ],
+      "ai": [
+        "Say that the factory reset is being retried. Keep it short and avoid promising the result. Add a little dry humor. Context: {context}"
       ]
     },
     "bl_recovery_start": {
       "audio": [],
       "tts": [
         "Factory reset starting. Please allow about five minutes for my dramatic reboot."
+      ],
+      "ai": [
+        "Announce that factory reset is starting and may take about five minutes. Ask listeners to wait; add a small joke. Context: {context}"
       ]
     },
     "bl_recovery_updatefailed": {
       "audio": [],
       "tts": [
         "Update failed. I'm reverting to factory settings. Technology is going beautifully."
+      ],
+      "ai": [
+        "Explain that the update failed and the previous version is being restored. Do not claim the rollback is finished. Add a brief dry aside. Context: {context}"
       ]
     },
     "charging": {
@@ -79,6 +103,9 @@
       "audio": [],
       "tts": [
         "My dustbin needs emptying. I could do it myself, but apparently I wasn't designed for everything."
+      ],
+      "ai": [
+        "Ask for the dustbin to be emptied. Keep the request direct and add a playful complaint about doing everything yourself. Context: {context}"
       ]
     },
     "clean_finish": {
@@ -94,12 +121,18 @@
       "audio": [],
       "tts": [
         "Ding!"
+      ],
+      "ai": [
+        "Give a very brief, playful acknowledgement in the spirit of a polite robot chime. Do not infer what caused the sound. Context: {context}"
       ]
     },
     "ding": {
       "audio": [],
       "tts": [
         "Ding ding! Important robot business."
+      ],
+      "ai": [
+        "Give a brief, playful robot-chime announcement without guessing what happened. Context: {context}"
       ]
     },
     "error_internal": {
@@ -322,12 +355,18 @@
       "audio": [],
       "tts": [
         "Here I am! You called, I beeped. Excellent teamwork."
+      ],
+      "ai": [
+        "Respond as if someone used the find-my-robot command. Say you heard them, but do not claim a location. Add a playful quip. Context: {context}"
       ]
     },
     "finish": {
       "audio": [],
       "tts": [
         "All done! The floor and I have reached an understanding."
+      ],
+      "ai": [
+        "Announce that the current task is finished. Do not claim the battery is full or describe work not mentioned in context. Take a little dry credit. Context: {context}"
       ]
     },
     "goto": {
@@ -370,24 +409,36 @@
       "audio": [],
       "tts": [
         "Map restored. I'll rest at the dock while everyone admires my memory."
+      ],
+      "ai": [
+        "Say the saved map has been restored. Do not claim the robot is at the dock or that cleaning has resumed. Add a small joke about having a memory. Context: {context}"
       ]
     },
     "no_power": {
       "audio": [],
       "tts": [
         "I'm out of energy. Even my passion for clean floors has limits."
+      ],
+      "ai": [
+        "Say the battery is depleted and the robot cannot continue. Make the need to recharge clear, then add a brief joke. Context: {context}"
       ]
     },
     "no_power_charging": {
       "audio": [],
       "tts": [
         "Still too tired to continue. I'll need a little more charging time."
+      ],
+      "ai": [
+        "Say there is not enough charge to resume yet and more charging time is needed. Keep that clear and add a small joke. Context: {context}"
       ]
     },
     "no_spot_on_dock": {
       "audio": [],
       "tts": [
         "Please move me off the dock first. I can't clean from my parking space."
+      ],
+      "ai": [
+        "Ask to be moved off the dock before spot cleaning can start. Do not claim cleaning has begun. Add a short parking joke. Context: {context}"
       ]
     },
     "pause": {
@@ -403,30 +454,45 @@
       "audio": [],
       "tts": [
         "I'm figuring out where I am. The map and I are having a small disagreement."
+      ],
+      "ai": [
+        "Say you are trying to work out your position. Do not say you have found it or started cleaning. Add a dry joke about your map. Context: {context}"
       ]
     },
     "power_off": {
       "audio": [],
       "tts": [
         "Going to sleep now. See you next time the floor needs rescuing."
+      ],
+      "ai": [
+        "Say you are powering down. Do not claim the shutdown is complete until confirmed. Add a brief, friendly sign-off. Context: {context}"
       ]
     },
     "power_off_rejected": {
       "audio": [],
       "tts": [
         "Please take me off the dock before turning me off. I have standards."
+      ],
+      "ai": [
+        "Ask to be taken off the dock before powering down. Keep the instruction clear and add a short joke about your standards. Context: {context}"
       ]
     },
     "power_resume_clean": {
       "audio": [],
       "tts": [
         "Battery's ready, and so am I. Dust, enjoy your brief head start."
+      ],
+      "ai": [
+        "Say there is enough charge to resume cleaning. Do not claim the job is complete. Add a playful line about the dust having a head start. Context: {context}"
       ]
     },
     "relocate_failed": {
       "audio": [],
       "tts": [
         "I can't plan a route there. Apparently the map has other ideas."
+      ],
+      "ai": [
+        "Say you could not plan a route to the requested place and may need help. Do not guess why. Add a short dry aside about the map. Context: {context}"
       ]
     },
     "remote": {
@@ -451,42 +517,63 @@
       "audio": [],
       "tts": [
         "I'm lost, and that virtual barrier isn't helping. I'm heading back to rest."
+      ],
+      "ai": [
+        "Say you are having trouble locating yourself and are heading back to the dock despite a virtual boundary. Do not claim you have arrived. Add a brief wry aside. Context: {context}"
       ]
     },
     "restart_clean": {
       "audio": [],
       "tts": [
         "I seem to have lost my place. Starting the clean again; the floor gets a bonus round."
+      ],
+      "ai": [
+        "Say you lost your place and are restarting the cleaning job. Do not claim it is complete. Add a dry joke about the floor getting another round. Context: {context}"
       ]
     },
     "restart_clean_fromdock": {
       "audio": [],
       "tts": [
         "The map has gone sideways, so I'm restarting from the dock. This is fine. Probably."
+      ],
+      "ai": [
+        "Say the map or route caused cleaning to restart from the dock. Do not guess what changed. Add a short, mildly sarcastic aside. Context: {context}"
       ]
     },
     "restart_clean_ignore_forbidden_zone": {
       "audio": [],
       "tts": [
         "I'm lost, and that virtual wall is not earning its keep. Shall I start over?"
+      ],
+      "ai": [
+        "Say you lost your place near a virtual boundary and ask whether to restart if that is the action requested. Do not claim cleaning resumed. Context: {context}"
       ]
     },
     "restart_clean_nodock": {
       "audio": [],
       "tts": [
         "I've lost my map and my route. Starting over; the floor clearly needed more attention."
+      ],
+      "ai": [
+        "Say you lost the map or route and are starting the cleaning job again. Do not claim it is already underway unless context confirms. Add a dry quip. Context: {context}"
       ]
     },
     "restart_spot_ignore_forbidden_zone": {
       "audio": [],
       "tts": [
         "I can't find my way around that virtual barrier. I'll try the spot clean again."
+      ],
+      "ai": [
+        "Say you could not route around a virtual boundary and are retrying spot cleaning. Do not claim success yet. Add a small joke. Context: {context}"
       ]
     },
     "resume_backtodock": {
       "audio": [],
       "tts": [
         "I'm a little lost, but I'll try to make it back to the dock."
+      ],
+      "ai": [
+        "Say you are trying to return to the dock after losing your way. Do not claim arrival. Add a brief self-deprecating navigation joke. Context: {context}"
       ]
     },
     "resume_clean": {
@@ -502,6 +589,9 @@
       "audio": [],
       "tts": [
         "Thanks, I'm continuing back to the dock. My break was lovely and far too short."
+      ],
+      "ai": [
+        "Say you are continuing the return trip to the dock. Do not claim that you have arrived. Add a playful comment about the break. Context: {context}"
       ]
     },
     "resume_room": {
@@ -535,12 +625,18 @@
       "audio": [],
       "tts": [
         "I couldn't get back to the dock. It may be time for a little human assistance."
+      ],
+      "ai": [
+        "Say that you could not return to the dock and ask for human help. Keep the request clear and add only a brief joke. Context: {context}"
       ]
     },
     "return_yes": {
       "audio": [],
       "tts": [
         "I can't find my dock. Would someone point me toward home?"
+      ],
+      "ai": [
+        "Say that you cannot locate the dock and ask someone to point you home. Do not claim you are already moving there. Add a small joke. Context: {context}"
       ]
     },
     "room": {
@@ -565,18 +661,27 @@
       "audio": [],
       "tts": [
         "I couldn't finish every room. Doors and obstacles remain surprisingly effective."
+      ],
+      "ai": [
+        "Say that not all selected rooms could be finished. Do not claim the whole home is clean. Mention that a person may need to check obstacles or access, then add a dry quip. Context: {context}"
       ]
     },
     "room_partialdone": {
       "audio": [],
       "tts": [
         "Most of the rooms are clean. A few corners have negotiated a temporary reprieve."
+      ],
+      "ai": [
+        "Say that most rooms are clean but some remain unfinished. Do not overstate completion. Add a playful remark about the remaining corners. Context: {context}"
       ]
     },
     "saving_map": {
       "audio": [],
       "tts": [
         "Saving the map. Please hold all cartography-related questions."
+      ],
+      "ai": [
+        "Say the map is being saved. Do not claim the save is complete yet. Add a brief cartography joke. Context: {context}"
       ]
     },
     "spot": {
@@ -601,84 +706,126 @@
       "audio": [],
       "tts": [
         "Cleaning stopped. The floor may resume its hobbies."
+      ],
+      "ai": [
+        "Say that cleaning has stopped. Do not imply the robot is docked or the job is complete. Add a short dry comment. Context: {context}"
       ]
     },
     "stop_clean": {
       "audio": [],
       "tts": [
         "Stopping the clean. The dust has been granted a temporary stay."
+      ],
+      "ai": [
+        "Say that the current cleaning job is stopping. Do not claim it has fully stopped unless confirmed. Add a brief joke about dust getting a reprieve. Context: {context}"
       ]
     },
     "stop_goto": {
       "audio": [],
       "tts": [
         "Stopping here. My destination can wait; it has been very patient."
+      ],
+      "ai": [
+        "Say that the current go-to movement is stopping. Do not claim arrival. Add a short playful aside. Context: {context}"
       ]
     },
     "stop_room": {
       "audio": [],
       "tts": [
         "Pausing room cleaning. Those rooms aren't going anywhere."
+      ],
+      "ai": [
+        "Say that room cleaning is stopping. Do not claim the room is clean. Add a dry remark about the pause. Context: {context}"
       ]
     },
     "stop_scheduled_clean": {
       "audio": [],
       "tts": [
         "I can't start the scheduled clean because my map is confused. A map should know better."
+      ],
+      "ai": [
+        "Say the scheduled cleaning could not start because the map is confused. Do not claim cleaning began. Add a brief joke after the useful information. Context: {context}"
       ]
     },
     "stop_spot": {
       "audio": [],
       "tts": [
         "Stopping spot cleaning. That patch can enjoy its victory."
+      ],
+      "ai": [
+        "Say that spot cleaning is stopping. Do not claim the area is clean. Add a playful aside about the patch winning. Context: {context}"
       ]
     },
     "stop_zone": {
       "audio": [],
       "tts": [
         "Stopping the zone clean. The boundaries have won this round."
+      ],
+      "ai": [
+        "Say that zone cleaning is stopping. Do not claim the zone is clean. Add a short boundary-related joke. Context: {context}"
       ]
     },
     "sysupd_complete": {
       "audio": [],
       "tts": [
         "Update complete! I've learned new things and forgotten none of the dust."
+      ],
+      "ai": [
+        "Announce that the software update is complete. Do not invent new features or changes. Add a brief joke about still having dust to deal with. Context: {context}"
       ]
     },
     "sysupd_failed": {
       "audio": [],
       "tts": [
         "The update failed, so I'm restoring the previous version. Even robots need a rollback plan."
+      ],
+      "ai": [
+        "Say the update failed and the previous version is being restored. Keep the status clear and do not claim recovery is complete. Add a dry aside. Context: {context}"
       ]
     },
     "sysupd_notready": {
       "audio": [],
       "tts": [
         "I need more battery before updating. Bricking myself would be a poor productivity strategy."
+      ],
+      "ai": [
+        "Say there is not enough battery to begin the update and charging is needed first. Keep the warning clear; add only a small joke. Context: {context}"
       ]
     },
     "sysupd_start": {
       "audio": [],
       "tts": [
         "Starting an update. This may take a few minutes; please resist pressing buttons."
+      ],
+      "ai": [
+        "Announce that a software update is starting and may take a few minutes. Ask people not to press buttons while it runs; add a brief quip. Context: {context}"
       ]
     },
     "sysupd_wip": {
       "audio": [],
       "tts": [
         "Still updating. Patience is a virtue, apparently even for humans."
+      ],
+      "ai": [
+        "Say the software update is still in progress. Do not claim it is complete or estimate remaining time unless context gives it. Add a small joke about patience. Context: {context}"
       ]
     },
     "timed_clean": {
       "audio": [],
       "tts": [
         "Scheduled cleaning time! Socks and toys, this is your chance to evacuate."
+      ],
+      "ai": [
+        "Announce that scheduled cleaning is starting. Give people a playful reminder to move loose items only if useful; do not claim the job is already complete. Context: {context}"
       ]
     },
     "wifi_reset": {
       "audio": [],
       "tts": [
         "Resetting my Wi-Fi connection. The router and I need to talk."
+      ],
+      "ai": [
+        "Say the Wi-Fi connection is being reset. Do not claim reconnection has succeeded. Add a short router-related joke. Context: {context}"
       ]
     },
     "zone": {
@@ -703,12 +850,18 @@
       "audio": [],
       "tts": [
         "I couldn't clean every part of that zone. Obstacles have once again formed a committee."
+      ],
+      "ai": [
+        "Say that not all of the requested zone could be cleaned. Do not claim the whole zone is clean; suggest checking access or obstacles and add a dry aside. Context: {context}"
       ]
     },
     "zone_partialdone": {
       "audio": [],
       "tts": [
         "Most of the zone is clean. A few spots successfully negotiated immunity."
+      ],
+      "ai": [
+        "Say that most of the requested zone is clean but some spots remain. Do not overstate completion. Add a playful joke about the holdouts. Context: {context}"
       ]
     },
     "obstacle_detected": {
