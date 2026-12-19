@@ -4,8 +4,8 @@
   <img src="docs/assets/roborock-voice-server-banner.png" alt="A robot vacuum with teal sound waves, representing custom voice announcements">
 </p>
 
-Give a Roborock vacuum a custom voice—and an occasional dry comment about its
-working conditions. **Roborock Voice Server** listens for robot events and
+Give a Roborock vacuum a custom voice—and an occasional sarcastic comment about its
+working conditions or your items on the floor. **Roborock Voice Server** listens for robot events and
 plays announcements from WAV clips, prewritten TTS lines, or AI generated
 speech. It runs alongside the robot connection; it does not
 replace the installed voice pack or change firmware. The monitor tries to mute
