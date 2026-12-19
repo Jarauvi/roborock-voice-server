@@ -1,7 +1,7 @@
 FROM python:3.11-slim
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
-    ROPSO_DATA_DIR=/data ROPSO_VOICE_SETS_DIR=/voice-sets
+    ROBOROCK_VOICE_DATA_DIR=/data ROBOROCK_VOICE_SETS_DIR=/voice-sets
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .

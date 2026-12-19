@@ -44,7 +44,7 @@ def generate_text(event: str, context: dict, cfg: dict) -> str:
 
 
 def _piper_local(text: str, cfg: dict) -> bytes:
-    model = (cfg.get("voice") or os.environ.get("ROPSO_PIPER_VOICE")
+    model = (cfg.get("voice") or os.environ.get("ROBOROCK_VOICE_PIPER_VOICE")
              or str(runtime_paths.PIPER_DIR / "en_US-lessac-medium.onnx"))
     model_path = Path(os.path.expanduser(model))
     if not model_path.is_absolute():

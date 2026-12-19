@@ -3,8 +3,8 @@ services:
     build: .
     command: ["python", "server_setup.py"]
     environment:
-      ROPSO_DATA_DIR: /data
-      ROPSO_VOICE_SETS_DIR: /voice-sets
+      ROBOROCK_VOICE_DATA_DIR: /data
+      ROBOROCK_VOICE_SETS_DIR: /voice-sets
     volumes:
       - ./data:/data
       - ./voice-sets:/voice-sets
@@ -14,8 +14,8 @@ services:
     build: .
     command: ["python", "voice_service.py", "--host", "0.0.0.0", "--port", "8090"]
     environment:
-      ROPSO_DATA_DIR: /data
-      ROPSO_VOICE_SETS_DIR: /voice-sets
+      ROBOROCK_VOICE_DATA_DIR: /data
+      ROBOROCK_VOICE_SETS_DIR: /voice-sets
     volumes:
       - ./data:/data
       - ./voice-sets:/voice-sets
@@ -27,8 +27,8 @@ services:
     build: .
     command: ["python", "voice_service.py", "--monitor"]
     environment:
-      ROPSO_DATA_DIR: /data
-      ROPSO_VOICE_SETS_DIR: /voice-sets
+      ROBOROCK_VOICE_DATA_DIR: /data
+      ROBOROCK_VOICE_SETS_DIR: /voice-sets
     volumes:
       - ./data:/data
       - ./voice-sets:/voice-sets

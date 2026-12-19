@@ -21,7 +21,7 @@ error4.wav,"Nyt tuli virhe 4 tällä kertaa. Hihi, en tunnista olenko leijumassa
 error5.wav,"Nyt on paha paikka, nimittäin virhe 5. Miun etuharja ei pyöri ja robotti-imuri ilman etuharjaa on pelkkä robotti.  Kuka kiva immeinen tulisi miuta auttamaan?"
 error6.wav,Miulle tuli nyt virhe 6. Se meinaa että miun sivuharja on ihan kokonaan jumissa!  Mitäs nyt tehdään?
 error7.wav,"Apuva, se tuli nyt virhe 7! Mie en yhtään pysty nyt liikkumaan, tarviisin vähän immeisten apuva täällä."
-error8.wav,"Hmph, se on virhe 8 taas ja työ tiijätte varmasti mikä on vikana. No jos ei sytytä ni täällä on hirveesti jätetty rojua ja esteitä Ropson tielle. Voisitteko auttaa ja siivota sotkunne!? No anteeksi, mie vähän meinasin hermostua."
+error8.wav,"Hmph, se on virhe 8 taas ja työ tiijätte varmasti mikä on vikana. No jos ei sytytä ni täällä on hirveesti jätetty rojua ja esteitä robotin tielle. Voisitteko auttaa ja siivota sotkunne!? No anteeksi, mie vähän meinasin hermostua."
 error9.wav,"Se olis virhe 9, eli mie tarviisin nyt miun roskiksen takas, hassu! On vähän vaikeeta imuroija ilman ellet sie halua että mie puhaltelen tällä kertaa roskat iha ympäriinsä - ja älä muuten unoha suodatinta!"
 error10.wav,"Lits läts vaan, tuli virhe 10. Mie saatan tarvita nyt uuven suodattimen kun tää taitaa olla kastunu.  Voisko joku sen vaihtaa?"
 error11.wav,Huhhuh nyt on harvinainen virhe 11. Täällä on siis joku iha tosi vahva makneetti. Tulkaa pelastamaan miut!
@@ -37,7 +37,7 @@ error21.wav,"Höh, nyt on virhe 21. Korkeusanturia on painettu, mitä ikinä se 
 error22.wav,"Piip piip, virhe 22. Miun latausanturi pitäisi puhdistaa. Hassua muuten että siivousrobotti ei osaa puhdistaa itseään."
 error23.wav,"Hälytys!! Virhe 23!! Miun telakassa on nyt jotain rojua tai törkyä tiellä ja mie en saa yhtään virtaa! Immeiset, kuuletteko? Voiko joku muukin siivota välillä sotkuja?"
 error24.wav,"Piip piip, virhe 24. Tästä mie en saa näköjään mennä kun te ootte miuta kieltäny. Miut pitäis siirtää toiseen paikkaan, kuka ehtis auttamaan?"
-findme.wav,Hei! Täällä ollaan! Ropso täällä siis huutelee! Jos siis yrititte etsiä...
+findme.wav,Hei! Täällä ollaan! robotti täällä siis huutelee! Jos siis yrititte etsiä...
 finish.wav,"Mie sain kuulkaa hommat valmiiksi, hurraa!."
 goto.wav,No miepä meen sinne minne käskettiin. Roboteilla on tapana tehdä niin.
 goto_complete.wav,Täällä ollaan. Mitäs nyt sitten tehhään?
@@ -64,7 +64,7 @@ restart_spot_ignore_forbidden_zone.wav,"En mie vaan tiijä yhtää missä mie oo
 resume_backtodock.wav,Mie kuulkee oon iha eksyksissä ja miun kartasta ei ole mittää hyötyä. Mie koitan nyt ees päästä kotiin.
 resume_clean.wav,"Ihanaa, miepä jatkan puuhia! Siivoominen on parasta mitä akkujen lataamisen jälkeen on!"
 resume_home.wav,"Kiitos ihana immeinen, mie jatkan tästä matkaa takaisin kotiin lepäämään."
-resume_room.wav,"Nyt pölypallot pelätkää, Ropso täältä jatkaa matkaa ja käy läpi joka huoneen, ha ha ha haa!"
+resume_room.wav,"Nyt pölypallot pelätkää, robotti täältä jatkaa matkaa ja käy läpi joka huoneen, ha ha ha haa!"
 resume_spot.wav,No miepä kuule jatkan nyt tuota pistesiivousta.
 resume_zone.wav,No nyt mie jatkan tuon alueen siivousta sitte. Onhan sieltä varmasti sukat ja muut poistettu?
 return_no.wav,"En mie päässytkää takasi, anteeksi kaikille."
@@ -88,7 +88,7 @@ sysupd_failed.wav,Miulla tuli just joku ongelma noitten päivitysten kanssa ja o
 sysupd_notready.wav,"Kuule, miulla pittää olla tarpeeks akkua että voin päivittää. Muuten voi joku mennä pahasti mönkään."
 sysupd_start.wav,"Mie alan nyt päivittelemään, saattaa kestään muutaman minuutin."
 sysupd_wip.wav,"Mie päivitän nyt, ootatko hetken."
-timed_clean.wav,"Moikka moi koti-immeiset, Ropso aloitaa nyt taas lempipuuhansa! Onko sukat ja lelut pois lattioilta?"
+timed_clean.wav,"Moikka moi koti-immeiset, robotti aloitaa nyt taas lempipuuhansa! Onko sukat ja lelut pois lattioilta?"
 wifi_reset.wav,Mie nyt vähän vaihtelen tuota fifi-yhteyttä.
 zone.wav,Miepä alan imuroimaan sieltä mistä pyysit.
 zone_complete.wav,"No niin, se on nyt valmis! Mie meen nyt kotiin, heippa kaikille!"

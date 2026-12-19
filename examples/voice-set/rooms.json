@@ -6,7 +6,7 @@
   "default_ai": {
     "engine": "openai-compatible",
     "url": "https://your-provider.example/v1/chat/completions",
-    "key_env": "ROPSO_AI_KEY",
+    "key_env": "ROBOROCK_VOICE_AI_KEY",
     "model": "your-model",
     "system": "Write one short, natural Finnish sentence for a friendly robot vacuum. Use only facts in the context.",
     "prompt_template": "Announce {event} using this context: {context}. Keep it brief and do not invent details."

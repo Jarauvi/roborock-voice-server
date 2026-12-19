@@ -1,4 +1,4 @@
-"""Announce status changes using Ropso’s Finnish recordings."""
+"""Announce status changes using the robot’s Finnish recordings."""
 import argparse
 import asyncio
 import time
@@ -7,7 +7,7 @@ from pathlib import Path
 
 from roborock.data.v1.v1_code_mappings import RoborockStateCode as State
 
-from ropso import connect, encode_clip, muted_session, play, play_boosted, volume
+from roborock_voice_server import connect, encode_clip, muted_session, play, play_boosted, volume
 import server_config
 
 WAV = Path(__file__).resolve().parent / "wav"
@@ -208,7 +208,7 @@ async def watch(samples, output="log", *, room_cycle=False):
                                                        volume_level=server_config.load()["announcement_volume"])
                         else:
                             reply = await play(rpc, audio)
-                        print("Ropso", reply, flush=True)
+                        print("Roborock Voice Server", reply, flush=True)
                     elif output == "local":
                         player = await asyncio.create_subprocess_exec("aplay", "-q", str(path))
                 if room_cycle:
@@ -237,7 +237,7 @@ if __name__ == "__main__":
     outputs.add_argument("--play-local", dest="output", action="store_const", const="local",
                          help="Play on this computer using aplay")
     outputs.add_argument("--play-robot", dest="output", action="store_const", const="robot",
-                         help="Send Finnish messages to Ropso’s speaker on status changes")
+                         help="Send Finnish messages to the robot’s speaker on status changes")
     outputs.add_argument("--finnish-only", dest="output", action="store_const", const="boost",
                          help="Mute between Finnish clips, use configured volume, restore on exit")
     outputs.add_argument("--resume-room-until-docked", dest="output", action="store_const", const="cycle",

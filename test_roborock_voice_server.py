@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch, AsyncMock
 
-import ropso
+import roborock_voice_server
 
 
 class ControlTest(unittest.IsolatedAsyncioTestCase):
@@ -16,11 +16,11 @@ class ControlTest(unittest.IsolatedAsyncioTestCase):
         async def connect(*, on_error=None):
             yield self.rpc, None
 
-        with (patch.object(ropso, "connect", connect),
-              patch.object(ropso, "stock_params", return_value={"sid": 3}),
-              patch.object(ropso.asyncio, "sleep", AsyncMock()),
+        with (patch.object(roborock_voice_server, "connect", connect),
+              patch.object(roborock_voice_server, "stock_params", return_value={"sid": 3}),
+              patch.object(roborock_voice_server.asyncio, "sleep", AsyncMock()),
               patch("sys.stdout", io.StringIO())):
-            await ropso.run(argparse.Namespace(command="english"))
+            await roborock_voice_server.run(argparse.Namespace(command="english"))
 
     english = {"language": "en", "sid_in_use": 1}
     ready = {"state": 8, "dnd_enabled": 0, "error_code": 0}
@@ -50,10 +50,10 @@ class ControlTest(unittest.IsolatedAsyncioTestCase):
     def test_bad_download(self):
         with patch("urllib.request.urlopen", return_value=io.BytesIO(b"wrong package")):
             with self.assertRaises(ValueError):
-                ropso.stock_params()
+                roborock_voice_server.stock_params()
 
     def test_vorbis(self):
-        audio = ropso.encode_clip(Path("wav/findme.wav"))
+        audio = roborock_voice_server.encode_clip(Path("wav/findme.wav"))
         self.assertTrue(audio.startswith(b"OggS"))
         header = audio.index(b"\x01vorbis")
         self.assertEqual(audio[header + 11], 1)
@@ -96,7 +96,7 @@ class TransferTest(unittest.IsolatedAsyncioTestCase):
 
         @asynccontextmanager
         async def server(*args):
-            event = ropso.asyncio.Event()
+            event = roborock_voice_server.asyncio.Event()
             if sent:
                 event.set()
             yield "http://example.invalid/fixture.pkg", event
@@ -104,7 +104,7 @@ class TransferTest(unittest.IsolatedAsyncioTestCase):
         rpc = AsyncMock(side_effect=[ControlTest.ready, ControlTest.installed, "ok",
                                      *updates, {"sid_in_use": 3}])
         with (patch.object(compare_packs, "serve", server),
-              patch.object(ropso.asyncio, "sleep", AsyncMock()),
+              patch.object(roborock_voice_server.asyncio, "sleep", AsyncMock()),
               patch("sys.stdout", io.StringIO())):
             return await compare_packs.install(rpc, "host", "robot", b"fixture", 3)
 
@@ -127,18 +127,18 @@ class VoiceMessageTest(unittest.TestCase):
         import base64
         from Crypto.Util.Padding import unpad
 
-        recipient = ropso.RSA.generate(1024)
+        recipient = roborock_voice_server.RSA.generate(1024)
         public = {"e": format(recipient.e, "x"), "n": format(recipient.n, "x")}
-        audio = ropso.encode_clip(Path("wav/findme.wav"))
-        params = ropso.playback_params(audio, public)
+        audio = roborock_voice_server.encode_clip(Path("wav/findme.wav"))
+        params = roborock_voice_server.playback_params(audio, public)
         self.assertEqual(params["security"], {"cipher_suite": 1})
         wire = base64.b64decode(params["audio"], validate=True)
         size = recipient.size_in_bytes()
-        header = ropso.PKCS1_v1_5.new(recipient).decrypt(wire[:size], None)
+        header = roborock_voice_server.PKCS1_v1_5.new(recipient).decrypt(wire[:size], None)
         self.assertEqual(len(header), 32)
-        codec = ropso.AES.new(header[16:], ropso.AES.MODE_CBC, header[:16])
+        codec = roborock_voice_server.AES.new(header[16:], roborock_voice_server.AES.MODE_CBC, header[:16])
         self.assertEqual(unpad(codec.decrypt(wire[size:]), 16), audio)
-        self.assertNotEqual(params, ropso.playback_params(audio, public))
+        self.assertNotEqual(params, roborock_voice_server.playback_params(audio, public))
 
 
 class LivePromptTest(unittest.IsolatedAsyncioTestCase):
@@ -146,7 +146,7 @@ class LivePromptTest(unittest.IsolatedAsyncioTestCase):
         import prompts
         from unittest.mock import call
 
-        recipient = ropso.RSA.generate(1024)
+        recipient = roborock_voice_server.RSA.generate(1024)
         public = {"e": format(recipient.e, "x"), "n": format(recipient.n, "x")}
         states = iter([(8, 0), (5, 0), (5, 0), (10, 0), (5, 1), (6, 1), (8, 0)])
         played = []
@@ -167,8 +167,8 @@ class LivePromptTest(unittest.IsolatedAsyncioTestCase):
             yield rpc, None
 
         with (patch.object(prompts, "connect", connect),
-              patch.object(ropso.asyncio, "sleep", AsyncMock()),
-              patch.object(prompts, "encode_clip", wraps=ropso.encode_clip) as encode,
+              patch.object(roborock_voice_server.asyncio, "sleep", AsyncMock()),
+              patch.object(prompts, "encode_clip", wraps=roborock_voice_server.encode_clip) as encode,
               patch("sys.stdout", io.StringIO())):
             await prompts.watch(7, "robot")
         self.assertEqual(encode.call_args_list, [call(prompts.WAV / f"{n}.wav")
@@ -197,11 +197,11 @@ class VolumeTrialTest(unittest.IsolatedAsyncioTestCase):
                 self.fail(method)
             return "ok"
 
-        audio = ropso.encode_clip(Path("wav/findme.wav"))
-        with (patch.object(ropso, "prepare_message", AsyncMock(return_value={})),
-              patch.object(ropso.asyncio, "sleep", AsyncMock()) as sleep,
+        audio = roborock_voice_server.encode_clip(Path("wav/findme.wav"))
+        with (patch.object(roborock_voice_server, "prepare_message", AsyncMock(return_value={})),
+              patch.object(roborock_voice_server.asyncio, "sleep", AsyncMock()) as sleep,
               patch("sys.stdout", io.StringIO())):
-            await ropso.trial(rpc, audio)
+            await roborock_voice_server.trial(rpc, audio)
             self.assertAlmostEqual(sleep.await_args_list[1].args[0], 4.96 + 0.35, places=2)
 
     async def test_mute_and_restore(self):
@@ -214,8 +214,8 @@ class VolumeTrialTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.events[-2:], [0, 63])
 
     async def test_interruption(self):
-        with self.assertRaises(ropso.asyncio.CancelledError):
-            await self.simulate(ropso.asyncio.CancelledError())
+        with self.assertRaises(roborock_voice_server.asyncio.CancelledError):
+            await self.simulate(roborock_voice_server.asyncio.CancelledError())
         self.assertEqual(self.events[-2:], [0, 63])
 
     async def test_quiet(self):
@@ -247,8 +247,8 @@ class VolumeTrialTest(unittest.IsolatedAsyncioTestCase):
 
         with (patch.object(prompts, "connect", connect),
               patch.object(prompts, "CleaningDelay", return_value=Immediate()),
-              patch.object(ropso, "prepare_message", AsyncMock(return_value={})),
-              patch.object(ropso.asyncio, "sleep", AsyncMock()),
+              patch.object(roborock_voice_server, "prepare_message", AsyncMock(return_value={})),
+              patch.object(roborock_voice_server.asyncio, "sleep", AsyncMock()),
               patch("sys.stdout", io.StringIO())):
             await prompts.watch(3, "boost")
         self.assertEqual(levels, [0, 100, 0, 78])
@@ -260,13 +260,13 @@ class StatusPushTest(unittest.TestCase):
         import json
 
         def packet(dps):
-            return SimpleNamespace(protocol=ropso.Protocol.RPC_RESPONSE,
+            return SimpleNamespace(protocol=roborock_voice_server.Protocol.RPC_RESPONSE,
                                    payload=json.dumps({"dps": dps}).encode())
 
-        self.assertIsNone(ropso.matching_reply(packet({"121": 18}), 42))
+        self.assertIsNone(roborock_voice_server.matching_reply(packet({"121": 18}), 42))
         data = {"102": json.dumps({"id": 42, "result": [{"state": 18}]})}
-        self.assertIsNone(ropso.matching_reply(packet(data), 99))
-        self.assertEqual(ropso.matching_reply(packet(data), 42).data, [{"state": 18}])
+        self.assertIsNone(roborock_voice_server.matching_reply(packet(data), 99))
+        self.assertEqual(roborock_voice_server.matching_reply(packet(data), 42).data, [{"state": 18}])
 
 
 class RoomCycleTest(unittest.IsolatedAsyncioTestCase):
@@ -301,7 +301,7 @@ class RoomCycleTest(unittest.IsolatedAsyncioTestCase):
               patch.object(prompts, "CleaningDelay", return_value=Immediate()),
               patch.object(prompts, "encode_clip", lambda path: path),
               patch.object(prompts, "play_boosted", record),
-              patch.object(ropso.asyncio, "sleep", AsyncMock()),
+              patch.object(roborock_voice_server.asyncio, "sleep", AsyncMock()),
               patch("sys.stdout", io.StringIO())):
             await prompts.watch(None, "boost", room_cycle=True)
 
@@ -373,8 +373,8 @@ class FaultEventTest(unittest.TestCase):
         stopped = dict(running, state=10)
         with patch("sys.stdout", io.StringIO()):
             for payload in (b'{"dps":{"120":3}}', b'{"dps":{"120":"0"}}'):
-                packet = SimpleNamespace(protocol=ropso.Protocol.RPC_RESPONSE, payload=payload)
-                self.assertIsNone(ropso.matching_reply(packet, 42, events.record))
+                packet = SimpleNamespace(protocol=roborock_voice_server.Protocol.RPC_RESPONSE, payload=payload)
+                self.assertIsNone(roborock_voice_server.matching_reply(packet, 42, events.record))
         clip = events.recent(running, stopped)
         self.assertEqual(clip, "error3")
         delay = prompts.CleaningDelay()

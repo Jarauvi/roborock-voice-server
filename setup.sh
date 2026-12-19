@@ -2,8 +2,8 @@
 set -euo pipefail
 
 repo_dir="$(cd -- "$(dirname -- "$0")" && pwd)"
-bootstrap_python="${ROPSO_BOOTSTRAP_PYTHON:-python3.11}"
-venv_dir="${ROPSO_VENV_DIR:-${VIRTUAL_ENV:-$repo_dir/.venv}}"
+bootstrap_python="${ROBOROCK_VOICE_BOOTSTRAP_PYTHON:-python3.11}"
+venv_dir="${ROBOROCK_VOICE_VENV_DIR:-${VIRTUAL_ENV:-$repo_dir/.venv}}"
 venv_python="$venv_dir/bin/python"
 
 if [[ ! -x "$venv_python" ]]; then

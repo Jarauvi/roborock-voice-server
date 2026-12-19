@@ -133,10 +133,10 @@ relocated with environment variables:
 
 | Variable | Default | Contents |
 | --- | --- | --- |
-| `ROPSO_DATA_DIR` | `./data` | server settings, cloud session, Piper models, logs and PID files |
-| `ROPSO_VOICE_SETS_DIR` | `./voice-sets` | active voice set and WAV clips |
-| `ROPSO_PIPER_DATA_DIR` | `./data/tts/voices` | downloaded Piper voice models |
-| `ROPSO_VENV_DIR` | `./.venv` | Python virtual environment used by scripts |
+| `ROBOROCK_VOICE_DATA_DIR` | `./data` | server settings, cloud session, Piper models, logs and PID files |
+| `ROBOROCK_VOICE_SETS_DIR` | `./voice-sets` | active voice set and WAV clips |
+| `ROBOROCK_VOICE_PIPER_DATA_DIR` | `./data/tts/voices` | downloaded Piper voice models |
+| `ROBOROCK_VOICE_VENV_DIR` | `./.venv` | Python virtual environment used by scripts |
 
 Set these variables before setup/start/stop to use other locations. Docker
 mounts `./data` and `./voice-sets` into the containers by default.

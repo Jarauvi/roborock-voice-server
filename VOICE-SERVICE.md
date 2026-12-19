@@ -1,7 +1,7 @@
-# Ropso voice service — API & Home Assistant
+# Roborock Voice Server: API & Home Assistant
 
 Service: `voice_service.py` (aiohttp) on the host, default `http://<host>:8090`.
-Voice sets default to `./voice-sets/<set>/{clips/*.wav, events.json}` and can be relocated with `ROPSO_VOICE_SETS_DIR`.
+Voice sets default to `./voice-sets/<set>/{clips/*.wav, events.json}` and can be relocated with `ROBOROCK_VOICE_SETS_DIR`.
 Active set: `voice-sets/active.txt`. Robot: S6 MaxV (a10), using the configured
 local-server or Roborock-cloud MQTT transport.
 Playback uses the V1 `play_audio` voice-message API (cipher suite 1, fresh
@@ -85,7 +85,7 @@ curl -sS -X POST http://localhost:8090/api/preview \
   -D preview.headers -o preview.wav
 ```
 
-For AI strategies, the response header `X-Ropso-Text` contains the generated
+For AI strategies, the response header `X-Roborock-Voice-Text` contains the generated
 text URL-encoded. A preview may call the configured AI or TTS provider, but it
 never connects to or plays on the robot. Raw text uses the voice set's default
 TTS renderer; configure renderer overrides in `rooms.json` before previewing.
@@ -97,22 +97,22 @@ HA is on the LAN; point `rest_command` at the host running the service
 
 ```yaml
 rest_command:
-  ropso_play_event:
+  roborock_voice_server_play_event:
     url: "http://192.168.1.12:8090/api/play"
     method: POST
     content_type: "application/json"
     payload: '{"event": "{{ event }}"}'
-  ropso_speak:
+  roborock_voice_server_speak:
     url: "http://192.168.1.12:8090/api/speak"
     method: POST
     content_type: "application/json"
     payload: '{"clip": "{{ clip }}"}'
-  ropso_set_voice:
+  roborock_voice_server_set_voice:
     url: "http://192.168.1.12:8090/api/sets/activate"
     method: POST
     content_type: "application/json"
     payload: '{"set": "{{ set }}"}'
-  ropso_volume:
+  roborock_voice_server_volume:
     url: "http://192.168.1.12:8090/api/volume"
     method: POST
     content_type: "application/json"
@@ -123,20 +123,20 @@ Example automation (Finnish "charging" when the vacuum docks):
 
 ```yaml
 automation:
-  - alias: Ropso announces charging
+  - alias: Roborock charging announcement
     trigger:
       - platform: state
         entity_id: vacuum.roborock_s6_maxv
         to: "docked"
     action:
-      - service: rest_command.ropso_play_event
+      - service: rest_command.roborock_voice_server_play_event
         data: { event: "charging" }
 ```
 
 Switch voice set by condition, e.g. a different set in the evening:
 
 ```yaml
-      - service: rest_command.ropso_set_voice
+      - service: rest_command.roborock_voice_server_set_voice
         data: { set: "evening" }
 ```
 
@@ -161,19 +161,19 @@ by holding volume at 0 and raising it only during our clips:
 
 ```sh
 mkdir -p ~/.config/systemd/user
-cp ./ropso-voice.service ~/.config/systemd/user/
+cp ./roborock-voice-server.service ~/.config/systemd/user/
 systemctl --user daemon-reload
-systemctl --user enable --now roborock-voice.service
-systemctl --user status roborock-voice.service
+systemctl --user enable --now roborock-voice-server.service
+systemctl --user status roborock-voice-server.service
 ```
 
 Monitor mode as a second unit: same file with `--monitor` in ExecStart,
-named `ropso-voice-monitor.service`. Run only one monitor at a time.
+named `roborock-voice-server-monitor.service`. Run only one monitor at a time.
 
 ## Automatic bin events (S6 MaxV)
 
 The a10 reports a missing dustbin as `error_code 9` (no_dustbin). This is not an
-immediate bin-latch event: in observed behavior, Ropso reports the change only
+immediate bin-latch event: in observed behavior, the robot reports the change only
 when cleaning is attempted with the bin missing or after it has been reattached.
 The monitor maps `error 9 appears` → `bin_out` and `error 9 clears` → `bin_in`.
 Restart the monitor after code changes: it only loads `prompts.py` at startup.
@@ -209,7 +209,7 @@ Bootstrap the repository environment and open the setup menu:
 
 `setup.sh` creates `.venv` with Python 3.11 if needed, installs all packages
 from `requirements.txt` into that environment, and starts `server_setup.py`.
-Use `ROPSO_VENV_DIR` to target the service's existing environment. The menu
+Use `ROBOROCK_VOICE_VENV_DIR` to target the service's existing environment. The menu
 configures the active voice set's TTS renderer, AI text generator, and
 optional status triggers, plus the robot transport and announcement volume.
 Choosing Piper can install the package and download the selected model. The
@@ -223,7 +223,7 @@ strategies.
 ## Robot connection and playback volume
 
 The connection and output level are stored separately from voice-set content
-in `./data/voice-server.json` (or the configured `ROPSO_DATA_DIR`):
+in `./data/voice-server.json` (or the configured `ROBOROCK_VOICE_DATA_DIR`):
 
 ```json
 {
@@ -259,9 +259,9 @@ bash install_piper.sh
 
 The script installs all requirements, including the pinned Piper package, in
 the service virtual environment and downloads `en_US-lessac-medium` to
-`./data/tts/voices` by default (or `ROPSO_PIPER_DATA_DIR`). The Python package resolves native
+`./data/tts/voices` by default (or `ROBOROCK_VOICE_PIPER_DATA_DIR`). The Python package resolves native
 wheels for both Linux ARM64 and x86_64 on supported glibc systems. Set
-`ROPSO_VENV_PYTHON`, `ROPSO_PIPER_DATA_DIR`, or `ROPSO_PIPER_VOICE_NAME` to
+`ROBOROCK_VOICE_VENV_PYTHON`, `ROBOROCK_VOICE_PIPER_DATA_DIR`, or `ROBOROCK_VOICE_PIPER_VOICE_NAME` to
 override the install locations or model. The selected `.onnx` voice model and
 its neighboring `.onnx.json` file stay outside the Git repository. The
 `tts.voice` setting accepts any downloaded Piper model path, so other languages
@@ -276,7 +276,7 @@ event:
 {
   "engine": "openai-compatible",
   "base_url": "https://tts.example/v1",
-  "key_env": "ROPSO_TTS_API_KEY",
+  "key_env": "ROBOROCK_VOICE_TTS_API_KEY",
   "model": "provider-tts-model",
   "voice": "provider-voice",
   "response_format": "wav",
@@ -301,7 +301,7 @@ voice names.
   "default_ai": {
     "engine": "openai-compatible",
     "url": "https://example.invalid/v1/chat/completions",
-    "key_env": "ROPSO_AI_KEY",
+    "key_env": "ROBOROCK_VOICE_AI_KEY",
     "model": "small-model",
     "system": "Write a brief, natural Finnish robot announcement.",
     "prompt_template": "Announce {event}. Context: {context}"

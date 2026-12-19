@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 repo_dir="$(cd -- "$(dirname -- "$0")" && pwd)"
-python="${ROPSO_VENV_DIR:-$repo_dir/.venv}/bin/python"
-data_dir="${ROPSO_DATA_DIR:-$repo_dir/data}"
+python="${ROBOROCK_VOICE_VENV_DIR:-$repo_dir/.venv}/bin/python"
+data_dir="${ROBOROCK_VOICE_DATA_DIR:-$repo_dir/data}"
 mkdir -p "$data_dir/pids" "$data_dir/logs"
 start_one() {
   local name="$1"; shift

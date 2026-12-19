@@ -1,7 +1,7 @@
-"""Ropso voice service: REST API + event monitor over local-server or cloud MQTT.
+"""Roborock Voice Server: REST API + event monitor over local-server or cloud MQTT.
 
 Voice sets live under ./voice-sets/<set>/ by default, configurable with
-ROPSO_VOICE_SETS_DIR, with
+ROBOROCK_VOICE_SETS_DIR, with
 clips/*.wav, events.json, and rooms.json. Event and room entries resolve to a
 recorded clip, prewritten text + TTS, or AI-generated text + TTS.
 
@@ -36,7 +36,7 @@ from urllib.parse import quote
 
 from aiohttp import web
 
-from ropso import connect, encode_clip, clip_seconds, muted_session, play, play_boosted, volume
+from roborock_voice_server import connect, encode_clip, clip_seconds, muted_session, play, play_boosted, volume
 from prompts import CleaningDelay, FaultNotifications, prompt
 from roborock.data.v1.v1_code_mappings import RoborockStateCode as State
 import rooms
@@ -320,12 +320,12 @@ async def handle_preview(request):
     else:
         raise web.HTTPBadRequest(text="event has no configured audio or text output")
     headers = {
-        "X-Ropso-Event": quote(str(resolved.get("event", "preview")), safe=""),
-        "X-Ropso-Output": resolved["kind"],
-        "Content-Disposition": 'inline; filename="ropso-preview.wav"',
+        "X-Roborock-Voice-Event": quote(str(resolved.get("event", "preview")), safe=""),
+        "X-Roborock-Voice-Output": resolved["kind"],
+        "Content-Disposition": 'inline; filename="roborock-voice-preview.wav"',
     }
     if text is not None:
-        headers["X-Ropso-Text"] = quote(text, safe="")
+        headers["X-Roborock-Voice-Text"] = quote(text, safe="")
     return web.Response(body=wav_bytes, content_type="audio/wav", headers=headers)
 
 

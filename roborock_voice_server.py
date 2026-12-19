@@ -1,4 +1,4 @@
-"""Local controls for Ropso. Keep the existing private voice_cmd.py out of git."""
+"""Local controls for the robot. Keep the existing private voice_cmd.py out of git."""
 import argparse
 import asyncio
 import base64
@@ -301,7 +301,7 @@ if __name__ == "__main__":
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("status")
     commands.add_parser("english", help="Install Xiaomi's S6 MaxV English pack")
-    commands.add_parser("speak", help="Play a Finnish WAV through Ropso while docked").add_argument("wav", type=Path)
+    commands.add_parser("speak", help="Play a Finnish WAV through the robot while docked").add_argument("wav", type=Path)
     commands.add_parser("trial", help="Test muted stock voice and boosted Finnish playback, then restore volume").add_argument("wav", type=Path)
     encode = commands.add_parser("encode", help="Convert one WAV offline")
     encode.add_argument("wav", type=Path)

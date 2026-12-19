@@ -118,15 +118,15 @@ def configure_tts(set_name, sets_dir, repo_dir):
         if not model_path.is_file():
             if not yes_no(f"Install Piper and download {voice_name} now", True):
                 raise ValueError(f"Voice model is missing: {model_path}; install it before selecting Piper")
-            ropso_python = Path(sys.executable)
+            python_executable = Path(sys.executable)
             project_python = repo_dir / ".venv" / "bin" / "python"
             if project_python.is_file():
-                ropso_python = project_python
+                python_executable = project_python
             env = os.environ.copy()
             env.update({
-                "ROPSO_VENV_PYTHON": str(ropso_python),
-                "ROPSO_PIPER_DATA_DIR": str(data_dir),
-                "ROPSO_PIPER_VOICE_NAME": voice_name,
+                "ROBOROCK_VOICE_VENV_PYTHON": str(python_executable),
+                "ROBOROCK_VOICE_PIPER_DATA_DIR": str(data_dir),
+                "ROBOROCK_VOICE_PIPER_VOICE_NAME": voice_name,
             })
             subprocess.run([sys.executable, str(repo_dir / "install_piper.py")], env=env, check=True)
             if not model_path.is_file():
