@@ -11,7 +11,9 @@ import json
 import os
 import subprocess
 import sys
+import traceback
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import ai_prompts
 import rooms
@@ -213,21 +215,56 @@ async def _login_local_server(email, base_url):
 
     api = AuthApi(email, base_url=base_url.rstrip("/"))
     print("Requesting a one-time login code from the configured Roborock server by email...")
-    await api.request_code()
+    try:
+        await api.request_code()
+    except Exception as exc:
+        detail = str(exc).strip() or "no additional error details"
+        raise ValueError(
+            f"Could not request a login code from {urlsplit(base_url).netloc} "
+            f"({type(exc).__name__}: {detail}). Check the URL, server reachability, "
+            "and TLS configuration."
+        ) from exc
     code = input("Roborock email code: ").strip()
     if not code:
         raise ValueError("login code cannot be empty")
-    user_data = await api.code_login(code)
+    try:
+        user_data = await api.code_login(code)
+    except Exception as exc:
+        detail = str(exc).strip() or "no additional error details"
+        raise ValueError(
+            f"Login-code verification failed ({type(exc).__name__}: {detail}). "
+            "Check the code and local-server authentication configuration."
+        ) from exc
     server_config.save_local_session(user_data)
     print(f"Saved local-server session for {email} at {server_config.LOCAL_SESSION_PATH}.")
 
 
 def login_local_server():
     email = ask("Roborock account email")
-    base_url = ask("Local Roborock server base URL")
+    base_url = ask("Local Roborock server base URL (include http:// or https://)")
     if not email or not base_url:
         raise ValueError("email and local server base URL cannot be empty")
+    parsed = _validate_http_base_url(base_url, "Local Roborock server base URL")
+    base_url = base_url.strip().rstrip("/")
+    print(f"Using local Roborock server at {parsed.netloc}.")
     asyncio.run(_login_local_server(email, base_url))
+
+
+def _validate_http_base_url(value: str, label: str):
+    try:
+        parsed = urlsplit(value.strip())
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError(f"{label} is invalid: {exc}") from exc
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname or not parsed.netloc:
+        raise ValueError(
+            f"{label} must be an absolute http:// or https:// URL with a hostname"
+        )
+    if parsed.username is not None or parsed.password is not None:
+        raise ValueError(f"{label} must not include a username or password")
+    if port is not None and not 1 <= port <= 65535:
+        raise ValueError(f"{label} has an invalid port")
+    return parsed
 
 
 def configure_robot_credentials():
@@ -534,8 +571,11 @@ def menu(set_name, sets_dir, repo_dir):
                 show_config(set_name, sets_dir)
             else:
                 return
-        except (OSError, ValueError, json.JSONDecodeError, subprocess.CalledProcessError) as exc:
-            print(f"Configuration was not completed: {exc}", file=sys.stderr)
+        except Exception as exc:
+            print(f"Configuration was not completed ({type(exc).__name__}): {exc}",
+                  file=sys.stderr)
+            if os.environ.get("ROBOROCK_VOICE_DEBUG") == "1":
+                traceback.print_exc()
 
 
 def main():
