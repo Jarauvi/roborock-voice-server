@@ -143,7 +143,7 @@ The root contains one `events` object. Each event value uses this shape:
 | `audio` | array of filenames | Random WAV choices in this set's `clips/` directory. Missing files and paths are ignored. |
 | `tts` | array of strings | Random prewritten lines. Requires a configured speech renderer. |
 | `ai` | array of strings | Random event instructions sent to the configured AI provider, then rendered by the speech provider. |
-| `enabled` | boolean | `false` suppresses this event; supported optional triggers also require `true`. |
+| `enabled` | boolean | `false` suppresses this event; optional triggers and obstacle announcements require `true`. Missing obstacle `enabled` is treated as `false`. |
 | `thresholds` | array or object | Trigger-specific thresholds, used by battery and cleaning-milestone events. |
 | `minimum_confidence` | number 0–100 | Obstacle announcement confidence filter. |
 | `default`, `by_type` | objects | Default and typed output entries for `obstacle_detected`. |
@@ -161,15 +161,17 @@ an event with no other output choices.
 
 ### Obstacle types
 
-Obstacle detections use one structured event. The resolver tries the numeric
-type key (such as `type_3`), then its recognized object-name slug (such as
-`cable`), then `default`. If a typed variant has no usable output, it falls
-through to the next entry.
+Obstacle detections use one structured `obstacle_detected` event. Support is
+built in, but announcements are disabled by default; set `enabled` to `true`
+to opt in. The resolver tries the numeric type key (such as `type_3`), then its
+recognized object-name slug (such as `cable`), then `default`. If a typed
+variant has no usable output, it falls through to the next entry.
 
 ```json
 {
   "events": {
     "obstacle_detected": {
+      "enabled": true,
       "minimum_confidence": 50,
       "default": {
         "audio": [],
@@ -212,6 +214,10 @@ Optional triggers are off by default. Enable a supported trigger with
 - `charging_complete` announces entry into the fully charged state.
 - `cleaning_milestone.thresholds.area_m2` and `.minutes` fire once per job.
 - `cleaning_power_changed` reports changes in the robot's fan-power setting.
+- `obstacle_detected.enabled` opts into map-derived object announcements. It is
+  `false` in the default set; set it to `true` to announce detections.
+- `obstacle_detected.minimum_confidence` filters map detections when enabled.
+  A value of `0` includes detections with missing confidence.
 
 These are status-derived triggers. Setting `enabled` on an arbitrary event
 does not make the monitor detect it.

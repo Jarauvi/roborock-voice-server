@@ -866,6 +866,7 @@
     },
     "obstacle_detected": {
       "minimum_confidence": 0,
+      "enabled": false,
       "default": {
         "audio": [],
         "tts": [

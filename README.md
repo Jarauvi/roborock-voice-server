@@ -23,11 +23,10 @@ robot transitions.
 
 - 🧹 Announce cleaning, pause and resume, navigation, completion, charging,
   supported errors, and dustbin transitions.
-- 👀 **Object detection is a built-in event:** during cleaning, each new
-  obstacle reported by the map emits `obstacle_detected` without an opt-in
-  switch. The event includes object type, description, and confidence when
-  available. Add per-object lines for cables, shoes, and other floor-level plot
-  twists; an optional confidence threshold can filter detections.
+- 👀 **Object detection is supported:** during cleaning, map reports can produce
+  `obstacle_detected` events with object type, description, and confidence when
+  available. Announcements are optional and disabled by default; enable them
+  when you want commentary on cables, shoes, and other floor-level plot twists.
 - 🗺️ Use map data for room changes and inferred room completion during
   selected-room cleaning.
 - 🗣️ Choose among random WAV, TTS, and AI prompt variants. The fixed fallback
@@ -36,9 +35,8 @@ robot transitions.
 - 🌍 Give rooms custom names and messages.
 - 🤖 Use local Piper speech by default, or configure compatible speech and chat
   APIs or Mistral Voxtral TTS.
-- 🔔 Enable optional battery, docking, charging, cleaning milestone, and fan
-  power announcements. These triggers are off by default; object detection is
-  supported separately as a map event.
+- 🔔 Enable optional battery, docking, charging, cleaning milestone, fan power,
+  and obstacle announcements. All are disabled by default.
 - 🔌 Inspect and resolve events, preview speech without robot playback, and
   request announcements through a REST API. Home Assistant automations can
   call that API.
@@ -66,10 +64,10 @@ flowchart TD
 ```
 
 The monitor uses status and map information exposed by the Roborock connection.
-Object detection is part of that map event path, not an optional add-on. The
-service does not access the live camera feed or fetch obstacle photos; it can
-only comment on detections the map data actually reports. Audio is encoded and
-sent through the robot protocol.
+When enabled, object announcements use map detections; the service does not
+access the live camera feed or fetch obstacle photos. It can only comment on
+detections the map data actually reports. Audio is encoded and sent through the
+robot protocol.
 
 ## 🚀 Get started
 
@@ -171,9 +169,9 @@ generation. Generated WAV files are user assets and are not bundled.
 ## 🔌 REST API and Home Assistant
 
 The API can inspect event and room settings, resolve an event without playback,
-render a WAV preview, play a clip, or request a semantic announcement. For
-example, preview an obstacle message without connecting to or playing on the
-robot:
+render a WAV preview, play a clip, or request a semantic announcement. Enable
+`obstacle_detected` in `events.json` before previewing that event. A preview
+renders speech without connecting to or playing on the robot:
 
 ```sh
 curl -sS -X POST http://localhost:8090/api/preview \

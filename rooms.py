@@ -165,6 +165,9 @@ def resolve_event_announcement(event: str, name: str | None = None, context: dic
     events = load_events_raw(name, sets_dir)
     if event == "obstacle_detected":
         obstacle = events.get(event, {})
+        if isinstance(obstacle, dict) and obstacle.get("enabled") is not True:
+            return _resolve_entry(event, obstacle, set_name=name, cfg=cfg,
+                                  context=context, sets_dir=sets_dir)
         if isinstance(obstacle, dict) and ("default" in obstacle or "by_type" in obstacle):
             variants = obstacle.get("by_type", {})
             for key in alt_keys or []:
@@ -208,6 +211,11 @@ def resolve_room_announcement(room_id: int, event: str, name: str | None = None,
 
 def resolve_announcement(event: str, *, name: str | None = None, context: dict | None = None,
                          room_id: int | None = None, alt_keys: list | None = None) -> dict:
+    if event == "obstacle_detected":
+        set_name = name or active_set_name()
+        obstacle = load_events_raw(set_name).get(event, {})
+        if not isinstance(obstacle, dict) or obstacle.get("enabled") is not True:
+            return resolve_event_announcement(event, set_name, context)
     if room_id is not None:
         resolved = resolve_room_announcement(room_id, event, name, context=context)
         if resolved.get("disabled"):

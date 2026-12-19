@@ -430,12 +430,14 @@ def configure_optional_events(set_name, sets_dir):
     milestone = event_entry("cleaning_milestone", OPTIONAL_EVENT_TEXT["cleaning_milestone"])
     fan = event_entry("cleaning_power_changed", OPTIONAL_EVENT_TEXT["cleaning_power_changed"])
     obstacle = events.setdefault("obstacle_detected", {
+        "enabled": False,
         "minimum_confidence": 0,
         "default": {"audio": [], "tts": ["I noticed an object."], "ai": []},
         "by_type": {},
     })
     if not isinstance(obstacle, dict):
         raise ValueError("events.obstacle_detected must be an object")
+    obstacle.setdefault("enabled", False)
     if "default" not in obstacle:
         obstacle["default"] = {
             key: obstacle.pop(key) for key in ("audio", "tts", "ai")
@@ -460,6 +462,8 @@ def configure_optional_events(set_name, sets_dir):
     }
     milestone["enabled"] = bool(milestone["thresholds"]["area_m2"] or milestone["thresholds"]["minutes"])
     fan["enabled"] = yes_no("Announce reported fan power changes", fan.get("enabled") is True)
+    obstacle["enabled"] = yes_no(
+        "Announce detected objects", obstacle.get("enabled") is True)
     confidence = ask("Minimum obstacle confidence to announce (0-100; 0 includes all)",
                      str(obstacle.get("minimum_confidence", 0)))
     try:

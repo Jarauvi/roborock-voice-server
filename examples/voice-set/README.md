@@ -25,14 +25,16 @@ generated audio is not bundled.
 
 ## Obstacle variants
 
-Object-specific messages live under the generic `obstacle_detected` event. The
-resolver tries the numeric type key, then the official object-name slug, then
-the default output:
+Object-specific messages live under the generic `obstacle_detected` event.
+Map support is built in, but announcements are disabled in the default set.
+Set `enabled` to `true` to opt in. The resolver tries the numeric type key,
+then the official object-name slug, then the default output:
 
 ```json
 {
   "events": {
     "obstacle_detected": {
+      "enabled": true,
       "minimum_confidence": 0,
       "default": {
         "audio": [],

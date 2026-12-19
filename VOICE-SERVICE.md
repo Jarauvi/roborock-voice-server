@@ -62,10 +62,10 @@ clips. Map announcements use the same output resolver and playback path below.
 While cleaning, monitor mode also polls `get_map_v1` every 15 seconds. The
 Roborock map parser supplies the robot's current room and recognized obstacle
 metadata (type, confidence, and optional photo ID). The monitor seeds its
-deduplication state on the first map read, then emits semantic `room_entered`
-and `obstacle_detected` announcements on changes, including reported confidence
-when available. Room names are taken from the map list when available; otherwise
-the room number is used.
+deduplication state on the first map read, then detects `room_entered` and
+`obstacle_detected` events on changes. Obstacle announcements are disabled
+unless `events.obstacle_detected.enabled` is `true`. Room names are taken from
+the map list when available; otherwise the room number is used.
 
 Map events carry structured context (room ID/name, obstacle type, confidence,
 and optional photo ID) into the same resolver used by REST events. `/api/resolve`
@@ -75,8 +75,9 @@ active voice set's `rooms.json`; `/api/map/rooms` reports the IDs/names exposed
 by the robot for mapping those entries.
 
 `POST /api/preview` returns a WAV response for a configured event, a clip, or
-provided text. For example, render a sample obstacle announcement and save it
-locally without contacting the robot:
+provided text. Enable `obstacle_detected` in `events.json` before previewing it.
+Then render a sample obstacle announcement and save it locally without
+contacting the robot:
 
 ```sh
 curl -sS -X POST http://localhost:8090/api/preview \
@@ -374,6 +375,7 @@ Obstacle variants are nested under one semantic event:
 {
   "events": {
     "obstacle_detected": {
+      "enabled": true,
       "minimum_confidence": 0,
       "default": {
         "audio": [],
@@ -401,6 +403,8 @@ Telemetry-derived announcements are opt-in. Their `enabled` flag and trigger
 thresholds sit on the same event entry as the output in `events.json`. Missing
 entries and `enabled: false` mean disabled. The monitor rereads event
 configuration while running, so edits take effect without restarting it.
+Object detections are map-derived rather than telemetry triggers, but their
+announcements are also opt-in through `obstacle_detected.enabled`.
 
 ```json
 {
@@ -410,7 +414,7 @@ configuration while running, so edits take effect without restarting it.
     "charging_complete": {"enabled": false, "audio": [], "tts": [], "ai": []},
     "cleaning_milestone": {"enabled": false, "thresholds": {"area_m2": [], "minutes": []}, "audio": [], "tts": [], "ai": []},
     "cleaning_power_changed": {"enabled": false, "audio": [], "tts": [], "ai": []},
-    "obstacle_detected": {"minimum_confidence": 0, "default": {"audio": [], "tts": [], "ai": []}, "by_type": {}}
+    "obstacle_detected": {"enabled": false, "minimum_confidence": 0, "default": {"audio": [], "tts": [], "ai": []}, "by_type": {}}
   }
 }
 ```
@@ -430,6 +434,8 @@ configuration while running, so edits take effect without restarting it.
 - `obstacle_detected.minimum_confidence`: announce objects only when their reported
   confidence meets this 0–100 threshold. `0` keeps all detections, including
   detections without a confidence value.
+- `obstacle_detected.enabled`: map object announcements are off by default;
+  set this to `true` to opt in.
 
 The emitted event keys are `battery_low`, `docked`, `charging_complete`,
 `cleaning_milestone`, and `cleaning_power_changed`. They still need a configured
