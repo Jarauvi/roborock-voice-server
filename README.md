@@ -1,6 +1,6 @@
 # 🔊 Roborock Voice Server
 
-Custom spoken announcements for Roborock vacuum robots. Route robot events and
+Personalize your little robot Heller with custom spoken announcements for Roborock vacuum robots. Route robot events and
 map context to recorded audio, prewritten TTS, or AI-generated speech—without
 replacing the robot’s installed voice pack or modifying its firmware.
 
@@ -29,7 +29,7 @@ replacing the robot’s installed voice pack or modifying its firmware.
 - 🔉 **Volume control:** set announcement volume from 0 to 100. The monitor
   mutes the robot between custom messages and restores its starting volume on
   shutdown.
-- 🐳 **Docker and Compose** deployment, plus 🪟 Windows setup/start/stop scripts.
+- 🐳 **Docker deployment** (or native Linux/Windows service).
 
 ## 🧭 How it works
 
@@ -58,9 +58,9 @@ limits can require longer clips to be sped up or reduced in quality.
 
 ### Requirements
 
-- Linux (ARM64 or x86_64) or Windows 10/11, with Python 3.11.
-- Docker Engine with Docker Compose for container deployment.
-- Network access to the selected Roborock MQTT service.
+- Linux or Windows 10/11, with Python 3.11 (only for native deployment).
+- Docker Engine with Docker Compose (only for container deployment).
+- Network access to the selected Roborock MQTT service (official cloud or local server).
 - The connection credentials described below. Both connection modes need the
   robot's local key and device ID (DUID).
 
@@ -71,13 +71,13 @@ already configured:
 
 | Setup asks for | Where to find it |
 | --- | --- |
-| Local Roborock server base URL | The server address you use to reach its API, for example `https://roborock.example.net`. Enter the base address, without `/admin`. |
+| Local Roborock server base URL | The server address you use to reach its API, for example `https://api-rr.example.net`. Enter the base address, without `/admin`. |
 | Local protocol login email and six-digit PIN | Sign in to the server's `/admin` page with its admin password, then open **Protocol Auth**. Use the protocol email and PIN configured there. These are not email verification credentials. |
 | Robot local key and DUID | In `/admin`, open **Inventory**, select the robot, and copy its `local_key` and DUID/device ID. They are shown with the robot's inventory details. |
 
 The **admin password** only signs you in to the admin page; it is not entered
 into this service. The **local protocol PIN** is also separate from the robot
-local key. The key is not a Miio token. Treat the local key as a secret and do
+local key. The key is **not** a Miio token. Treat the local key as a secret and do
 not share it publicly.
 
 For **official-cloud mode**, setup asks for your Roborock account email and a
@@ -98,11 +98,10 @@ The installer creates a virtual environment, installs all packages from
 and opens the guided configuration menu. To initialize local-server login,
 enter the local Roborock server URL, protocol login email, and six-digit PIN
 configured on that server; this flow does not send an email. Use its HTTPS URL
-(for example, `https://api-roborock.example.net`); if you enter only a hostname,
+(for example, `https://api-rr.example.net`); if you enter only a hostname,
 setup assumes HTTPS. Official-cloud login separately sends an email code. Then choose
 **Configure robot device credentials** and enter the robot's local key and DUID.
-Setup saves them privately under `data/`; no
-`voice_cmd.py` needs to be created or copied. Select Piper to automatically
+Setup saves them privately under `data/`. Select Piper to automatically
 download its package and chosen voice model. The setup menu also configures
 connection mode, TTS, optional AI/TTS, optional triggers, and volume.
 
@@ -153,8 +152,7 @@ voice-sets/
     └── settings.json
 ```
 
-The installer creates these files from the tracked `voice-sets/default/`
-template. Every default event output includes an AI prompt as well as English
+Every default event output includes an AI prompt as well as English
 TTS lines; AI stays disabled until a provider is configured. Edit the JSON
 configuration to map event names and room IDs to audio filenames, text options,
 and AI prompts. See [the configuration examples](examples/voice-set/README.md)
@@ -163,8 +161,7 @@ For every JSON field, its defaults, and override behavior, see the
 [voice-set JSON reference](examples/voice-set/JSON-REFERENCE.md).
 
 The optional [audio.csv](audio.csv) lists English phrases and target WAV names
-for manual batch synthesis with a cloud TTS tool. Generated WAVs are user
-assets and are not included in the repository.
+for manual batch synthesis with a cloud TTS tool.
 
 Runtime files default to folders inside the project directory and can be
 relocated with environment variables:
@@ -196,7 +193,7 @@ configuration.
 - Robot firmware still speaks its native prompts in some cases; playback
   interruption and timing depend on robot behavior.
 - Object and room information is limited to data exposed by the server.
-- The service does not access the live camera feed.
+- The service does not (unfortunately) have access the live camera feed.
 - The operator supplies the robot local key and DUID during setup; they are
   not shipped with the project.
 - Keep one monitor process running per robot.
