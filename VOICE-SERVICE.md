@@ -272,8 +272,26 @@ can be selected per voice set or per event. Piper itself is GPL-3.0; voice
 models have their own license metadata, which should be checked when selecting
 a model.
 
-An OpenAI-compatible speech renderer can be selected per voice set, room, or
-event:
+An OpenAI-compatible or Mistral speech renderer can be selected per voice set,
+room, or event. For Mistral Voxtral TTS, use its native adapter:
+
+```json
+{
+  "engine": "mistral",
+  "base_url": "https://api.mistral.ai/v1",
+  "key_env": "MISTRAL_API_KEY",
+  "model": "voxtral-mini-tts-3-0",
+  "voice_id": "voice_478",
+  "response_format": "wav"
+}
+```
+
+The adapter uses Mistral's `voice_id` field and decodes the JSON `audio_data`
+base64 result to WAV. Mistral's current speech endpoint does not support the
+`instructions` field. See [Mistral speech generation](https://docs.mistral.ai/studio/audio/text-to-speech/generate-speech).
+
+For other providers that implement the OpenAI-compatible binary-WAV contract,
+use:
 
 ```json
 {
@@ -318,6 +336,7 @@ Mistral documents an OpenAI-compatible endpoint at
     "model": "YOUR_MODEL_ID",
     "key_env": "MISTRAL_API_KEY",
     "max_tokens": 100,
+    "reasoning_effort": "none",
     "system": "Write one brief, natural English robot announcement. Use only the provided facts.",
     "prompt_template": "Announce {event}. Context: {context}"
   }
@@ -325,7 +344,11 @@ Mistral documents an OpenAI-compatible endpoint at
 ```
 
 The setup menu asks for the endpoint, model, credential, system prompt, and
-response-token limit. The service calls the model API directly; it does not
+response-token limit, plus an optional `reasoning_effort` value. Set this to
+`none` for providers and models that support disabling reasoning; the service
+forwards it as a provider parameter and excludes thinking chunks from the
+spoken text. For example, Mistral Small 4 supports `reasoning_effort: "none"`.
+Check provider and model support before setting it. The service calls the model API directly; it does not
 launch a provider's coding-agent CLI. Provider-specific or non-compatible APIs
 need a dedicated adapter. Mistral's Vibe CLI sign-in is separate; this service
 needs an API key accepted by the configured endpoint. See [Mistral's

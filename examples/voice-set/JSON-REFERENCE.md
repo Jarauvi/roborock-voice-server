@@ -75,12 +75,31 @@ optional. The endpoint must return WAV; `response_format` is currently fixed
 to `wav`. Supply credentials as `key` or preferably `key_env` naming an
 environment variable. If both are present, `key_env` takes precedence.
 
+**Mistral Voxtral speech endpoint:**
+
+```json
+{
+  "engine": "mistral",
+  "base_url": "https://api.mistral.ai/v1",
+  "model": "voxtral-mini-tts-3-0",
+  "voice_id": "voice_478",
+  "response_format": "wav",
+  "key_env": "MISTRAL_API_KEY"
+}
+```
+
+The Mistral adapter sends `POST {base_url}/audio/speech`, uses `voice_id`,
+and decodes the base64 `audio_data` field into WAV bytes. `url` can specify a
+complete endpoint instead. `model`, `voice_id`, and WAV output are required.
+Mistral's endpoint does not currently support the `instructions` field; use
+inline emotion and pace tags in the text when appropriate.
+
 **Custom online adapter:** `{"engine":"online","url":"https://…","voice":"…","key":"…"}`
 posts `{"text":…, "voice":…}` and sends a Bearer authorization header. This
 is a small legacy adapter; for new providers, prefer `openai-compatible`.
 
 Set `engine` to `none` to disable text-to-speech. Supported engine names are
-`piper-local`, `openai-compatible`, `online`, and `none`.
+`piper-local`, `openai-compatible`, `mistral`, `online`, and `none`.
 
 ### `text_generation`
 
@@ -96,6 +115,7 @@ This configures the optional AI step used by `ai_tts`. Disabled by default:
   "system": "You are a concise, factual robot narrator.",
   "prompt_template": "Use the supplied event guidance. Context: {context}",
   "max_tokens": 100,
+  "reasoning_effort": "none",
   "temperature": 0.7
 }
 ```
@@ -109,6 +129,7 @@ This configures the optional AI step used by `ai_tts`. Disabled by default:
 | `system` | Shared system prompt. Built-in default is used if omitted. |
 | `prompt_template` | Shared fallback user prompt for event names without a built-in prompt. |
 | `max_tokens` | Maximum generated response tokens; defaults to `100`. |
+| `reasoning_effort` | Optional effort sent to compatible providers, such as `none`. Support and values depend on the provider and model. |
 | `temperature` | Optional provider sampling temperature. Omit to use provider default. |
 
 `url` takes precedence over `base_url`. `engine: none` needs no other fields.

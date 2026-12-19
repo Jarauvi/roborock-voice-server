@@ -99,13 +99,39 @@ def ask_secret(label, current=None):
     return current or ""
 
 
+def configure_api_auth(current, label):
+    """Choose an API key source without displaying stored credentials."""
+    current = current or {}
+    default = 1 if current.get("key") else 2 if current.get("key_env") else 3
+    choice = choose(f"{label} API key source", [
+        "Enter API key securely", "Use environment variable", "No API key",
+    ], default)
+    if choice == 0:
+        key = ask_secret(f"{label} API key", current.get("key"))
+        return ({"key": key} if key else {})
+    if choice == 1:
+        env_name = ask("API key environment variable name (not the key itself)")
+        if not env_name:
+            raise ValueError("environment variable name cannot be empty")
+        return {"key_env": env_name}
+    return {}
+
+
 def configure_tts(set_name, sets_dir, repo_dir):
     settings_path = voice_dir(set_name, sets_dir) / "settings.json"
     config = read_json(settings_path, rooms.DEFAULT_SETTINGS)
     current = config.get("speech") or rooms.DEFAULT_TTS
+    current_engine = current.get("engine")
+    endpoint = current.get("url") or current.get("base_url") or ""
+    if (current_engine == "openai-compatible"
+            and str(current.get("model", "")).startswith("voxtral-mini-tts")
+            and urlsplit(endpoint).hostname == "api.mistral.ai"):
+        current_engine = "mistral"
     choice = choose("Default speech renderer", [
-        "Local Piper (recommended)", "OpenAI-compatible speech API", "Disabled",
-    ], {"piper-local": 1, "openai-compatible": 2, "none": 3}.get(current.get("engine"), 1))
+        "Local Piper (recommended)", "OpenAI-compatible speech API",
+        "Mistral speech API", "Disabled",
+    ], {"piper-local": 1, "openai-compatible": 2, "mistral": 3, "none": 4}
+       .get(current_engine, 1))
 
     if choice == 0:
         current_model = Path(current.get("voice", str(DEFAULT_PIPER_DIR / f"{DEFAULT_PIPER_VOICE}.onnx")))
@@ -138,7 +164,6 @@ def configure_tts(set_name, sets_dir, repo_dir):
             "engine": "piper-local", "voice": str(model_path.resolve()),
         }
     elif choice == 1:
-        previous_key = current.get("key")
         print("Enter the provider's OpenAI-compatible /v1 base URL or full /audio/speech URL.")
         previous_url = current.get("base_url") or current.get("url", "")
         if previous_url.endswith("/audio/speech"):
@@ -148,7 +173,6 @@ def configure_tts(set_name, sets_dir, repo_dir):
         voice = ask("Speech voice", current.get("voice", ""))
         if not model:
             raise ValueError("Speech model cannot be empty")
-        key = ask_secret("API key (optional for local servers)", previous_key)
         tts_config = {
             "engine": "openai-compatible",
             "model": model, "voice": voice or "alloy", "response_format": "wav",
@@ -160,10 +184,26 @@ def configure_tts(set_name, sets_dir, repo_dir):
         instructions = ask("Voice instructions (optional)", current.get("instructions", ""))
         if instructions:
             tts_config["instructions"] = instructions
-        if key:
-            tts_config["key"] = key
-        elif current.get("key_env"):
-            tts_config["key_env"] = current["key_env"]
+        tts_config.update(configure_api_auth(current, "Speech provider"))
+        config["speech"] = tts_config
+    elif choice == 2:
+        print("Mistral speech requests return JSON containing base64 WAV audio; style instructions are not currently supported.")
+        previous_url = current.get("base_url") or current.get("url", "")
+        if previous_url.endswith("/audio/speech"):
+            previous_url = previous_url[:-len("/audio/speech")]
+        base_url = ask("Mistral API base URL", previous_url or "https://api.mistral.ai/v1")
+        previous_model = current.get("model", "voxtral-mini-tts-3-0")
+        if previous_model == "voxtral-mini-tts-3":
+            previous_model = "voxtral-mini-tts-3-0"
+        model = ask("Mistral speech model", previous_model)
+        voice_id = ask("Mistral voice ID", current.get("voice_id") or current.get("voice", "voice_478"))
+        if not model or not voice_id:
+            raise ValueError("Mistral speech model and voice ID cannot be empty")
+        tts_config = {
+            "engine": "mistral", "base_url": base_url.rstrip("/"),
+            "model": model, "voice_id": voice_id, "response_format": "wav",
+        }
+        tts_config.update(configure_api_auth(current, "Mistral"))
         config["speech"] = tts_config
     else:
         config["speech"] = {"engine": "none"}
@@ -326,8 +366,6 @@ def configure_ai_provider(set_name, sets_dir):
         model = ask("Chat model", current.get("model", ""))
         if not endpoint or not model:
             raise ValueError("Chat endpoint and model cannot be empty")
-        key_env = ask("API key environment variable (optional)", current.get("key_env", ""))
-        key = "" if key_env else ask_secret("AI API key (optional for local endpoints)", current.get("key"))
         system = ask("Shared system prompt", current.get("system", ai_prompts.DEFAULT_SYSTEM_PROMPT))
         prompt = ask("Fallback prompt template for unmapped events", current.get("prompt_template", ai_prompts.GENERIC_EVENT_PROMPT))
         max_tokens = ask("Maximum response tokens", str(current.get("max_tokens", 100)))
@@ -341,10 +379,13 @@ def configure_ai_provider(set_name, sets_dir):
             "engine": "openai-compatible", "url": endpoint, "model": model,
             "system": system, "prompt_template": prompt, "max_tokens": max_tokens,
         }
-        if key_env:
-            ai_config["key_env"] = key_env
-        elif key:
-            ai_config["key"] = key
+        reasoning_effort = ask(
+            "Reasoning effort (optional; enter 'none' to disable where supported)",
+            current.get("reasoning_effort", ""),
+        )
+        if reasoning_effort:
+            ai_config["reasoning_effort"] = reasoning_effort
+        ai_config.update(configure_api_auth(current, "AI provider"))
         config["text_generation"] = ai_config
     write_json(settings_path, config, private=True)
     print(f"Saved AI text settings for voice set '{set_name}'.")

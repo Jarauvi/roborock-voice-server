@@ -20,7 +20,7 @@ replacing the robot’s installed voice pack or modifying its firmware.
 - 🧩 **Fallback strategies:** order the speech sources per event or room.
 - 🌍 **Room customization:** map room IDs to names and room-specific messages.
 - 🤖 **Speech and AI providers:** local Piper TTS by default, or compatible
-  speech and chat-completions APIs configured by endpoint and model.
+  speech/chat APIs and Mistral Voxtral TTS configured by endpoint and model.
 - 🔔 **Optional triggers:** battery thresholds, docking, charge completion,
   cleaning milestones, fan-power changes, and obstacle confidence. Disabled by
   default.

@@ -1,6 +1,8 @@
 """Independent text generation and speech rendering adapters."""
 import json
 import io
+import base64
+import binascii
 import os
 import threading
 import urllib.request
@@ -49,6 +51,8 @@ def generate_text(event: str, context: dict, cfg: dict) -> str:
             "max_tokens": cfg.get("max_tokens", 100)}
     if "temperature" in cfg:
         body["temperature"] = cfg["temperature"]
+    if "reasoning_effort" in cfg:
+        body["reasoning_effort"] = cfg["reasoning_effort"]
     headers = {"Content-Type": "application/json"}
     if key:
         headers["Authorization"] = f"Bearer {key}"
@@ -57,7 +61,8 @@ def generate_text(event: str, context: dict, cfg: dict) -> str:
         data = json.loads(response.read())
     text = data["choices"][0]["message"]["content"]
     if isinstance(text, list):
-        text = "".join(part.get("text", "") for part in text if isinstance(part, dict))
+        text = "".join(part.get("text", "") for part in text
+                        if isinstance(part, dict) and part.get("type", "text") == "text")
     if not isinstance(text, str):
         raise ValueError("AI provider returned chat content in an unsupported format")
     text = text.strip()
@@ -139,6 +144,46 @@ def _openai_compatible(text: str, cfg: dict) -> bytes:
     return audio
 
 
+def _mistral_tts(text: str, cfg: dict) -> bytes:
+    """Use Mistral's speech endpoint and decode its JSON/base64 WAV response."""
+    url = cfg.get("url")
+    if not url:
+        base_url = cfg.get("base_url", "https://api.mistral.ai/v1")
+        url = base_url.rstrip("/") + "/audio/speech"
+    model = cfg.get("model")
+    if not isinstance(model, str) or not model.strip():
+        raise ValueError("configure a model for Mistral TTS")
+    voice_id = cfg.get("voice_id") or cfg.get("voice")
+    if not isinstance(voice_id, str) or not voice_id.strip():
+        raise ValueError("configure a Mistral TTS voice_id")
+    response_format = cfg.get("response_format", "wav")
+    if response_format != "wav":
+        raise ValueError("Mistral TTS must return WAV audio")
+    body = {
+        "model": model,
+        "input": text,
+        "voice_id": voice_id,
+        "response_format": response_format,
+    }
+    headers = {"Content-Type": "application/json"}
+    key = _api_key(cfg)
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers)
+    with urllib.request.urlopen(req, timeout=cfg.get("timeout", 60)) as response:
+        result = json.loads(response.read())
+    audio_data = result.get("audio_data") if isinstance(result, dict) else None
+    if not isinstance(audio_data, str) or not audio_data:
+        raise ValueError("Mistral TTS response did not contain audio_data")
+    try:
+        audio = base64.b64decode(audio_data, validate=True)
+    except (ValueError, binascii.Error) as exc:
+        raise ValueError("Mistral TTS returned invalid base64 audio_data") from exc
+    if not audio.startswith(b"RIFF") or audio[8:12] != b"WAVE":
+        raise ValueError("Mistral TTS did not return WAV audio")
+    return audio
+
+
 def render_text(text: str, cfg: dict) -> bytes:
     """Render text to WAV bytes; this layer never generates wording."""
     engine = (cfg or {}).get("engine", "none")
@@ -148,6 +193,8 @@ def render_text(text: str, cfg: dict) -> bytes:
         return _piper_local(text, cfg)
     if engine == "openai-compatible":
         return _openai_compatible(text, cfg)
+    if engine == "mistral":
+        return _mistral_tts(text, cfg)
     if engine == "online":
         return _online(text, cfg)
     raise ValueError(f"unsupported TTS engine {engine!r}")
