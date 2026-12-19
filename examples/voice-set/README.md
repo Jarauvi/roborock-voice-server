@@ -1,5 +1,7 @@
 # Voice-set configuration
 
+For the complete field-by-field schema, provider options, trigger behavior, prompt precedence, and examples, see [JSON-REFERENCE.md](JSON-REFERENCE.md).
+
 Each voice set has one job per JSON file:
 
 - `settings.json` selects the shared TTS engine and optional AI text generator.
@@ -60,10 +62,7 @@ Room names and overrides belong only in `rooms.json`:
         "room_cleaned": {
           "strategy": ["ai_tts", "prewritten_tts"],
           "audio": [],
-          "texts": ["Room complete. The dust has been formally evicted."],
-          "ai": {
-            "prompt_template": "Announce that room {room_name} is finished. Context: {context}"
-          }
+          "texts": ["The room appears clean. The dust has been formally evicted."]
         }
       }
     }
@@ -73,8 +72,9 @@ Room names and overrides belong only in `rooms.json`:
 
 An absent room override falls back to the matching event entry in
 `events.json`. Speech and AI provider configuration is shared through
-`settings.json`; an event entry may override it with `tts` or `ai` only when a
-specific event needs a different provider.
+`settings.json`; an entry can use `tts` or `ai` to override provider settings or
+prompts for that event. Built-in event prompts apply automatically when no
+custom `ai.prompt_template` is present.
 
 During segment (selected-room) cleaning, a change in the detected room emits
 `room_cleaned` for the previous room. This is inferred from location changes,

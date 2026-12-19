@@ -132,6 +132,8 @@ The installer creates these files from `examples/voice-set/`. Edit the JSON
 configuration to map event names and room IDs to audio filenames, text options,
 AI context, and fallback order. See [the configuration examples](examples/voice-set/README.md)
 and [service/API guide](VOICE-SERVICE.md).
+For every JSON field, its defaults, and override behavior, see the
+[voice-set JSON reference](examples/voice-set/JSON-REFERENCE.md).
 
 The optional [audio.csv](audio.csv) lists English phrases and target WAV names
 for manual batch synthesis with a cloud TTS tool. Generated WAVs are user

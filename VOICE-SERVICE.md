@@ -177,9 +177,12 @@ The a10 reports a missing dustbin as `error_code 9` (no_dustbin). This is not an
 immediate bin-latch event: in observed behavior, the robot reports the change only
 when cleaning is attempted with the bin missing or after it has been reattached.
 The monitor maps `error 9 appears` → `bin_out` and `error 9 clears` → `bin_in`.
-Restart the monitor after code changes: it only loads `prompts.py` at startup.
+JSON settings are read during event resolution; restart the monitor after changing
+Python code.
 
 ## Voice-set JSON files
+
+For the complete JSON schema and field reference, see [`examples/voice-set/JSON-REFERENCE.md`](examples/voice-set/JSON-REFERENCE.md). It documents `settings.json`, `events.json`, `rooms.json`, strategy resolution, optional triggers, and AI prompt precedence.
 
 Each JSON file has one responsibility:
 

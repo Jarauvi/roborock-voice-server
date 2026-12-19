@@ -1426,15 +1426,11 @@
       ],
       "audio": [],
       "texts": [
-        "Room complete. The dust has been formally evicted.",
-        "That room is clean. I expect a plaque, or at least an empty dustbin.",
-        "Room finished. I shall accept applause from the hallway.",
-        "One room down. The remaining dust has been notified."
-      ],
-      "ai": {
-        "system": "You are a witty robot vacuum. Keep the line cheerful and under 12 words. Do not claim extra cleaning work.",
-        "prompt_template": "Announce that room {room_name} is finished. Context: {context}"
-      }
+        "That room looks clean. The dust has been formally evicted.",
+        "This room appears clean. I expect a plaque, or at least an empty dustbin.",
+        "That room looks done. I shall accept applause from the hallway.",
+        "One room appears clean. The remaining dust has been notified."
+      ]
     },
     "battery_low": {
       "strategy": [
