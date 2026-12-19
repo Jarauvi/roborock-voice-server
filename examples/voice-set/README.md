@@ -58,9 +58,12 @@ Room names and overrides belong only in `rooms.json`:
           "texts": ["New room, same dust. My work here is never done."]
         },
         "room_cleaned": {
-          "strategy": ["prewritten_tts"],
+          "strategy": ["ai_tts", "prewritten_tts"],
           "audio": [],
-          "texts": ["Room complete. The dust has been formally evicted."]
+          "texts": ["Room complete. The dust has been formally evicted."],
+          "ai": {
+            "prompt_template": "Announce that room {room_name} is finished. Context: {context}"
+          }
         }
       }
     }

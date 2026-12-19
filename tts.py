@@ -18,26 +18,48 @@ def _api_key(cfg: dict) -> str:
 
 
 def generate_text(event: str, context: dict, cfg: dict) -> str:
-    """Generate a short announcement using an OpenAI-compatible chat API."""
-    if (cfg or {}).get("engine") in (None, "none"):
+    """Generate an announcement through an OpenAI-compatible chat endpoint."""
+    cfg = cfg or {}
+    engine = cfg.get("engine")
+    if engine in (None, "none"):
         raise ValueError("no AI text generator configured")
+    if engine != "openai-compatible":
+        raise ValueError(f"unsupported AI text engine {engine!r}; use openai-compatible")
+    url = cfg.get("url")
+    if not url and cfg.get("base_url"):
+        url = cfg["base_url"].rstrip("/") + "/chat/completions"
+    if not url:
+        raise ValueError("configure text_generation.url or text_generation.base_url")
+    model = cfg.get("model")
+    if not isinstance(model, str) or not model.strip():
+        raise ValueError("configure a model for the AI text provider")
+    key = _api_key(cfg)
+    if cfg.get("key_env") and not key:
+        raise ValueError(f"AI API key environment variable {cfg['key_env']!r} is not set")
     ctx = {key: value for key, value in (context or {}).items()
            if isinstance(value, str | int | float | bool | type(None))}
-    system = cfg.get("system", "Write a brief, natural Finnish robot announcement.")
+    system = cfg.get("system", "Write one brief, natural English robot announcement. Use only the provided facts.")
     template = cfg.get("prompt_template", "Announce event '{event}' with this context: {context}")
     values = {**ctx, "event": event, "context": json.dumps(ctx, ensure_ascii=False)}
-    user = template.format_map(values)
-    body = {"model": cfg.get("model", "gpt-4o-mini"),
+    user = template.format_map({key: str(value) for key, value in values.items()})
+    body = {"model": model,
             "messages": [{"role": "system", "content": system},
                          {"role": "user", "content": user}],
             "max_tokens": cfg.get("max_tokens", 100)}
-    req = urllib.request.Request(
-        cfg["url"], data=json.dumps(body).encode(),
-        headers={"Content-Type": "application/json",
-                 "Authorization": f"Bearer {_api_key(cfg)}"})
+    if "temperature" in cfg:
+        body["temperature"] = cfg["temperature"]
+    headers = {"Content-Type": "application/json"}
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers)
     with urllib.request.urlopen(req, timeout=30) as response:
         data = json.loads(response.read())
-    text = data["choices"][0]["message"]["content"].strip()
+    text = data["choices"][0]["message"]["content"]
+    if isinstance(text, list):
+        text = "".join(part.get("text", "") for part in text if isinstance(part, dict))
+    if not isinstance(text, str):
+        raise ValueError("AI provider returned chat content in an unsupported format")
+    text = text.strip()
     if not text:
         raise ValueError("AI text generator returned empty text")
     return text

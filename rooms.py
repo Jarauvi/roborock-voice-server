@@ -118,7 +118,11 @@ def _tts_config(entry: dict, cfg: dict) -> dict:
 
 
 def _ai_config(entry: dict, cfg: dict) -> dict:
-    return entry.get("ai") or cfg.get("text_generation") or {"engine": "none"}
+    shared = cfg.get("text_generation") or {"engine": "none"}
+    override = entry.get("ai")
+    if not isinstance(override, dict):
+        return shared
+    return {**shared, **override}
 
 
 def _resolve_entry(event: str, entry, *, set_name: str, cfg: dict,

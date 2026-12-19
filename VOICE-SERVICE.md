@@ -298,6 +298,50 @@ voice names.
 }
 ```
 
+## AI text generation
+
+The AI adapter sends one standard chat-completions request to any provider
+implementing the OpenAI-compatible request and response shape. Set the endpoint
+URL, model, and either an API key or an environment-variable name. For example,
+Mistral documents an OpenAI-compatible endpoint at
+`https://api.mistral.ai/openai/v1/chat/completions`:
+
+```json
+{
+  "text_generation": {
+    "engine": "openai-compatible",
+    "url": "https://api.mistral.ai/openai/v1/chat/completions",
+    "model": "YOUR_MODEL_ID",
+    "key_env": "MISTRAL_API_KEY",
+    "max_tokens": 100,
+    "system": "Write one brief, natural English robot announcement. Use only the provided facts.",
+    "prompt_template": "Announce {event}. Context: {context}"
+  }
+}
+```
+
+The setup menu asks for the endpoint, model, credential, system prompt, and
+response-token limit. The service calls the model API directly; it does not
+launch a provider's coding-agent CLI. Provider-specific or non-compatible APIs
+need a dedicated adapter. Mistral's Vibe CLI sign-in is separate; this service
+needs an API key accepted by the configured endpoint. See [Mistral's
+chat-completions endpoint documentation](https://docs.mistral.ai/inference/conversations/chat-completion/)
+and [Vibe's API-key guidance](https://docs.mistral.ai/vibe/code/cli/api-keys-profiles/).
+
+Shared prompts live in `settings.json` under `text_generation.system` and
+`text_generation.prompt_template`. Events and room-specific event overrides
+can each store an `ai` object containing either or both fields. The provider
+URL, model, and credential inherit from the shared settings; override fields
+replace only the shared prompt values. Templates can use `{event}`, `{context}`,
+and context fields supplied for that event, such as `{room_name}` or
+`{confidence}`. Leave the corresponding override unset to inherit its shared
+prompt.
+
+Run `./setup.sh` again on Linux or `setup.bat` on Windows and choose
+**Configure AI text generation** to reconfigure the shared provider/prompts,
+add an event prompt override, or add a room-specific prompt override. For
+Docker, rerun `docker compose --profile setup run --rm setup`.
+
 Obstacle variants are nested under one semantic event:
 
 ```json

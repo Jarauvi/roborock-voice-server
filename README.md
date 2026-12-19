@@ -19,8 +19,8 @@ replacing the robot’s installed voice pack or modifying its firmware.
   prewritten TTS lines, or AI-written text rendered through a TTS engine.
 - 🧩 **Fallback strategies:** order the speech sources per event or room.
 - 🌍 **Room customization:** map room IDs to names and room-specific messages.
-- 🤖 **Speech engines:** local Piper TTS by default, or an OpenAI-compatible
-  speech API. AI text generation is configured separately.
+- 🤖 **Speech and AI providers:** local Piper TTS by default, or compatible
+  speech and chat-completions APIs configured by endpoint and model.
 - 🔔 **Optional triggers:** battery thresholds, docking, charge completion,
   cleaning milestones, fan-power changes, and obstacle confidence. Disabled by
   default.

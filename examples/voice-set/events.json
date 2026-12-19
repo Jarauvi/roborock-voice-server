@@ -1421,9 +1421,8 @@
     },
     "room_cleaned": {
       "strategy": [
-        "audio",
-        "prewritten_tts",
-        "ai_tts"
+        "ai_tts",
+        "prewritten_tts"
       ],
       "audio": [],
       "texts": [
@@ -1431,7 +1430,11 @@
         "That room is clean. I expect a plaque, or at least an empty dustbin.",
         "Room finished. I shall accept applause from the hallway.",
         "One room down. The remaining dust has been notified."
-      ]
+      ],
+      "ai": {
+        "system": "You are a witty robot vacuum. Keep the line cheerful and under 12 words. Do not claim extra cleaning work.",
+        "prompt_template": "Announce that room {room_name} is finished. Context: {context}"
+      }
     },
     "battery_low": {
       "strategy": [
