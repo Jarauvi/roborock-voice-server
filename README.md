@@ -3,7 +3,10 @@
 Give a Roborock vacuum a custom voice. **Roborock Voice Server** listens for
 robot events and plays announcements from WAV clips, prewritten TTS lines, or
 AI generated speech. It runs alongside the robot connection; it does not
-replace the installed voice pack or change firmware.
+replace the installed voice pack or change firmware. The monitor tries to mute
+the robot's stock voice between announcements, then temporarily raises the
+volume to play custom messages. Some stock prompts may still be heard during
+robot transitions.
 
 > [!NOTE]
 > The current integration targets the Roborock S6 MaxV (protocol model a10).
