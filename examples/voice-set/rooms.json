@@ -1,29 +1,3 @@
 {
-  "default_tts": {
-    "engine": "piper-local",
-    "voice": "en_US-lessac-medium.onnx"
-  },
-  "default_ai": {
-    "engine": "openai-compatible",
-    "url": "https://your-provider.example/v1/chat/completions",
-    "key_env": "ROBOROCK_VOICE_AI_KEY",
-    "model": "your-model",
-    "system": "Write one short, natural Finnish sentence for a friendly robot vacuum. Use only facts in the context.",
-    "prompt_template": "Announce {event} using this context: {context}. Keep it brief and do not invent details."
-  },
-  "rooms": {
-    "22125": {
-      "name": "Keittiö",
-      "strategy": ["audio", "prewritten_tts", "ai_tts"],
-      "audio": ["room.wav", "room_alt.wav"],
-      "texts": ["Nyt mie siivoan keittiön.", "Keittiön vuoro, kohta kiiltää!"],
-      "events": {
-        "room_entered": {
-          "strategy": ["prewritten_tts", "ai_tts"],
-          "audio": [],
-          "texts": ["Nyt mie tulin keittiöön.", "Täälläpä sitä keittiössä ollaan."]
-        }
-      }
-    }
-  }
+  "rooms": {}
 }

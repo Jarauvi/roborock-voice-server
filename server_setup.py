@@ -97,9 +97,9 @@ def ask_secret(label, current=None):
 
 
 def configure_tts(set_name, sets_dir, repo_dir):
-    rooms_path = voice_dir(set_name, sets_dir) / "rooms.json"
-    config = read_json(rooms_path, {"rooms": {}})
-    current = config.get("default_tts") or rooms.DEFAULT_TTS
+    settings_path = voice_dir(set_name, sets_dir) / "settings.json"
+    config = read_json(settings_path, rooms.DEFAULT_SETTINGS)
+    current = config.get("speech") or rooms.DEFAULT_TTS
     choice = choose("Default speech renderer", [
         "Local Piper (recommended)", "OpenAI-compatible speech API", "Disabled",
     ], {"piper-local": 1, "openai-compatible": 2, "none": 3}.get(current.get("engine"), 1))
@@ -131,7 +131,7 @@ def configure_tts(set_name, sets_dir, repo_dir):
             subprocess.run([sys.executable, str(repo_dir / "install_piper.py")], env=env, check=True)
             if not model_path.is_file():
                 raise ValueError(f"Piper installer did not create model: {model_path}")
-        config["default_tts"] = {
+        config["speech"] = {
             "engine": "piper-local", "voice": str(model_path.resolve()),
         }
     elif choice == 1:
@@ -161,11 +161,11 @@ def configure_tts(set_name, sets_dir, repo_dir):
             tts_config["key"] = key
         elif current.get("key_env"):
             tts_config["key_env"] = current["key_env"]
-        config["default_tts"] = tts_config
+        config["speech"] = tts_config
     else:
-        config["default_tts"] = {"engine": "none"}
+        config["speech"] = {"engine": "none"}
 
-    write_json(rooms_path, config, private=True)
+    write_json(settings_path, config, private=True)
     print(f"Saved default TTS settings for voice set '{set_name}'.")
 
 
@@ -218,13 +218,13 @@ def configure_playback_volume():
 
 
 def configure_ai(set_name, sets_dir):
-    rooms_path = voice_dir(set_name, sets_dir) / "rooms.json"
-    config = read_json(rooms_path, {"rooms": {}})
-    current = config.get("default_ai") or {"engine": "none"}
+    settings_path = voice_dir(set_name, sets_dir) / "settings.json"
+    config = read_json(settings_path, rooms.DEFAULT_SETTINGS)
+    current = config.get("text_generation") or {"engine": "none"}
     choice = choose("AI text generation", ["Disabled", "OpenAI-compatible chat API"],
                     2 if current.get("engine") == "openai-compatible" else 1)
     if choice == 0:
-        config["default_ai"] = {"engine": "none"}
+        config["text_generation"] = {"engine": "none"}
     else:
         endpoint = ask("Chat completions endpoint", current.get("url", "https://api.example/v1/chat/completions"))
         model = ask("Chat model", current.get("model", ""))
@@ -241,8 +241,8 @@ def configure_ai(set_name, sets_dir):
             ai_config["key"] = key
         elif current.get("key_env"):
             ai_config["key_env"] = current["key_env"]
-        config["default_ai"] = ai_config
-    write_json(rooms_path, config, private=True)
+        config["text_generation"] = ai_config
+    write_json(settings_path, config, private=True)
     print(f"Saved AI text settings for voice set '{set_name}'.")
 
 
@@ -261,68 +261,81 @@ def parse_thresholds(label, current):
 
 
 def configure_optional_events(set_name, sets_dir):
-    directory = voice_dir(set_name, sets_dir)
-    monitor_path = directory / "monitor.json"
-    options = read_json(monitor_path, {
-        "battery_below": [], "docked": False, "charging_complete": False,
-        "cleaning_progress": {"area_m2": [], "minutes": []},
-        "fan_power_changed": False, "obstacle_min_confidence": 0,
+    events = rooms.load_events_raw(set_name, sets_dir)
+    def event_entry(key, default_text, strategy):
+        entry = events.setdefault(key, {
+            "strategy": strategy, "audio": [], "texts": [default_text],
+        })
+        if not isinstance(entry, dict):
+            raise ValueError(f"events.{key} must be an object")
+        return entry
+
+    battery = event_entry("battery_low", OPTIONAL_EVENT_TEXT["battery_low"],
+                          ["prewritten_tts", "ai_tts"])
+    docked = event_entry("docked", OPTIONAL_EVENT_TEXT["docked"],
+                         ["prewritten_tts", "ai_tts"])
+    charged = event_entry("charging_complete", OPTIONAL_EVENT_TEXT["charging_complete"],
+                          ["prewritten_tts", "ai_tts"])
+    milestone = event_entry("cleaning_milestone", OPTIONAL_EVENT_TEXT["cleaning_milestone"],
+                            ["ai_tts", "prewritten_tts"])
+    fan = event_entry("cleaning_power_changed", OPTIONAL_EVENT_TEXT["cleaning_power_changed"],
+                      ["ai_tts", "prewritten_tts"])
+    obstacle = events.setdefault("obstacle_detected", {
+        "minimum_confidence": 0,
+        "default": {"strategy": ["prewritten_tts", "ai_tts"],
+                    "audio": [], "texts": ["I noticed an object."]},
+        "by_type": {},
     })
-    progress = options.get("cleaning_progress")
-    progress = progress if isinstance(progress, dict) else {}
-    options["battery_below"] = parse_thresholds("Battery below percent", options.get("battery_below", []))
-    options["docked"] = yes_no("Announce docking", options.get("docked") is True)
-    options["charging_complete"] = yes_no(
-        "Announce fully charged", options.get("charging_complete") is True)
-    options["cleaning_progress"] = {
-        "area_m2": parse_thresholds("Cleaning area milestones in m²", progress.get("area_m2", [])),
-        "minutes": parse_thresholds("Cleaning time milestones in minutes", progress.get("minutes", [])),
+    if not isinstance(obstacle, dict):
+        raise ValueError("events.obstacle_detected must be an object")
+    if "default" not in obstacle:
+        obstacle["default"] = {
+            key: obstacle.pop(key) for key in ("strategy", "audio", "texts", "tts", "ai")
+            if key in obstacle
+        }
+        obstacle["default"].setdefault("strategy", ["prewritten_tts", "ai_tts"])
+        obstacle["default"].setdefault("audio", [])
+        obstacle["default"].setdefault("texts", ["I noticed an object."])
+    obstacle.setdefault("by_type", {})
+    if not isinstance(obstacle.get("default"), dict):
+        raise ValueError("events.obstacle_detected.default must be an object")
+    battery_thresholds = battery.get("thresholds", [])
+    milestone_thresholds = milestone.get("thresholds", {})
+    milestone_thresholds = milestone_thresholds if isinstance(milestone_thresholds, dict) else {}
+    battery["thresholds"] = parse_thresholds("Battery below percent", battery_thresholds)
+    battery["enabled"] = bool(battery["thresholds"])
+    docked["enabled"] = yes_no("Announce docking", docked.get("enabled") is True)
+    charged["enabled"] = yes_no("Announce fully charged", charged.get("enabled") is True)
+    milestone["thresholds"] = {
+        "area_m2": parse_thresholds("Cleaning area milestones in m²", milestone_thresholds.get("area_m2", [])),
+        "minutes": parse_thresholds("Cleaning time milestones in minutes", milestone_thresholds.get("minutes", [])),
     }
-    options["fan_power_changed"] = yes_no(
-        "Announce reported fan power changes", options.get("fan_power_changed") is True)
+    milestone["enabled"] = bool(milestone["thresholds"]["area_m2"] or milestone["thresholds"]["minutes"])
+    fan["enabled"] = yes_no("Announce reported fan power changes", fan.get("enabled") is True)
     confidence = ask("Minimum obstacle confidence to announce (0-100; 0 includes all)",
-                     str(options.get("obstacle_min_confidence", 0)))
+                     str(obstacle.get("minimum_confidence", 0)))
     try:
-        options["obstacle_min_confidence"] = int(confidence)
+        obstacle["minimum_confidence"] = int(confidence)
     except ValueError as exc:
         raise ValueError("Minimum obstacle confidence must be an integer from 0 to 100") from exc
-    if not 0 <= options["obstacle_min_confidence"] <= 100:
+    if not 0 <= obstacle["minimum_confidence"] <= 100:
         raise ValueError("Minimum obstacle confidence must be from 0 to 100")
-    write_json(monitor_path, options)
-
-    event_path = directory / "events.json"
-    events = read_json(event_path, {})
-    enabled = []
-    if options["battery_below"]:
-        enabled.append("battery_low")
-    for name in ("docked", "charging_complete"):
-        if options[name]:
-            enabled.append(name)
-    if options["cleaning_progress"]["area_m2"] or options["cleaning_progress"]["minutes"]:
-        enabled.append("cleaning_milestone")
-    if options["fan_power_changed"]:
-        enabled.append("cleaning_power_changed")
-    for event in enabled:
-        if event not in events:
-            ai_first = event in {"cleaning_milestone", "cleaning_power_changed"}
-            events[event] = {
-                "strategy": (["ai_tts", "prewritten_tts"] if ai_first
-                             else ["prewritten_tts", "ai_tts"]),
-                "audio": [], "texts": [OPTIONAL_EVENT_TEXT[event]],
-                "ai": None, "tts": None,
-            }
-    write_json(event_path, events)
+    rooms.save_events(events, set_name, sets_dir)
     print(f"Saved optional monitor events for voice set '{set_name}'.")
 
 
 def show_config(set_name, sets_dir):
     directory = voice_dir(set_name, sets_dir)
+    settings_path = directory / "settings.json"
+    print("\n--- settings.json ---")
+    print(json.dumps(redact(read_json(settings_path, rooms.DEFAULT_SETTINGS)),
+                     indent=2, ensure_ascii=False))
     print("\n--- voice-server.json ---")
     settings = server_config.load()
     settings["cloud_session"] = "configured" if server_config.CLOUD_SESSION_PATH.is_file() else "not configured"
     print(json.dumps(settings, indent=2))
     print(f"Voice set: {set_name}")
-    for filename in ("rooms.json", "monitor.json", "events.json"):
+    for filename in ("rooms.json", "events.json"):
         path = directory / filename
         print(f"\n--- {filename} ---")
         if not path.is_file():
@@ -389,7 +402,7 @@ def bootstrap_default_set(sets_dir):
     target = sets_dir / "default"
     target.mkdir(parents=True, exist_ok=True)
     template = Path(__file__).resolve().parent / "examples" / "voice-set"
-    for filename in ("events.json", "rooms.json", "monitor.json"):
+    for filename in ("settings.json", "events.json", "rooms.json"):
         source = template / filename
         destination = target / filename
         if source.is_file() and not destination.exists():

@@ -1,36 +1,67 @@
-# Example voice-set configuration
+# Voice-set configuration
 
-These are templates for a voice set's `events.json`, `rooms.json`, and
-`monitor.json`. They are not installed or activated automatically. Copy them
-into an existing voice-set directory only after replacing the example room ID,
-WAV names, and AI endpoint with values that exist in your setup. The rooms
-template uses the provisioned English Piper model as its default renderer;
-`bash install_piper.sh` installs Piper and downloads that model. Change the
-`tts.voice` path to any other downloaded language model when desired.
+Each voice set has one job per JSON file:
 
-`events.json` contains event-key entries. `rooms.json` contains defaults plus
-room mappings; room-level `events` can override the room's general announcement
-for a specific event. `monitor.json` controls which telemetry-derived events
-are emitted and is disabled by default. The strategy list is tried from left to
-right, and each configured audio or text variant is selected randomly.
+- `settings.json` selects the shared TTS engine and optional AI text generator.
+- `events.json` maps native event names to output, with optional trigger
+  settings and obstacle-specific variants.
+- `rooms.json` maps room IDs to names and room-specific event overrides.
 
-To inspect a resolution without connecting to the robot or playing audio, use
-the service's existing dry-run endpoint after installing a configuration:
+The setup script installs these templates automatically. Event outputs can
+choose a random WAV or text variant and list an ordered `strategy` fallback.
+`audio_fi.csv` is the event and clip catalog; `sync_csv.py` copies its
+transcriptions and WAV mappings into the selected active voice set.
 
-```sh
-curl -sS -X POST http://127.0.0.1:8090/api/resolve \
-  -H 'Content-Type: application/json' \
-  -d '{"event":"obstacle_detected","context":{"type":3,"description":"poop","confidence":87}}'
+## Obstacle variants
+
+Object-specific messages live under the generic `obstacle_detected` event. The
+resolver tries the numeric type key, then the official object-name slug, then
+the default output:
+
+```json
+{
+  "events": {
+    "obstacle_detected": {
+      "minimum_confidence": 0,
+      "default": {
+        "strategy": ["prewritten_tts", "ai_tts"],
+        "audio": [],
+        "texts": ["I noticed an object and will avoid it."]
+      },
+      "by_type": {
+        "type_3": {"strategy": ["ai_tts"], "audio": [], "texts": []},
+        "cable": {"strategy": ["prewritten_tts"], "audio": [], "texts": ["A cable is in my way."]}
+      }
+    }
+  }
+}
 ```
 
-For a room-specific resolution, include `room_id`, for example:
+## Room overrides
 
-```sh
-curl -sS -X POST http://127.0.0.1:8090/api/resolve \
-  -H 'Content-Type: application/json' \
-  -d '{"event":"room_entered","room_id":22125,"context":{}}'
+Room names and overrides belong only in `rooms.json`:
+
+```json
+{
+  "rooms": {
+    "22125": {
+      "name": "Kitchen",
+      "events": {
+        "room_entered": {
+          "strategy": ["audio", "prewritten_tts"],
+          "audio": ["kitchen.wav"],
+          "texts": ["I'm entering the kitchen."]
+        }
+      }
+    }
+  }
+}
 ```
 
-The AI example uses a placeholder URL, and the Piper model path is also a
-placeholder. The resolver can show which strategy it selects without invoking
-either service; actual speech generation requires valid provider settings.
+An absent room override falls back to the matching event entry in
+`events.json`. Speech and AI provider configuration is shared through
+`settings.json`; an event entry may override it with `tts` or `ai` only when a
+specific event needs a different provider.
+
+Use `POST /api/resolve` to inspect event and obstacle selection without
+connecting to the robot or playing audio.

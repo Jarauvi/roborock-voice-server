@@ -1,5 +1,4 @@
 """Opt-in status-derived announcements for telemetry milestones."""
-import json
 from numbers import Real
 
 from roborock.data.v1.v1_code_mappings import RoborockStateCode as State
@@ -8,17 +7,31 @@ CLEANING = {State.cleaning, State.spot_cleaning, State.zoned_cleaning, State.seg
 
 
 def load_config(name=None):
-    """Load per-set monitor policy. An absent file means all optional events are off."""
+    """Build trigger policy from the same event entries that define announcements."""
     import rooms
 
     name = name or rooms.active_set_name()
-    path = rooms.set_dir(name) / "monitor.json"
-    try:
-        value = json.loads(path.read_text())
-    except FileNotFoundError:
-        return {}
-    if not isinstance(value, dict):
-        raise ValueError(f"{path} must contain a JSON object")
+    events = rooms.load_events_raw(name)
+
+    def enabled(event):
+        entry = events.get(event, {})
+        return isinstance(entry, dict) and entry.get("enabled") is True
+
+    battery = events.get("battery_low", {})
+    docked = events.get("docked", {})
+    complete = events.get("charging_complete", {})
+    milestone = events.get("cleaning_milestone", {})
+    fan = events.get("cleaning_power_changed", {})
+    obstacle = events.get("obstacle_detected", {})
+    progress = milestone.get("thresholds", {}) if milestone.get("enabled") is True else {}
+    value = {
+        "battery_below": battery.get("thresholds", []) if battery.get("enabled") is True else [],
+        "docked": enabled("docked"),
+        "charging_complete": enabled("charging_complete"),
+        "cleaning_progress": progress,
+        "fan_power_changed": enabled("cleaning_power_changed"),
+        "obstacle_min_confidence": obstacle.get("minimum_confidence", 0),
+    }
     minimum = value.get("obstacle_min_confidence", 0)
     if (isinstance(minimum, bool) or not isinstance(minimum, Real)
             or not 0 <= minimum <= 100):

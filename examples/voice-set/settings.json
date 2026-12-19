@@ -1,0 +1,9 @@
+{
+  "speech": {
+    "engine": "piper-local",
+    "voice": "en_US-lessac-medium.onnx"
+  },
+  "text_generation": {
+    "engine": "none"
+  }
+}

@@ -87,8 +87,9 @@ curl -sS -X POST http://localhost:8090/api/preview \
 
 For AI strategies, the response header `X-Roborock-Voice-Text` contains the generated
 text URL-encoded. A preview may call the configured AI or TTS provider, but it
-never connects to or plays on the robot. Raw text uses the voice set's default
-TTS renderer; configure renderer overrides in `rooms.json` before previewing.
+never connects to or plays on the robot. Raw text uses the voice set's shared
+speech renderer from `settings.json`; event-specific overrides live on the
+relevant entry in `events.json`.
 
 ## Home Assistant
 
@@ -178,26 +179,19 @@ when cleaning is attempted with the bin missing or after it has been reattached.
 The monitor maps `error 9 appears` → `bin_out` and `error 9 clears` → `bin_in`.
 Restart the monitor after code changes: it only loads `prompts.py` at startup.
 
-## Announcement strategy configuration
+## Voice-set JSON files
 
-Runnable configuration examples are in [`examples/voice-set`](examples/voice-set).
-Copy the JSON files into a voice set to adapt them. They use placeholder clip
-names and require a configured TTS renderer before text strategies can resolve.
+Each JSON file has one responsibility:
 
-Both `events.json` and `rooms.json` use the same event-entry fields. Each entry
-can configure three independent output strategies:
+- `settings.json` contains voice-set-wide speech and AI provider settings.
+- `events.json` contains native event output, object-type variants, and
+  optional trigger settings.
+- `rooms.json` contains only room names and room-specific event overrides.
 
-- `audio`: one or more WAV files; a file is chosen randomly.
-- `texts`: one or more prewritten sentences; a sentence is chosen randomly and
-  rendered with TTS.
-- `ai`: an AI text-generation configuration. It receives the event name and
-  structured context, then the generated sentence is rendered with TTS.
-
-`strategy` sets the ordered fallback policy. Its default is
-`["audio", "prewritten_tts", "ai_tts"]`: use a configured audio set first,
-then configured prewritten text + TTS, then configured AI + TTS. Use a one-item
-list to require a specific mode. The `tts` object controls speech rendering;
-`ai` controls text generation. They are separate providers and settings.
+An event entry uses `audio` for WAV variants and `texts` for prewritten lines.
+Each list is randomized when selected. `strategy` is the ordered fallback list:
+`audio`, `prewritten_tts`, then `ai_tts`. `tts` or `ai` may override the shared
+provider for one event; otherwise the resolver reads `settings.json`.
 
 ## TTS engines and provisioning
 
@@ -215,10 +209,9 @@ optional status triggers, plus the robot transport and announcement volume.
 Choosing Piper can install the package and download the selected model. The
 menu writes configuration only except when you explicitly choose to initialize
 cloud login, which requests an email code. It does not connect to the robot or
-play audio. API keys entered there are stored in `rooms.json`, whose permissions
-are owner-only. When optional triggers are enabled, the menu adds default event
-mappings if they are missing; edit `events.json` to customize those lines or
-strategies.
+play audio. API keys entered there are stored in `settings.json`, whose
+permissions are owner-only. Optional triggers and their output mappings are
+saved together in `events.json`.
 
 ## Robot connection and playback volume
 
@@ -294,76 +287,63 @@ voice names.
 
 ```json
 {
-  "default_tts": {
-    "engine": "piper-local",
-    "voice": "en_US-lessac-medium.onnx"
-  },
-  "default_ai": {
-    "engine": "openai-compatible",
-    "url": "https://example.invalid/v1/chat/completions",
-    "key_env": "ROBOROCK_VOICE_AI_KEY",
-    "model": "small-model",
-    "system": "Write a brief, natural Finnish robot announcement.",
-    "prompt_template": "Announce {event}. Context: {context}"
-  },
-  "rooms": {
-    "22125": {
-      "name": "Keittiö",
-      "strategy": ["audio", "prewritten_tts", "ai_tts"],
-      "audio": ["room.wav"],
-      "texts": ["Miepä meen keittiöön!", "Keittiöön sitä mennään."],
-      "tts": null,
-      "ai": null
+  "speech": {"engine": "piper-local", "voice": "en_US-lessac-medium.onnx"},
+  "text_generation": {"engine": "none"}
+}
+```
+
+Obstacle variants are nested under one semantic event:
+
+```json
+{
+  "events": {
+    "obstacle_detected": {
+      "minimum_confidence": 0,
+      "default": {
+        "strategy": ["prewritten_tts", "ai_tts"],
+        "audio": [],
+        "texts": ["I noticed an object and will avoid it."]
+      },
+      "by_type": {
+        "type_3": {"strategy": ["ai_tts"], "audio": [], "texts": []},
+        "cable": {"strategy": ["prewritten_tts"], "audio": [], "texts": ["A cable is in my way."]}
+      }
     }
   }
 }
 ```
 
-Each event uses the same fields, for example:
-
-```json
-{
-  "obstacle_detected_poop": {
-    "strategy": ["audio", "prewritten_tts", "ai_tts"],
-    "audio": [],
-    "texts": ["Jätös havaittu, kierrän sen!"],
-    "ai": null,
-    "tts": null
-  }
-}
-```
-
-Per-entry `tts`/`ai` settings override the voice-set defaults. The default
-resolver accepts the existing `{audio, texts, tts}` entries and legacy
-audio-only lists, so existing voice-set data remains usable during migration.
-If text modes are configured but no renderer exists, resolution reports them as
-unavailable instead of attempting playback.
+The resolver tries `by_type.type_<number>`, then the official object-name slug,
+then `default`. Missing a typed entry falls through to the generic output.
+Native event entries use their event names as keys, including `error1` through
+`error24`, `bin_in`, `bin_out`, `charging`, `pause`, and the other WAV names in
+`audio_fi.csv`. `sync_csv.py` maps each available WAV to its event entry.
 
 ## Optional status announcements
 
-Telemetry-derived announcements are opt-in. Add the event's output mapping to
-`events.json`, then configure thresholds or switches in the voice set's
-`monitor.json`. Missing options mean disabled; the example voice set includes
-the complete disabled-by-default file. These settings are read while the
-monitor runs, so changing them does not require restarting it. `rooms.json` is
-reserved for room names and room-specific announcements.
+Telemetry-derived announcements are opt-in. Their `enabled` flag and trigger
+thresholds sit on the same event entry as the output in `events.json`. Missing
+entries and `enabled: false` mean disabled. The monitor rereads event
+configuration while running, so edits take effect without restarting it.
 
 ```json
 {
-  "battery_below": [],
-  "docked": false,
-  "charging_complete": false,
-  "obstacle_min_confidence": 0,
-  "cleaning_progress": {"area_m2": [], "minutes": []},
-  "fan_power_changed": false
+  "events": {
+    "battery_low": {"enabled": false, "thresholds": [], "strategy": ["prewritten_tts"], "audio": [], "texts": []},
+    "docked": {"enabled": false, "strategy": ["prewritten_tts"], "audio": [], "texts": []},
+    "charging_complete": {"enabled": false, "strategy": ["prewritten_tts"], "audio": [], "texts": []},
+    "cleaning_milestone": {"enabled": false, "thresholds": {"area_m2": [], "minutes": []}, "strategy": ["ai_tts"], "audio": [], "texts": []},
+    "cleaning_power_changed": {"enabled": false, "strategy": ["ai_tts"], "audio": [], "texts": []},
+    "obstacle_detected": {"minimum_confidence": 0, "default": {"strategy": ["prewritten_tts"], "audio": [], "texts": []}, "by_type": {}}
+  }
 }
 ```
 
 - `battery_below`: percentage thresholds, e.g. `[20, 10]`; fires when battery
   crosses downward through a threshold and re-arms after rising five points
   above it.
-- `docked`: use the `docked` event instead of the usual `charging` event when
-  the robot enters charging, avoiding two announcements for one transition.
+- `docked`: use this event instead of `charging` when the robot enters the
+  charging state, avoiding two announcements for one transition.
 - `charging_complete`: announce the transition into the robot's
   `charging_complete` state.
 - `cleaning_progress`: area in square metres and elapsed minutes, e.g.
@@ -371,7 +351,7 @@ reserved for room names and room-specific announcements.
 - `fan_power_changed`: announce a reported `fan_power` change during cleaning.
   The value can also change automatically, so enable this only if those updates
   are useful in your setup.
-- `obstacle_min_confidence`: announce detected objects only when their reported
+- `obstacle_detected.minimum_confidence`: announce objects only when their reported
   confidence meets this 0–100 threshold. `0` keeps all detections, including
   detections without a confidence value.
 
@@ -400,31 +380,19 @@ Safe inspection APIs:
 - `PUT /api/rooms/{room_id}` and `PUT /api/events/{event}` update settings.
 - `POST /api/announce` resolves and plays the selected output.
 
-Object type-specific keys (for example `obstacle_detected_poop`) are tried
-before the generic `obstacle_detected` key. Room-specific settings are tried
-before generic `room_entered` event settings.
+Obstacle variants are selected from `events.obstacle_detected.by_type` before
+the generic `default` output. Room-specific settings are tried before the
+generic `room_entered` event settings.
 
-## audio_fi.csv also covers obstacles and rooms
+## Sync the event catalog
 
-`sync_csv.py` folds the csv into the set files: `<name>.wav` rows → clips.json
-transcriptions; `obstacle_detected[_N]` → events.json `obstacle_detected.texts`;
-`room_entered[_N]` → its texts; `room_<id>[_N]` → rooms.json `rooms["<id>"].texts`.
-Run after editing the csv: `.venv/bin/python sync_csv.py [set]`
+`sync_csv.py` maps each `<event>.wav` row to an `events.json` audio source when
+that WAV exists in the active set's `clips/` folder. Obstacle text keys map to
+`events.obstacle_detected.default` or
+`events.obstacle_detected.by_type.<official_slug>`; room text keys map to
+`rooms.<room_id>.events.room_entered`. Run it after editing `audio_fi.csv`:
+`.venv/bin/python sync_csv.py [set]`.
 
-## Type-matched obstacle announcements
-
-`obstacle_detected` resolves by the detection's category: the monitor slugifies
-`description`/`type` and tries `obstacle_detected_<slug>` first, falling back to
-generic `obstacle_detected`. Add typed lines to audio_fi.csv as
-`obstacle_detected_<slug>[_N]` (examples seeded: kaapeli, kenkä, lelu, vesikulho),
-then run `sync_csv.py`. Unknown types use the generic texts.
-
-## Official obstacle type matching
-
-Obstacle keys use the parser's official `KNOWN_OBSTACLE_TYPES` names
-(vacuum_map_parser_roborock): `obstacle_detected_<official_name_slug>`
-(cable, pet_waste, shoes, poop, pedestal, extension_cord, weighting_scale,
-clothes, dustpan, furniture_with_a_crossbar, pet, fabric_paper_balls), plus
-`obstacle_detected_type_<int>` for the raw numeric type. Resolution order:
-`type_<int>` → official-name slug → generic `obstacle_detected`. Add lines in
-audio_fi.csv as `obstacle_detected_<official_slug>[_N]` and run sync_csv.py.
+Object resolution checks `by_type.type_<number>`, then the parser's official
+object-name slug, then the generic `default` entry. Unknown or unmapped types
+use the generic obstacle output.

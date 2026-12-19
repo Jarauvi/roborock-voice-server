@@ -109,9 +109,9 @@ REST API. Piper models and cloud login data persist in `data/`.
 
 ## ⚙️ Configuration
 
-The setup menu covers transport, cloud login, announcement volume, default
-speech renderer, AI text generation, and optional monitor events. Event and
-room mappings remain editable JSON files in the active voice set:
+The setup menu covers transport, cloud login, announcement volume, shared
+speech and AI providers, and optional triggers. Event and room mappings remain
+editable JSON files in the active voice set:
 
 ```text
 voice-sets/
@@ -119,8 +119,8 @@ voice-sets/
 └── default/
     ├── clips/       # Add WAV files here
     ├── events.json
-    ├── monitor.json
-    └── rooms.json
+    ├── rooms.json
+    └── settings.json
 ```
 
 The installer creates these files from `examples/voice-set/`. Edit the JSON

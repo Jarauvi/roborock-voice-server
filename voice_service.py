@@ -169,14 +169,24 @@ async def handle_activate_set(request):
 async def handle_events(request):
     name = active_set_name()
     raw = rooms.load_events_raw(name)
-    events = {ev: rooms.normalize_entry(e) for ev, e in raw.items()}
+    events = json.loads(json.dumps(raw))
     texts = {}
     meta_file = set_dir(name) / "clips.json"
     if meta_file.is_file():
         texts = {k: v.get("text", "") for k, v in json.loads(meta_file.read_text()).items()}
-    for entry in events.values():
+    def add_audio_texts(entry):
+        if not isinstance(entry, dict):
+            return
         entry["audio_files"] = [{"file": c, "text": texts.get(c, "")}
-                                for c in entry["audio"]]
+                                for c in entry.get("audio", [])]
+
+    for entry in events.values():
+        if isinstance(entry, dict) and ("default" in entry or "by_type" in entry):
+            add_audio_texts(entry.get("default"))
+            for variant in entry.get("by_type", {}).values():
+                add_audio_texts(variant)
+        else:
+            add_audio_texts(entry)
     return web.json_response({"set": name, "events": redact_secrets(events)})
 
 
@@ -195,11 +205,10 @@ def resolve_request(event: str, context: dict | None = None, room_id=None) -> di
         from vacuum_map_parser_roborock.map_data_parser import RoborockMapDataParser
         obstacle_type = context.get("type")
         if isinstance(obstacle_type, int):
-            alt_keys.append(f"obstacle_detected_type_{obstacle_type}")
+            alt_keys.append(f"type_{obstacle_type}")
             description = RoborockMapDataParser.KNOWN_OBSTACLE_TYPES.get(obstacle_type)
             if description:
-                alt_keys.append("obstacle_detected_" + re.sub(
-                    r"[^a-z0-9]+", "_", description.lower()).strip("_"))
+                alt_keys.append(re.sub(r"[^a-z0-9]+", "_", description.lower()).strip("_"))
     if room_id is not None:
         alt_keys.insert(0, f"room_entered_{room_id}")
     return rooms.resolve_announcement(event, context=context, room_id=room_id,
@@ -266,8 +275,7 @@ def preview_plan(body):
             raise web.HTTPNotFound(text=f"clip {clip!r} not in set {name!r}")
         resolved = {"kind": "audio", "file": clip, "set": name, "event": "preview"}
     elif isinstance(body.get("text"), str) and body["text"].strip():
-        config = rooms.load_rooms()
-        tts_config = config.get("default_tts") or rooms.DEFAULT_TTS
+        tts_config = rooms.load_settings().get("speech") or rooms.DEFAULT_TTS
         resolved = {
             "kind": "text", "text": body["text"], "event": "preview",
             "context": context, "set": active_set_name(),

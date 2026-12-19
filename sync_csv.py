@@ -1,10 +1,11 @@
 """Sync audio_fi.csv into the voice-set files.
 
 Row key -> destination:
-  <name>.wav        -> clips.json transcription (+ events.json audio list)
-  obstacle_detected[_N] -> events.json["obstacle_detected"].texts
-  room_entered[_N]     -> events.json["room_entered"].texts
-  room_<id>[_N]        -> rooms.json["rooms"]["<id>"].texts
+  <event>.wav -> clips.json metadata and events.json event audio/text sources
+  obstacle_detected[_N] -> events.json events.obstacle_detected.default.texts
+  obstacle_detected_<type>[_N] -> events.obstacle_detected.by_type[<type>].texts
+  room_entered[_N] -> events.json events.room_entered.texts
+  room_<id>[_N] -> rooms.json rooms[<id>].events.room_entered.texts
 """
 import csv
 import json
@@ -20,9 +21,38 @@ def sync(set_name: str | None = None) -> dict:
     set_name = set_name or rooms.active_set_name()
     events = rooms.load_events_raw(set_name)
     cfg_rooms = rooms.load_rooms(set_name)
-    clips_meta_path = rooms.set_dir_static(set_name) / "clips.json"
+    clips_meta_path = rooms.set_dir(set_name) / "clips.json"
     clips_meta = json.loads(clips_meta_path.read_text()) if clips_meta_path.is_file() else {}
-    summary = {"clips": 0, "obstacle_texts": 0, "room_texts": 0, "room_entered_texts": 0}
+    summary = {"clip_transcriptions": 0, "audio_mappings": 0, "obstacle_texts": 0,
+               "room_texts": 0, "room_entered_texts": 0}
+
+    def output_entry(mapping, key):
+        return mapping.setdefault(key, {
+            "strategy": ["audio", "prewritten_tts", "ai_tts"],
+            "audio": [], "texts": [],
+        })
+
+    def obstacle_output(kind):
+        obstacle = events.setdefault("obstacle_detected", {
+            "minimum_confidence": 0,
+            "default": output_entry({}, "default"),
+            "by_type": {},
+        })
+        obstacle.setdefault("default", output_entry({}, "default"))
+        obstacle.setdefault("by_type", {})
+        if kind == "default":
+            return output_entry({"default": obstacle["default"]}, "default")
+        return output_entry(obstacle["by_type"], kind)
+
+    def obstacle_kind(key):
+        if key == "obstacle_detected" or re.fullmatch(r"obstacle_detected_\d+", key):
+            return "default"
+        match = re.fullmatch(r"obstacle_detected_type_(\d+)(?:_\d+)?", key)
+        if match:
+            return f"type_{match.group(1)}"
+        match = re.fullmatch(r"obstacle_detected_(.+?)(?:_\d+)?", key)
+        return match.group(1) if match else None
+
     for row in csv.reader(open(CSV)):
         if not row or len(row) < 2:
             continue
@@ -33,23 +63,34 @@ def sync(set_name: str | None = None) -> dict:
         if key.endswith(".wav"):
             clips_meta.setdefault(key, {})["text"] = text
             clips_meta[key]["event"] = re.sub(r"_\d+$", "", key[:-4])
-            summary["clips"] += 1
-        elif base == "obstacle_detected" or base.startswith("obstacle_detected_"):
-            entry = rooms._normalize_entry(events.get(base, []))
+            event = clips_meta[key]["event"]
+            if event == "obstacle_detected":
+                entry = obstacle_output("default")
+            else:
+                entry = output_entry(events, event)
+            clip_path = rooms.set_dir(set_name) / "clips" / key
+            if clip_path.is_file():
+                if key not in entry["audio"]:
+                    entry["audio"].append(key)
+                summary["audio_mappings"] += 1
             if text not in entry["texts"]:
                 entry["texts"].append(text)
-            events[base] = entry
+            summary["clip_transcriptions"] += 1
+        elif (kind := obstacle_kind(key)) is not None:
+            entry = obstacle_output(kind)
+            if text not in entry["texts"]:
+                entry["texts"].append(text)
             summary["obstacle_texts"] += 1
         elif base == "room_entered":
-            entry = rooms._normalize_entry(events.get("room_entered", []))
+            entry = output_entry(events, "room_entered")
             if text not in entry["texts"]:
                 entry["texts"].append(text)
-            events["room_entered"] = entry
             summary["room_entered_texts"] += 1
         elif (m := re.match(r"room_(\d+)(_\d+)?$", key)):
             room_id = m.group(1)
             room = cfg_rooms.setdefault("rooms", {}).setdefault(room_id, {})
-            texts = room.setdefault("texts", [])
+            room_event = output_entry(room.setdefault("events", {}), "room_entered")
+            texts = room_event["texts"]
             if text not in texts:
                 texts.append(text)
             summary["room_texts"] += 1

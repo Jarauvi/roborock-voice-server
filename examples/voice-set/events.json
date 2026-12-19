@@ -1,39 +1,1480 @@
 {
-  "home": {
-    "strategy": ["audio", "prewritten_tts", "ai_tts"],
-    "audio": ["home.wav", "home_alt.wav"],
-    "texts": ["Miepä lähen kotia.", "Nyt mie meen kotia latautumaan."]
-  },
-  "obstacle_detected": {
-    "strategy": ["prewritten_tts", "ai_tts"],
-    "audio": [],
-    "texts": ["Havaitsin esteen, kierrän sen varovasti.", "Tuossa on jotakin tiellä, miepä väistän."]
-  },
-  "obstacle_detected_type_3": {
-    "strategy": ["ai_tts"],
-    "audio": [],
-    "texts": []
-  },
-  "battery_low": {
-    "texts": ["Mie alan olla vähissä virroissa, kohta kotiin."],
-    "audio": []
-  },
-  "docked": {
-    "texts": ["Pääsin telakkaan."],
-    "audio": []
-  },
-  "charging_complete": {
-    "texts": ["Akku on täynnä, olen valmiina."],
-    "audio": []
-  },
-  "cleaning_milestone": {
-    "strategy": ["ai_tts"],
-    "audio": [],
-    "texts": []
-  },
-  "cleaning_power_changed": {
-    "strategy": ["ai_tts"],
-    "audio": [],
-    "texts": []
+  "events": {
+    "back_dock_failed": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "back_dock_failed.wav"
+      ],
+      "texts": [
+        "Kuulkaa, apuva! Mie en nyt pääse telakkaan, täällä on jotai tavaraa tiellä.  Voisko joku auttaa?"
+      ]
+    },
+    "back_dock_nearby": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "back_dock_nearby.wav"
+      ],
+      "texts": [
+        "En mie pääse vaan kuulkaa telakkaan, voisko joku kiva ihminen auttaa?"
+      ]
+    },
+    "bin_in": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "bin_in.wav"
+      ],
+      "texts": [
+        "Oi no nytpä onkii roskis taas paikallaan ja ihan kiiltää, kiva juttu, kiitos."
+      ]
+    },
+    "bin_out": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "bin_out.wav"
+      ],
+      "texts": [
+        "Voi kiitos siulle, se roskis kaipaakin oikein kunnon putsausta! Kaikkee mie en saa itekää siivottua, hi hi."
+      ]
+    },
+    "binout_error10": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "binout_error10.wav"
+      ],
+      "texts": [
+        "Hmm, onko kukaan huomannut että miun suodatin on nyt ihan tukossa?  Voisko joku kiltti putsata sen?"
+      ]
+    },
+    "bl_recovery_bootfailed": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "bl_recovery_bootfailed.wav"
+      ],
+      "texts": [
+        "Voi kauheeta kuulkaa, nyt miun käynnistys vallan epäonnistu.  Mie koitan nyt tehä tehasasetuksien palauttamista. Tähän mennee ehkä viis minuuttia jos työ maltatte oottaa..."
+      ]
+    },
+    "bl_recovery_failed": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "bl_recovery_failed.wav"
+      ],
+      "texts": [
+        "Voi hitsi kun enhän mie saanu noita tehasasetuksia palautettua ollenkaa. Haluisit sie koittaa uuvestaan?"
+      ]
+    },
+    "bl_recovery_retry": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "bl_recovery_retry.wav"
+      ],
+      "texts": [
+        "No mie koitan nyt kuulkee uuvestaan palauttaa nuo tehasasetukset, pietään sormet ristissä."
+      ]
+    },
+    "bl_recovery_start": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "bl_recovery_start.wav"
+      ],
+      "texts": [
+        "Mie nyt sitte palautan tehasasetukset.  Katotaan, mutta tähän ehkä mennee joku viis minuuttia."
+      ]
+    },
+    "bl_recovery_updatefailed": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "bl_recovery_updatefailed.wav"
+      ],
+      "texts": [
+        "Hui kamalaa kuulkee, miun päivitys ei onnistunu. Mie jouvun palauttammaan tehasasetukset.  Oottakee vähän, joku viis minuuttia mennee."
+      ]
+    },
+    "charging": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "charging.wav"
+      ],
+      "texts": [
+        "No nyt mie kuulkee pääsin telakkaan lattautumaan viimein, ai että tää on ihanaa kunnon siivouksen päälle!"
+      ]
+    },
+    "clean_bin": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "clean_bin.wav"
+      ],
+      "texts": [
+        "Hei kuulkaas, miun roskis pitäis tyhjentää. En ossaa sitä ite tehä ni voisko joku immeinen miuta auttaa?"
+      ]
+    },
+    "clean_finish": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "clean_finish.wav"
+      ],
+      "texts": [
+        "Hei kuulkaa koti-immeiset siellä, mie sain siivousurakan loppuun, huh huh sanon vaan. Mie meen nyt kottiin lattautummaan. Pitäkää koti siistinä, heippa, nähdään taas!"
+      ]
+    },
+    "di": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "di.wav"
+      ],
+      "texts": [
+        "Ding!"
+      ]
+    },
+    "ding": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "ding.wav"
+      ],
+      "texts": [
+        "Ding, ding!"
+      ]
+    },
+    "error_internal": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error_internal.wav"
+      ],
+      "texts": [
+        "Voi ei kun miulle tuli kuulkee joku virhe nyt.  Mie jouvun käynnistymmään uuvelleen."
+      ]
+    },
+    "error1": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error1.wav"
+      ],
+      "texts": [
+        "Miulla on nyt virhe 1. Voiko joku immeinen kääntää laseri yksikön ja kattoo onko siinä jottai jumissa?"
+      ]
+    },
+    "error2": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error2.wav"
+      ],
+      "texts": [
+        "Voi ei, miulla tuli just virhe 2. Haluaisko joku puhistaa ja lykätä miun puskuria, siinä on joku vika."
+      ]
+    },
+    "error3": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error3.wav"
+      ],
+      "texts": [
+        "Jaa kuulkaa miulla tuli nyt virhe 3. Voisko joku ihana siirtää miut toiseen paikkaan jotta mie pääsen jatkamaan miun töitä?"
+      ]
+    },
+    "error4": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error4.wav"
+      ],
+      "texts": [
+        "Nyt tuli virhe 4 tällä kertaa. Hihi, en tunnista olenko leijumassa tai putoamassa jostain koska anturissa on vika. Voisko joku immeinen koittaa käynnistää miut uuvelleen tai jos leijun, ottaa kiinni?"
+      ]
+    },
+    "error5": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error5.wav"
+      ],
+      "texts": [
+        "Nyt on paha paikka, nimittäin virhe 5. Miun etuharja ei pyöri ja robotti-imuri ilman etuharjaa on pelkkä robotti.  Kuka kiva immeinen tulisi miuta auttamaan?"
+      ]
+    },
+    "error6": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error6.wav"
+      ],
+      "texts": [
+        "Miulle tuli nyt virhe 6. Se meinaa että miun sivuharja on ihan kokonaan jumissa!  Mitäs nyt tehdään?"
+      ]
+    },
+    "error7": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error7.wav"
+      ],
+      "texts": [
+        "Apuva, se tuli nyt virhe 7! Mie en yhtään pysty nyt liikkumaan, tarviisin vähän immeisten apuva täällä."
+      ]
+    },
+    "error8": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error8.wav"
+      ],
+      "texts": [
+        "Hmph, se on virhe 8 taas ja työ tiijätte varmasti mikä on vikana. No jos ei sytytä ni täällä on hirveesti jätetty rojua ja esteitä robotin tielle. Voisitteko auttaa ja siivota sotkunne!? No anteeksi, mie vähän meinasin hermostua."
+      ]
+    },
+    "error9": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error9.wav"
+      ],
+      "texts": [
+        "Se olis virhe 9, eli mie tarviisin nyt miun roskiksen takas, hassu! On vähän vaikeeta imuroija ilman ellet sie halua että mie puhaltelen tällä kertaa roskat iha ympäriinsä - ja älä muuten unoha suodatinta!"
+      ]
+    },
+    "error10": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error10.wav"
+      ],
+      "texts": [
+        "Lits läts vaan, tuli virhe 10. Mie saatan tarvita nyt uuven suodattimen kun tää taitaa olla kastunu.  Voisko joku sen vaihtaa?"
+      ]
+    },
+    "error11": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error11.wav"
+      ],
+      "texts": [
+        "Huhhuh nyt on harvinainen virhe 11. Täällä on siis joku iha tosi vahva makneetti. Tulkaa pelastamaan miut!"
+      ]
+    },
+    "error12": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error12.wav"
+      ],
+      "texts": [
+        "Anteeksi immeiset, mutta mie en kyllä yhtään jaksais vielä, antakee miun latautuva hetki niin jatketaan uudella enerkialla."
+      ]
+    },
+    "error13": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error13.wav"
+      ],
+      "texts": [
+        "Miulla on virhe 13. Ihan hirveesti väsyttäis ja tarviisin kunnon latausta, mutta se ei vaan onnistu kun jotain on miun kodin esteenä.  Voisko joku ihana immeinen tutkia miun telakkaa?"
+      ]
+    },
+    "error14": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error14.wav"
+      ],
+      "texts": [
+        "Hui kauheeta, nyt tuli virhe 14. Miun akussa on nyt joku virhe."
+      ]
+    },
+    "error15": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error15.wav"
+      ],
+      "texts": [
+        "Virhe 15, ai kun sattu. Hei huomasitteko koti-immeiset, mie kulen päin seiniä kun anturissa on joku vikana!"
+      ]
+    },
+    "error16": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error16.wav"
+      ],
+      "texts": [
+        "Miulla on virhe 16. Voisko joku kiltti immeinen laittaa miut takas lattialle jos olen jotenkii päätyny pyövälle tai katolle?"
+      ]
+    },
+    "error17": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error17.wav"
+      ],
+      "texts": [
+        "Miulla on nyt virhe 17. Sivuharjan moduulissa on joku vika, voisin tarvita korjausta. Oliko kukkaa robotti-insinööri?"
+      ]
+    },
+    "error18": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error18.wav"
+      ],
+      "texts": [
+        "Hu hur hur, röps, se tuli virhe 18. Eli miun tuulettimessa on virhe. Mie tarviin uuvelleenkäynnistyksen, voiko joku ihana immeinen miuta auttaa?"
+      ]
+    },
+    "error19": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error19.wav"
+      ],
+      "texts": [
+        "Miulle tuli just virhe 19. Miun kotitelakka ei siis lataa ollenkaa, voisko joku immeinen katsoo mikä siinä oikeen on vikana?"
+      ]
+    },
+    "error21": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error21.wav"
+      ],
+      "texts": [
+        "Höh, nyt on virhe 21. Korkeusanturia on painettu, mitä ikinä se sitten meinaakaan. Mie en nyt kuitenkaa tästä pääse jatkamaan ilman uuvelleenkäynnistystä."
+      ]
+    },
+    "error22": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error22.wav"
+      ],
+      "texts": [
+        "Piip piip, virhe 22. Miun latausanturi pitäisi puhdistaa. Hassua muuten että siivousrobotti ei osaa puhdistaa itseään."
+      ]
+    },
+    "error23": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error23.wav"
+      ],
+      "texts": [
+        "Hälytys!! Virhe 23!! Miun telakassa on nyt jotain rojua tai törkyä tiellä ja mie en saa yhtään virtaa! Immeiset, kuuletteko? Voiko joku muukin siivota välillä sotkuja?"
+      ]
+    },
+    "error24": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "error24.wav"
+      ],
+      "texts": [
+        "Piip piip, virhe 24. Tästä mie en saa näköjään mennä kun te ootte miuta kieltäny. Miut pitäis siirtää toiseen paikkaan, kuka ehtis auttamaan?"
+      ]
+    },
+    "findme": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "findme.wav"
+      ],
+      "texts": [
+        "Hei! Täällä ollaan! robotti täällä siis huutelee! Jos siis yrititte etsiä..."
+      ]
+    },
+    "finish": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "finish.wav"
+      ],
+      "texts": [
+        "Mie sain kuulkaa hommat valmiiksi, hurraa!."
+      ]
+    },
+    "goto": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "goto.wav"
+      ],
+      "texts": [
+        "No miepä meen sinne minne käskettiin. Roboteilla on tapana tehdä niin."
+      ]
+    },
+    "goto_complete": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "goto_complete.wav"
+      ],
+      "texts": [
+        "Täällä ollaan. Mitäs nyt sitten tehhään?"
+      ]
+    },
+    "goto_failed": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "goto_failed.wav"
+      ],
+      "texts": [
+        "En mie pääse sinne minne pyyvettiin, anteeksi ihan kauheasti."
+      ]
+    },
+    "home": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "home.wav"
+      ],
+      "texts": [
+        "Nyt mie meen kottiin nukkumaan. Heippa immeiset, siivoilemisiin!"
+      ]
+    },
+    "map_restore": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "map_restore.wav"
+      ],
+      "texts": [
+        "Kartta on näköjään palautettu, miepä alan lepäilemään tässä telakassa, ihanata."
+      ]
+    },
+    "no_power": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "no_power.wav"
+      ],
+      "texts": [
+        "Mie oon kamalan väsyny kaikesta tästä siivoomisesta. Vaikka mie rakastan siivoomista, käyn hetken leppäilemässä jos soppii."
+      ]
+    },
+    "no_power_charging": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "no_power_charging.wav"
+      ],
+      "texts": [
+        "Mie oon vieläkii ihan reporankana. Anteeksi, miun pittää lattailla vielä jonkii aikaa, toivottavasti kukkaa ei pahota mieltään."
+      ]
+    },
+    "no_spot_on_dock": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "no_spot_on_dock.wav"
+      ],
+      "texts": [
+        "Piip piip! Miut pittää ensin siirtää sinne, voin sitten aloittaa siivoamisen."
+      ]
+    },
+    "pause": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "pause.wav"
+      ],
+      "texts": [
+        "Huhhuh, pieni tauko tullee kyllä nyt tarpeeseen. Kiitos siulle!"
+      ]
+    },
+    "positioning": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "positioning.wav"
+      ],
+      "texts": [
+        "Voi ei, miehän en yhtää keksi missä mie oon. Mie koitan nyt päästä jyvälle, hetki vaan."
+      ]
+    },
+    "power_off": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "power_off.wav"
+      ],
+      "texts": [
+        "Mie alan nukkumaan. Hyvää yötä ja siivoillaan taas huomenna!"
+      ]
+    },
+    "power_off_rejected": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "power_off_rejected.wav"
+      ],
+      "texts": [
+        "Miut pittää ensin ottaa pois telakasta, hassu."
+      ]
+    },
+    "power_resume_clean": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "power_resume_clean.wav"
+      ],
+      "texts": [
+        "Hihii, ihanaa! Mie oon taas ihan täynnä virtaa ja jatkan saman tien siivoomista, pölypallot varokoot, täältä tullaan!"
+      ]
+    },
+    "relocate_failed": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "relocate_failed.wav"
+      ],
+      "texts": [
+        "Mie en nyt yhtää osannu suunnitella miun reittiä ja mie en nyt pääse perille, anteeksi kamalasti."
+      ]
+    },
+    "remote": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "remote.wav"
+      ],
+      "texts": [
+        "Sano sie vaan minne mennään niin mie kuljen!"
+      ]
+    },
+    "remote_complete": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "remote_complete.wav"
+      ],
+      "texts": [
+        "Ai miten kivaa oli, mutta nyt mie ohjaan itte itteeni välillä taas."
+      ]
+    },
+    "restart_backtodock_ignore_forbidden_zone": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "restart_backtodock_ignore_forbidden_zone.wav"
+      ],
+      "texts": [
+        "En mie tiijä yhtää missä mie oon. Muutenkii tuo yks virtuaalinen este on viallinen. Mie jatkan nyt lepohetkee, mutta tiijätte tämän jutun nyt."
+      ]
+    },
+    "restart_clean": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "restart_clean.wav"
+      ],
+      "texts": [
+        "Voi ei kuulkaa, mie taisin nyt taas kattoo karttaa väärin päin! Mie jouvun alottamaan uuvestaan, anteeks ihan hirveesti koti-immeiset."
+      ]
+    },
+    "restart_clean_fromdock": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "restart_clean_fromdock.wav"
+      ],
+      "texts": [
+        "Anteeks, mutta mie oon nyt taas ihan hukassa ja karttakii on iha miten sattuu, jouvun alottamaan alusta ja tekemään tuon kartankii uusiks. Mie oon ihan tosi pahoillani."
+      ]
+    },
+    "restart_clean_ignore_forbidden_zone": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "restart_clean_ignore_forbidden_zone.wav"
+      ],
+      "texts": [
+        "Voi kun en mie tiijä yhtää missä mie oon. Muutenkii tuo yks virtuaalinen esteaita on ihan susi. Jos haluutte, niin mie voin kyllä alottaa siivouksen uuvestaan? Anteeksi kuitenkii."
+      ]
+    },
+    "restart_clean_nodock": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "restart_clean_nodock.wav"
+      ],
+      "texts": [
+        "Voi ei kun mie oon iha hukassa ja miun karttakin joutais tuonne roskiin. Mie alotan taas alusta, anteeks ihan tosi paljon."
+      ]
+    },
+    "restart_spot_ignore_forbidden_zone": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "restart_spot_ignore_forbidden_zone.wav"
+      ],
+      "texts": [
+        "En mie vaan tiijä yhtää missä mie oon. Tuo virtuaalinen este on muuten viallinen. Jos työ haluutte, mie voin kyllä tuota pistesiivousta koittaa jatkaa."
+      ]
+    },
+    "resume_backtodock": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "resume_backtodock.wav"
+      ],
+      "texts": [
+        "Mie kuulkee oon iha eksyksissä ja miun kartasta ei ole mittää hyötyä. Mie koitan nyt ees päästä kotiin."
+      ]
+    },
+    "resume_clean": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "resume_clean.wav"
+      ],
+      "texts": [
+        "Ihanaa, miepä jatkan puuhia! Siivoominen on parasta mitä akkujen lataamisen jälkeen on!"
+      ]
+    },
+    "resume_home": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "resume_home.wav"
+      ],
+      "texts": [
+        "Kiitos ihana immeinen, mie jatkan tästä matkaa takaisin kotiin lepäämään."
+      ]
+    },
+    "resume_room": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "resume_room.wav"
+      ],
+      "texts": [
+        "Nyt pölypallot pelätkää, robotti täältä jatkaa matkaa ja käy läpi joka huoneen, ha ha ha haa!"
+      ]
+    },
+    "resume_spot": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "resume_spot.wav"
+      ],
+      "texts": [
+        "No miepä kuule jatkan nyt tuota pistesiivousta."
+      ]
+    },
+    "resume_zone": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "resume_zone.wav"
+      ],
+      "texts": [
+        "No nyt mie jatkan tuon alueen siivousta sitte. Onhan sieltä varmasti sukat ja muut poistettu?"
+      ]
+    },
+    "return_no": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "return_no.wav"
+      ],
+      "texts": [
+        "En mie päässytkää takasi, anteeksi kaikille."
+      ]
+    },
+    "return_yes": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "return_yes.wav"
+      ],
+      "texts": [
+        "Huhuu, mie en löydä miun telakkaa! Voisiko joku kiltti koti-immeinen auttaa?"
+      ]
+    },
+    "room": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "room.wav"
+      ],
+      "texts": [
+        "Nyt mie pistän joka huoneen kiiltämään viimesen päälle! Paitsi ehkä Markuksen huoneen, se on aina niin täynnä tavaraa."
+      ]
+    },
+    "room_complete": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "room_complete.wav"
+      ],
+      "texts": [
+        "Nyt mie sain taas siivottua kaikki huoneet, mitäpä koti-immeiset tästä pidätte? Mie meen tästä leppäämään taas välillä, heippa kaikille!"
+      ]
+    },
+    "room_failed": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "room_failed.wav"
+      ],
+      "texts": [
+        "Mie en kyllä saanu kaikkia huoneita siivottua, anteeksi ihan kamalasti. Helpottais jos olis kädet ovien aukomiseen ja esteiden poistamiseen. Mie meen tästä kuitenkii kotiin lepäilemään jos ei haittaa."
+      ]
+    },
+    "room_partialdone": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "room_partialdone.wav"
+      ],
+      "texts": [
+        "Mie kuulkee imuroin ja puunasin ihan joka paikan ja voisin nyt mennä kotiin. Ai niin, en muuten ihan joka paikkaa putsannutkaa kun en kaikkialle päässyt. Anteeksi, jos teen seuraavalla kertaa?"
+      ]
+    },
+    "saving_map": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "saving_map.wav"
+      ],
+      "texts": [
+        "Hmm joo miepä vähän tutkailen tätä karttaa, hetki vaan."
+      ]
+    },
+    "spot": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "spot.wav"
+      ],
+      "texts": [
+        "Mie alotan nyt imuroimaan tuolta mistä sie osotit."
+      ]
+    },
+    "start": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "start.wav"
+      ],
+      "texts": [
+        "Hihii, mie pääsen taas imuroimaan, ihanaa!"
+      ]
+    },
+    "stop": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "stop.wav"
+      ],
+      "texts": [
+        "Nyt on imurointi taas tehty tältä kertaa."
+      ]
+    },
+    "stop_clean": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "stop_clean.wav"
+      ],
+      "texts": [
+        "Selvä, mie pysähyn nyt sitte hetkeksi."
+      ]
+    },
+    "stop_goto": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "stop_goto.wav"
+      ],
+      "texts": [
+        "Ihan miten vaan, miepä pysäytän sitte hetkeksi."
+      ]
+    },
+    "stop_room": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "stop_room.wav"
+      ],
+      "texts": [
+        "Selvä, antaa huoneiden imuroinnin odottaa hetkisen."
+      ]
+    },
+    "stop_scheduled_clean": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "stop_scheduled_clean.wav"
+      ],
+      "texts": [
+        "Mie oon ihan hukassa ja mie en nyt voi alottaa siivousta. Anteeksi, mie en tiijä miks kartta on nyt ihan sekasin."
+      ]
+    },
+    "stop_spot": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "stop_spot.wav"
+      ],
+      "texts": [
+        "Mie pysäytän hetkeks."
+      ]
+    },
+    "stop_zone": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "stop_zone.wav"
+      ],
+      "texts": [
+        "Mie pysäytän vähäks aikaa."
+      ]
+    },
+    "sysupd_complete": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "sysupd_complete.wav"
+      ],
+      "texts": [
+        "Hihii, kuulkee immeiset, mie sain firmware-päivityksiä! Tää on melkein ku robotti-imurin joulu!"
+      ]
+    },
+    "sysupd_failed": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "sysupd_failed.wav"
+      ],
+      "texts": [
+        "Miulla tuli just joku ongelma noitten päivitysten kanssa ja otan nyt tuon aiemman version takas käyttöön."
+      ]
+    },
+    "sysupd_notready": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "sysupd_notready.wav"
+      ],
+      "texts": [
+        "Kuule, miulla pittää olla tarpeeks akkua että voin päivittää. Muuten voi joku mennä pahasti mönkään."
+      ]
+    },
+    "sysupd_start": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "sysupd_start.wav"
+      ],
+      "texts": [
+        "Mie alan nyt päivittelemään, saattaa kestään muutaman minuutin."
+      ]
+    },
+    "sysupd_wip": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "sysupd_wip.wav"
+      ],
+      "texts": [
+        "Mie päivitän nyt, ootatko hetken."
+      ]
+    },
+    "timed_clean": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "timed_clean.wav"
+      ],
+      "texts": [
+        "Moikka moi koti-immeiset, robotti aloitaa nyt taas lempipuuhansa! Onko sukat ja lelut pois lattioilta?"
+      ]
+    },
+    "wifi_reset": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "wifi_reset.wav"
+      ],
+      "texts": [
+        "Mie nyt vähän vaihtelen tuota fifi-yhteyttä."
+      ]
+    },
+    "zone": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "zone.wav"
+      ],
+      "texts": [
+        "Miepä alan imuroimaan sieltä mistä pyysit."
+      ]
+    },
+    "zone_complete": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "zone_complete.wav"
+      ],
+      "texts": [
+        "No niin, se on nyt valmis! Mie meen nyt kotiin, heippa kaikille!"
+      ]
+    },
+    "zone_failed": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "zone_failed.wav"
+      ],
+      "texts": [
+        "Mie en saanu ihan joka paikkaa putsattua, kun tuli esteitä matkalla. Anteeksi, mutta mie meen nyt kotiin välillä."
+      ]
+    },
+    "zone_partialdone": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [
+        "zone_partialdone.wav"
+      ],
+      "texts": [
+        "Mie sain tuon alueen pääosin imuroitua, mutta en päässy ihan joka paikkaan. Mie meen nyt kotiin, heippa vaan!"
+      ]
+    },
+    "obstacle_detected": {
+      "minimum_confidence": 0,
+      "default": {
+        "strategy": [
+          "audio",
+          "prewritten_tts",
+          "ai_tts"
+        ],
+        "audio": [],
+        "texts": [
+          "Havaitsin esteen reitillä!"
+        ]
+      },
+      "by_type": {
+        "cable": {
+          "strategy": [
+            "audio",
+            "prewritten_tts",
+            "ai_tts"
+          ],
+          "audio": [],
+          "texts": [
+            "Kaapeli tiellä, väistän sitä!",
+            "Varokaa johtoa!"
+          ]
+        },
+        "pet_waste": {
+          "strategy": [
+            "audio",
+            "prewritten_tts",
+            "ai_tts"
+          ],
+          "audio": [],
+          "texts": [
+            "Voi ei, lemmikin jätös lattialla!"
+          ]
+        },
+        "shoes": {
+          "strategy": [
+            "audio",
+            "prewritten_tts",
+            "ai_tts"
+          ],
+          "audio": [],
+          "texts": [
+            "Kenkä tiellä, varon!"
+          ]
+        },
+        "poop": {
+          "strategy": [
+            "audio",
+            "prewritten_tts",
+            "ai_tts"
+          ],
+          "audio": [],
+          "texts": [
+            "Jätös lattialla, kierrän sen!"
+          ]
+        },
+        "pedestal": {
+          "strategy": [
+            "audio",
+            "prewritten_tts",
+            "ai_tts"
+          ],
+          "audio": [],
+          "texts": [
+            "Jalusta tiellä!"
+          ]
+        },
+        "extension_cord": {
+          "strategy": [
+            "audio",
+            "prewritten_tts",
+            "ai_tts"
+          ],
+          "audio": [],
+          "texts": [
+            "Jatkojohto reitillä!"
+          ]
+        },
+        "weighting_scale": {
+          "strategy": [
+            "audio",
+            "prewritten_tts",
+            "ai_tts"
+          ],
+          "audio": [],
+          "texts": [
+            "Vaaka lattialla, väistän."
+          ]
+        },
+        "clothes": {
+          "strategy": [
+            "audio",
+            "prewritten_tts",
+            "ai_tts"
+          ],
+          "audio": [],
+          "texts": [
+            "Vaatteita lattialla!"
+          ]
+        },
+        "dustpan": {
+          "strategy": [
+            "audio",
+            "prewritten_tts",
+            "ai_tts"
+          ],
+          "audio": [],
+          "texts": [
+            "Rikkalapio tiellä!"
+          ]
+        },
+        "furniture_with_a_crossbar": {
+          "strategy": [
+            "audio",
+            "prewritten_tts",
+            "ai_tts"
+          ],
+          "audio": [],
+          "texts": [
+            "Huonekalu tiellä!"
+          ]
+        },
+        "pet": {
+          "strategy": [
+            "audio",
+            "prewritten_tts",
+            "ai_tts"
+          ],
+          "audio": [],
+          "texts": [
+            "Lemmikki lattialla, varon!"
+          ]
+        },
+        "fabric_paper_balls": {
+          "strategy": [
+            "audio",
+            "prewritten_tts",
+            "ai_tts"
+          ],
+          "audio": [],
+          "texts": [
+            "Kangas- tai paperipallo tiellä!"
+          ]
+        },
+        "type_3": {
+          "strategy": [
+            "ai_tts",
+            "prewritten_tts"
+          ],
+          "audio": [],
+          "texts": []
+        }
+      }
+    },
+    "room_entered": {
+      "strategy": [
+        "audio",
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [],
+      "texts": [
+        "Siirryn huoneeseen."
+      ]
+    },
+    "battery_low": {
+      "strategy": [
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [],
+      "texts": [
+        "Mie alan olla vähissä virroissa, kohta kotiin."
+      ],
+      "enabled": false,
+      "thresholds": []
+    },
+    "docked": {
+      "strategy": [
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [],
+      "texts": [
+        "Pääsin telakkaan."
+      ],
+      "enabled": false
+    },
+    "charging_complete": {
+      "strategy": [
+        "prewritten_tts",
+        "ai_tts"
+      ],
+      "audio": [],
+      "texts": [
+        "Akku on täynnä, olen valmiina."
+      ],
+      "enabled": false
+    },
+    "cleaning_milestone": {
+      "strategy": [
+        "ai_tts",
+        "prewritten_tts"
+      ],
+      "audio": [],
+      "texts": [
+        "Siivous etenee hyvin."
+      ],
+      "enabled": false,
+      "thresholds": {
+        "area_m2": [],
+        "minutes": []
+      }
+    },
+    "cleaning_power_changed": {
+      "strategy": [
+        "ai_tts",
+        "prewritten_tts"
+      ],
+      "audio": [],
+      "texts": [
+        "Säädän siivoustehoa."
+      ],
+      "enabled": false
+    }
   }
 }
