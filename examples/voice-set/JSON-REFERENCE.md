@@ -178,7 +178,7 @@ through to the next entry.
       },
       "by_type": {
         "type_3": {"audio": [], "tts": [], "ai": ["Describe only the obstacle in context, with a playful quip. Context: {context}"]},
-        "cable": {"audio": [], "tts": ["A cable! Untangling myself is not in my contract."], "ai": []}
+        "cable": {"audio": [], "tts": ["A cable! Untangling myself is not in my contract."], "ai": ["Name the cable as the detected obstacle and add a dry quip. Do not claim you avoided it. Context: {context}"]}
       }
     }
   }
@@ -195,9 +195,9 @@ Optional triggers are off by default. Enable a supported trigger with
 ```json
 {
   "events": {
-    "battery_low": {"enabled": true, "thresholds": [20, 10], "audio": [], "tts": ["Battery low. I prefer a little more drama in my warnings."]},
-    "docked": {"enabled": true, "audio": [], "tts": ["Back at base. Parking remains my strongest skill."]},
-    "charging_complete": {"enabled": true, "audio": [], "tts": ["Fully charged. I expect a parade."]},
+    "battery_low": {"enabled": true, "thresholds": [20, 10], "audio": [], "tts": ["Battery low. I prefer a little more drama in my warnings."], "ai": ["Say the battery crossed the configured low threshold. Mention its percentage if provided, keep the charging need clear, and add a small joke. Context: {context}"]},
+    "docked": {"enabled": true, "audio": [], "tts": ["Back at base. Parking remains my strongest skill."], "ai": ["Say you have arrived at the dock. Do not claim the battery is full. Add a dry parking joke. Context: {context}"]},
+    "charging_complete": {"enabled": true, "audio": [], "tts": ["Fully charged. I expect a parade."], "ai": ["Announce that charging is complete and you are ready for duty. Do not claim cleaning has started. Add a brief quip. Context: {context}"]},
     "cleaning_milestone": {"enabled": true, "thresholds": {"area_m2": [20], "minutes": [30]}, "audio": [], "tts": [], "ai": ["Report the provided progress accurately, with a modest quip. Context: {context}"]},
     "cleaning_power_changed": {"enabled": true, "audio": [], "tts": [], "ai": ["Announce the reported power change without guessing why. Context: {context}"]}
   }

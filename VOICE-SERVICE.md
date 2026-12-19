@@ -85,11 +85,11 @@ curl -sS -X POST http://localhost:8090/api/preview \
   -D preview.headers -o preview.wav
 ```
 
-For AI strategies, the response header `X-Roborock-Voice-Text` contains the generated
+For AI output, the response header `X-Roborock-Voice-Text` contains the generated
 text URL-encoded. A preview may call the configured AI or TTS provider, but it
 never connects to or plays on the robot. Raw text uses the voice set's shared
-speech renderer from `settings.json`; event-specific overrides live on the
-relevant entry in `events.json`.
+speech renderer from `settings.json`; event and room entries select text
+variants and provide event-specific AI prompts.
 
 ## Home Assistant
 

@@ -41,7 +41,7 @@ the default output:
       },
       "by_type": {
         "type_3": {"audio": [], "tts": [], "ai": ["Describe only the obstacle in context, with a dry little quip. Context: {context}"]},
-        "cable": {"audio": [], "tts": ["Cable ahead. I'll avoid it; untangling myself is not in my contract."], "ai": []}
+        "cable": {"audio": [], "tts": ["Cable ahead. I'll avoid it; untangling myself is not in my contract."], "ai": ["Name the cable as the detected obstacle and add a dry quip. Do not claim you avoided it. Context: {context}"]}
       }
     }
   }
@@ -61,7 +61,7 @@ Room names and overrides belong only in `rooms.json`:
         "room_entered": {
           "audio": ["kitchen.wav"],
           "tts": ["New room, same dust. My work here is never done."],
-          "ai": []
+          "ai": ["Announce entering {room_name} with a dry little welcome. Context: {context}"]
         },
         "room_cleaned": {
           "audio": [],

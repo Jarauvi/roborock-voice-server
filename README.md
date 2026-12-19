@@ -17,7 +17,8 @@ replacing the robot’s installed voice pack or modifying its firmware.
   cleaning, and detected objects with available type, description, and confidence.
 - 🎙️ **Three speech sources:** random prerecorded WAV variants, random
   prewritten TTS lines, or event-aware AI text rendered through a TTS engine.
-- 🧩 **Fallback strategies:** order the speech sources per event or room.
+- 🧩 **Fallback order:** AI, then prewritten TTS, then audio; unavailable or
+  failed outputs fall through to the next configured source.
 - 🌍 **Room customization:** map room IDs to names and room-specific messages.
 - 🤖 **Speech and AI providers:** local Piper TTS by default, or compatible
   speech/chat APIs and Mistral Voxtral TTS configured by endpoint and model.
@@ -153,9 +154,10 @@ voice-sets/
 ```
 
 The installer creates these files from the tracked `voice-sets/default/`
-template. Edit the JSON
+template. Every default event output includes an AI prompt as well as English
+TTS lines; AI stays disabled until a provider is configured. Edit the JSON
 configuration to map event names and room IDs to audio filenames, text options,
-AI context, and fallback order. See [the configuration examples](examples/voice-set/README.md)
+and AI prompts. See [the configuration examples](examples/voice-set/README.md)
 and [service/API guide](VOICE-SERVICE.md).
 For every JSON field, its defaults, and override behavior, see the
 [voice-set JSON reference](examples/voice-set/JSON-REFERENCE.md).
