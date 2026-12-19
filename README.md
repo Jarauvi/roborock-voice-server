@@ -1,6 +1,6 @@
 # 🔊 Roborock Voice Server
 
-Personalize your little robot Heller with custom spoken announcements for Roborock vacuum robots. Route robot events and
+Personalize your little robot helper with custom spoken announcements for Roborock vacuum robots. Route robot events and
 map context to recorded audio, prewritten TTS, or AI-generated speech—without
 replacing the robot’s installed voice pack or modifying its firmware.
 
