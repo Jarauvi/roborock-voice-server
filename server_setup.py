@@ -15,9 +15,10 @@ from pathlib import Path
 
 import rooms
 import server_config
+import runtime_paths
 
 DEFAULT_PIPER_VOICE = "en_US-lessac-medium"
-DEFAULT_PIPER_DIR = Path("/opt/kotikallio/data/roborock/tts/voices")
+DEFAULT_PIPER_DIR = runtime_paths.PIPER_DIR
 OPTIONAL_EVENT_TEXT = {
     "battery_low": "My battery is getting low.",
     "docked": "I'm back at my dock.",
@@ -127,7 +128,7 @@ def configure_tts(set_name, sets_dir, repo_dir):
                 "ROPSO_PIPER_DATA_DIR": str(data_dir),
                 "ROPSO_PIPER_VOICE_NAME": voice_name,
             })
-            subprocess.run(["bash", str(repo_dir / "install_piper.sh")], env=env, check=True)
+            subprocess.run([sys.executable, str(repo_dir / "install_piper.py")], env=env, check=True)
             if not model_path.is_file():
                 raise ValueError(f"Piper installer did not create model: {model_path}")
         config["default_tts"] = {
@@ -333,7 +334,7 @@ def show_config(set_name, sets_dir):
 
 def menu(set_name, sets_dir, repo_dir):
     while True:
-        print(f"\nRopso voice setup — set '{set_name}'")
+        print(f"\nRoborock Voice Server setup — set '{set_name}'")
         choice = choose("Choose a task", [
             "Select robot connection transport",
             "Initialize official-cloud login",
@@ -372,11 +373,29 @@ def main():
     parser.add_argument("--voice-set", help="voice-set name (default: active set)")
     args = parser.parse_args()
     try:
+        args.sets_dir.mkdir(parents=True, exist_ok=True)
+        if not any(path.is_dir() for path in args.sets_dir.iterdir()):
+            bootstrap_default_set(args.sets_dir)
         set_name = args.voice_set or rooms.active_set_name(args.sets_dir)
         voice_dir(set_name, args.sets_dir)
         menu(set_name, args.sets_dir, Path(__file__).resolve().parent)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
+
+
+def bootstrap_default_set(sets_dir):
+    """Create a ready-to-configure runtime set from bundled templates."""
+    import shutil
+    target = sets_dir / "default"
+    target.mkdir(parents=True, exist_ok=True)
+    template = Path(__file__).resolve().parent / "examples" / "voice-set"
+    for filename in ("events.json", "rooms.json", "monitor.json"):
+        source = template / filename
+        destination = target / filename
+        if source.is_file() and not destination.exists():
+            shutil.copyfile(source, destination)
+    (target / "clips").mkdir(exist_ok=True)
+    (sets_dir / "active.txt").write_text("default\n")
 
 
 if __name__ == "__main__":

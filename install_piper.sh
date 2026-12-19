@@ -3,7 +3,7 @@ set -euo pipefail
 
 repo_dir="$(cd -- "$(dirname -- "$0")" && pwd)"
 ropso_python="${ROPSO_VENV_PYTHON:-$repo_dir/.venv/bin/python}"
-piper_data_dir="${ROPSO_PIPER_DATA_DIR:-/opt/kotikallio/data/roborock/tts/voices}"
+piper_data_dir="${ROPSO_PIPER_DATA_DIR:-$repo_dir/data/tts/voices}"
 piper_voice="${ROPSO_PIPER_VOICE_NAME:-en_US-lessac-medium}"
 
 if [[ ! -x "$ropso_python" ]]; then

@@ -6,12 +6,13 @@ texts, or generate text with AI and render it with a separate TTS engine.
 import json
 import random
 from pathlib import Path
+import runtime_paths
 
-SETS_DIR = Path("/opt/kotikallio/data/roborock/voice-sets")
+SETS_DIR = runtime_paths.SETS_DIR
 STRATEGIES = {"audio", "prewritten_tts", "ai_tts"}
 DEFAULT_TTS = {
     "engine": "piper-local",
-    "voice": "/opt/kotikallio/data/roborock/tts/voices/en_US-lessac-medium.onnx",
+    "voice": str(runtime_paths.PIPER_DIR / "en_US-lessac-medium.onnx"),
 }
 
 

@@ -1,6 +1,7 @@
 """Ropso voice service: REST API + event monitor over local-server or cloud MQTT.
 
-Voice sets live under /opt/kotikallio/data/roborock/voice-sets/<set>/ with
+Voice sets live under ./voice-sets/<set>/ by default, configurable with
+ROPSO_VOICE_SETS_DIR, with
 clips/*.wav, events.json, and rooms.json. Event and room entries resolve to a
 recorded clip, prewritten text + TTS, or AI-generated text + TTS.
 
@@ -45,7 +46,7 @@ from map_events import Announcement, MapEventTracker
 from optional_events import OptionalStatusEvents
 import server_config
 
-SETS_DIR = Path("/opt/kotikallio/data/roborock/voice-sets")
+SETS_DIR = rooms.SETS_DIR
 ACTIVE_FILE = SETS_DIR / "active.txt"
 MAX_PENDING_OPTIONAL = 8
 

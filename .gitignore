@@ -5,7 +5,11 @@ voice_cmd.py
 .venv/
 __pycache__/
 *.pyc
-# large binaries & voice packs live in /opt/kotikallio/data/roborock/voice-sets
+# runtime files and downloaded voice packs
+/data/
+/voice-sets/
+/logs/
+/pids/
 wav/
 *.pkg
 *.ogg

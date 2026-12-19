@@ -1,12 +1,12 @@
 [Unit]
-Description=Ropso voice service (REST API for Roborock S6 MaxV local voice messages)
+Description=Roborock Voice Server REST API
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=/home/jarno/ropso-voice-pack
-ExecStart=/home/jarno/ropso-voice-pack/.venv/bin/python -u voice_service.py --host 0.0.0.0 --port 8090
+WorkingDirectory=%h/roborock-voice-server
+ExecStart=%h/roborock-voice-server/.venv/bin/python -u voice_service.py --host 0.0.0.0 --port 8090
 Restart=on-failure
 RestartSec=5
 Environment=PYTHONUNBUFFERED=1

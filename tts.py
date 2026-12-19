@@ -6,6 +6,7 @@ import threading
 import urllib.request
 import wave
 from pathlib import Path
+import runtime_paths
 
 _PIPER_VOICES = {}
 _PIPER_LOCK = threading.Lock()
@@ -44,8 +45,10 @@ def generate_text(event: str, context: dict, cfg: dict) -> str:
 
 def _piper_local(text: str, cfg: dict) -> bytes:
     model = (cfg.get("voice") or os.environ.get("ROPSO_PIPER_VOICE")
-             or "/opt/kotikallio/data/roborock/tts/voices/en_US-lessac-medium.onnx")
+             or str(runtime_paths.PIPER_DIR / "en_US-lessac-medium.onnx"))
     model_path = Path(os.path.expanduser(model))
+    if not model_path.is_absolute():
+        model_path = runtime_paths.PIPER_DIR / model_path
     if not model_path.is_file() and cfg.get("data_dir"):
         candidate = Path(os.path.expanduser(cfg["data_dir"])) / model
         if not candidate.suffix:

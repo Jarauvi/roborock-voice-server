@@ -1,0 +1,36 @@
+services:
+  setup:
+    build: .
+    command: ["python", "server_setup.py"]
+    environment:
+      ROPSO_DATA_DIR: /data
+      ROPSO_VOICE_SETS_DIR: /voice-sets
+    volumes:
+      - ./data:/data
+      - ./voice-sets:/voice-sets
+      - ./voice_cmd.py:/app/voice_cmd.py:ro
+    profiles: ["setup"]
+  api:
+    build: .
+    command: ["python", "voice_service.py", "--host", "0.0.0.0", "--port", "8090"]
+    environment:
+      ROPSO_DATA_DIR: /data
+      ROPSO_VOICE_SETS_DIR: /voice-sets
+    volumes:
+      - ./data:/data
+      - ./voice-sets:/voice-sets
+      - ./voice_cmd.py:/app/voice_cmd.py:ro
+    ports:
+      - "8090:8090"
+    restart: unless-stopped
+  monitor:
+    build: .
+    command: ["python", "voice_service.py", "--monitor"]
+    environment:
+      ROPSO_DATA_DIR: /data
+      ROPSO_VOICE_SETS_DIR: /voice-sets
+    volumes:
+      - ./data:/data
+      - ./voice-sets:/voice-sets
+      - ./voice_cmd.py:/app/voice_cmd.py:ro
+    restart: unless-stopped

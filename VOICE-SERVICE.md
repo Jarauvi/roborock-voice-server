@@ -1,7 +1,7 @@
 # Ropso voice service — API & Home Assistant
 
 Service: `voice_service.py` (aiohttp) on the host, default `http://<host>:8090`.
-Voice sets: `/opt/kotikallio/data/roborock/voice-sets/<set>/{clips/*.wav, events.json}`.
+Voice sets default to `./voice-sets/<set>/{clips/*.wav, events.json}` and can be relocated with `ROPSO_VOICE_SETS_DIR`.
 Active set: `voice-sets/active.txt`. Robot: S6 MaxV (a10), using the configured
 local-server or Roborock-cloud MQTT transport.
 Playback uses the V1 `play_audio` voice-message API (cipher suite 1, fresh
@@ -10,7 +10,7 @@ Playback uses the V1 `play_audio` voice-message API (cipher suite 1, fresh
 ## Run
 
 ```sh
-cd /home/jarno/ropso-voice-pack
+cd /path/to/roborock-voice-server
 .venv/bin/python -u voice_service.py --host 0.0.0.0 --port 8090   # API
 .venv/bin/python -u voice_service.py --monitor                   # event monitor (muted between clips)
 ```
@@ -161,7 +161,7 @@ by holding volume at 0 and raising it only during our clips:
 
 ```sh
 mkdir -p ~/.config/systemd/user
-cp ~/ropso-voice-pack/roborock-voice.service ~/.config/systemd/user/
+cp ./ropso-voice.service ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now roborock-voice.service
 systemctl --user status roborock-voice.service
@@ -223,7 +223,7 @@ strategies.
 ## Robot connection and playback volume
 
 The connection and output level are stored separately from voice-set content
-in `/opt/kotikallio/data/roborock/voice-server.json`:
+in `./data/voice-server.json` (or the configured `ROPSO_DATA_DIR`):
 
 ```json
 {
@@ -259,7 +259,7 @@ bash install_piper.sh
 
 The script installs all requirements, including the pinned Piper package, in
 the service virtual environment and downloads `en_US-lessac-medium` to
-`/opt/kotikallio/data/roborock/tts/voices`. The Python package resolves native
+`./data/tts/voices` by default (or `ROPSO_PIPER_DATA_DIR`). The Python package resolves native
 wheels for both Linux ARM64 and x86_64 on supported glibc systems. Set
 `ROPSO_VENV_PYTHON`, `ROPSO_PIPER_DATA_DIR`, or `ROPSO_PIPER_VOICE_NAME` to
 override the install locations or model. The selected `.onnx` voice model and
@@ -296,7 +296,7 @@ voice names.
 {
   "default_tts": {
     "engine": "piper-local",
-    "voice": "/opt/kotikallio/data/roborock/tts/voices/en_US-lessac-medium.onnx"
+    "voice": "en_US-lessac-medium.onnx"
   },
   "default_ai": {
     "engine": "openai-compatible",

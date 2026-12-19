@@ -1,0 +1,5 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+if not defined ROPSO_DATA_DIR set "ROPSO_DATA_DIR=%CD%\data"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "foreach($name in @('monitor','api')){$pidfile=Join-Path $env:ROPSO_DATA_DIR ('pids\'+$name+'.pid'); if(Test-Path $pidfile){$id=Get-Content $pidfile; Stop-Process -Id $id -ErrorAction SilentlyContinue; Remove-Item $pidfile -Force; Write-Output ('Stopped '+$name)}}"

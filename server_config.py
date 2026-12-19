@@ -1,13 +1,14 @@
 """Private connection and playback settings shared by the service and CLI."""
 import asyncio
 from contextlib import asynccontextmanager
-import fcntl
+import errno
 import json
 import os
 import pickle
 from pathlib import Path
+import runtime_paths
 
-DATA_DIR = Path(os.environ.get("ROPSO_DATA_DIR", "/opt/kotikallio/data/roborock"))
+DATA_DIR = runtime_paths.DATA_DIR
 CONFIG_PATH = DATA_DIR / "voice-server.json"
 CLOUD_SESSION_PATH = DATA_DIR / "official-cloud-session.pkl"
 DEFAULTS = {"transport": "local-server", "announcement_volume": 100}
@@ -19,18 +20,36 @@ async def playback_lock():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     lock_path = DATA_DIR / "playback.lock"
     fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+    if os.fstat(fd).st_size == 0:
+        os.write(fd, b"\0")
     acquired = False
     try:
         while not acquired:
             try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                if os.name == "nt":
+                    import msvcrt
+                    os.lseek(fd, 0, os.SEEK_SET)
+                    msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 acquired = True
             except BlockingIOError:
+                await asyncio.sleep(0.1)
+            except OSError as exc:
+                if exc.errno not in (errno.EACCES, errno.EDEADLK, errno.EAGAIN):
+                    raise
                 await asyncio.sleep(0.1)
         yield
     finally:
         if acquired:
-            fcntl.flock(fd, fcntl.LOCK_UN)
+            if os.name == "nt":
+                import msvcrt
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(fd, fcntl.LOCK_UN)
         os.close(fd)
 
 

@@ -1,7 +1,7 @@
 {
   "default_tts": {
     "engine": "piper-local",
-    "voice": "/opt/kotikallio/data/roborock/tts/voices/en_US-lessac-medium.onnx"
+    "voice": "en_US-lessac-medium.onnx"
   },
   "default_ai": {
     "engine": "openai-compatible",
