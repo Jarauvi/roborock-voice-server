@@ -10,7 +10,7 @@ prompts.
 | File | Purpose |
 |---|---|
 | `settings.json` | Shared speech and AI providers, system prompt, and generic AI fallback prompt. |
-| `events.json` | Event messages and prompts, optional trigger settings, and obstacle-type variants. |
+| `events.json` | Event messages and prompts, optional trigger settings, obstacle-type variants, and idle monologue settings. |
 | `rooms.json` | Room names and room-specific event messages and prompts. |
 | `clips/*.wav` | Audio variants referenced by `audio` lists. |
 
@@ -147,6 +147,7 @@ The root contains one `events` object. Each event value uses this shape:
 | `thresholds` | array or object | Trigger-specific thresholds, used by battery and cleaning-milestone events. |
 | `minimum_confidence` | number 0–100 | Obstacle announcement confidence filter. |
 | `default`, `by_type` | objects | Default and typed output entries for `obstacle_detected`. |
+| `minimum_interval_minutes`, `maximum_interval_minutes`, `max_per_job` | integers | Idle monologue schedule and per-cleaning-job limit. |
 
 No `strategy` field is needed. The fixed fallback order is AI, then TTS, then
 audio. For example, a prewritten TTS line falls back to audio if the speech
@@ -220,7 +221,31 @@ Optional triggers are off by default. Enable a supported trigger with
   A value of `0` includes detections with missing confidence.
 
 These are status-derived triggers. Setting `enabled` on an arbitrary event
-does not make the monitor detect it.
+does not make the monitor detect it. `idle_monologue` is a separate timed
+monitor feature, also disabled by default:
+
+```json
+{
+  "events": {
+    "idle_monologue": {
+      "enabled": false,
+      "minimum_interval_minutes": 8,
+      "maximum_interval_minutes": 15,
+      "max_per_job": 2,
+      "audio": [],
+      "tts": ["Just me, the floor, and an unreasonable amount of dust."],
+      "ai": ["Offer one brief, playful idle thought while cleaning. Keep it under 20 words."]
+    }
+  }
+}
+```
+
+When enabled, the server chooses a random interval between the configured
+minimum and maximum, then announces at most `max_per_job` times during one
+cleaning job. Set the limit to `0` to silence them without disabling the
+configuration. The scheduler waits for active cleaning, avoids quiet hours,
+and lets ordinary status and queued optional events go first. Its output uses
+the normal AI → TTS → audio fallback order.
 
 ## `rooms.json`
 

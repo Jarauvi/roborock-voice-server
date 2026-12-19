@@ -37,6 +37,8 @@ robot transitions.
   APIs.
 - 🔔 Enable optional battery, docking, charging, cleaning milestone, fan power,
   and obstacle announcements. All are disabled by default.
+- 💭 Opt into a few random idle monologues during a cleaning job, with a
+  randomized interval and per-job limit. Disabled by default.
 - 🔌 Inspect and resolve events, preview speech without robot playback, and
   request announcements through a REST API. Home Assistant automations can
   call that API.

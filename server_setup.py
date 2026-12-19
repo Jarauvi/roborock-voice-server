@@ -429,6 +429,29 @@ def configure_optional_events(set_name, sets_dir):
     charged = event_entry("charging_complete", OPTIONAL_EVENT_TEXT["charging_complete"])
     milestone = event_entry("cleaning_milestone", OPTIONAL_EVENT_TEXT["cleaning_milestone"])
     fan = event_entry("cleaning_power_changed", OPTIONAL_EVENT_TEXT["cleaning_power_changed"])
+    idle = events.setdefault("idle_monologue", {
+        "enabled": False,
+        "minimum_interval_minutes": 8,
+        "maximum_interval_minutes": 15,
+        "max_per_job": 2,
+        "audio": [],
+        "tts": [
+            "Just me, the floor, and an unreasonable amount of dust.",
+            "I wonder if the furniture notices how hard I work. Probably not.",
+        ],
+        "ai": [
+            "Offer one brief, playful idle thought while cleaning. Do not claim a new event or invent what you see. Keep it under 20 words."
+        ],
+    })
+    if not isinstance(idle, dict):
+        raise ValueError("events.idle_monologue must be an object")
+    idle.setdefault("enabled", False)
+    idle.setdefault("minimum_interval_minutes", 8)
+    idle.setdefault("maximum_interval_minutes", 15)
+    idle.setdefault("max_per_job", 2)
+    idle.setdefault("audio", [])
+    idle.setdefault("tts", ["Just me, the floor, and an unreasonable amount of dust."])
+    idle.setdefault("ai", [])
     obstacle = events.setdefault("obstacle_detected", {
         "enabled": False,
         "minimum_confidence": 0,
@@ -462,6 +485,21 @@ def configure_optional_events(set_name, sets_dir):
     }
     milestone["enabled"] = bool(milestone["thresholds"]["area_m2"] or milestone["thresholds"]["minutes"])
     fan["enabled"] = yes_no("Announce reported fan power changes", fan.get("enabled") is True)
+    idle["enabled"] = yes_no("Enable random idle monologues during cleaning",
+                             idle.get("enabled") is True)
+    for key, label, default in (
+            ("minimum_interval_minutes", "Minimum idle-monologue interval in minutes", 8),
+            ("maximum_interval_minutes", "Maximum idle-monologue interval in minutes", 15),
+            ("max_per_job", "Maximum idle monologues per cleaning job", 2)):
+        value = ask(label, str(idle.get(key, default)))
+        try:
+            idle[key] = int(value)
+        except ValueError as exc:
+            raise ValueError(f"{label} must be a whole number") from exc
+    if (idle["minimum_interval_minutes"] < 1
+            or idle["maximum_interval_minutes"] < idle["minimum_interval_minutes"]
+            or idle["max_per_job"] < 0):
+        raise ValueError("Idle monologue intervals must be >= 1 and ordered; max per job must be >= 0")
     obstacle["enabled"] = yes_no(
         "Announce detected objects", obstacle.get("enabled") is True)
     confidence = ask("Minimum obstacle confidence to announce (0-100; 0 includes all)",

@@ -7,7 +7,7 @@ Each voice set has one job per JSON file:
 - `settings.json` selects shared speech and AI providers and contains the shared
   AI system and fallback prompts.
 - `events.json` maps native event names to output, with optional trigger
-  settings and obstacle-specific variants.
+  settings, obstacle-specific variants, and idle monologue settings.
 - `rooms.json` maps room IDs to names and room-specific event output overrides.
 
 The setup script installs these templates automatically. The default example

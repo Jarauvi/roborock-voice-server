@@ -1073,6 +1073,20 @@
       "ai": [
         "Your cleaning power changed during a job. Announce the new setting if context provides it, without guessing why it changed; add a quip about your newly adjusted effort. Context: {context}"
       ]
+    },
+    "idle_monologue": {
+      "enabled": false,
+      "minimum_interval_minutes": 8,
+      "maximum_interval_minutes": 15,
+      "max_per_job": 2,
+      "audio": [],
+      "tts": [
+        "Just me, the floor, and an unreasonable amount of dust.",
+        "I wonder if the furniture notices how hard I work. Probably not."
+      ],
+      "ai": [
+        "Offer one brief, playful idle thought while cleaning. Do not claim a new event or invent what you see. Keep it under 20 words."
+      ]
     }
   }
 }

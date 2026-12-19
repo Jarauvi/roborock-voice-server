@@ -1,4 +1,5 @@
 """Opt-in status-derived announcements for telemetry milestones."""
+import random
 from numbers import Real
 
 from roborock.data.v1.v1_code_mappings import RoborockStateCode as State
@@ -23,6 +24,8 @@ def load_config(name=None):
     milestone = events.get("cleaning_milestone", {})
     fan = events.get("cleaning_power_changed", {})
     obstacle = events.get("obstacle_detected", {})
+    idle = events.get("idle_monologue", {})
+    idle = idle if isinstance(idle, dict) else {}
     progress = milestone.get("thresholds", {}) if milestone.get("enabled") is True else {}
     value = {
         "battery_below": battery.get("thresholds", []) if battery.get("enabled") is True else [],
@@ -31,11 +34,24 @@ def load_config(name=None):
         "cleaning_progress": progress,
         "fan_power_changed": enabled("cleaning_power_changed"),
         "obstacle_min_confidence": obstacle.get("minimum_confidence", 0),
+        "idle_monologue": {
+            "enabled": idle.get("enabled") is True,
+            "minimum_interval_minutes": idle.get("minimum_interval_minutes", 8),
+            "maximum_interval_minutes": idle.get("maximum_interval_minutes", 15),
+            "max_per_job": idle.get("max_per_job", 2),
+        },
     }
     minimum = value.get("obstacle_min_confidence", 0)
     if (isinstance(minimum, bool) or not isinstance(minimum, Real)
             or not 0 <= minimum <= 100):
         raise ValueError("obstacle_min_confidence must be a number from 0 to 100")
+    idle = value["idle_monologue"]
+    low, high, count = (idle["minimum_interval_minutes"],
+                        idle["maximum_interval_minutes"], idle["max_per_job"])
+    if (isinstance(low, bool) or not isinstance(low, Real) or low < 1
+            or isinstance(high, bool) or not isinstance(high, Real) or high < low
+            or isinstance(count, bool) or not isinstance(count, int) or count < 0):
+        raise ValueError("idle_monologue intervals must be >= 1 minute and ordered; max_per_job must be >= 0")
     return value
 
 
@@ -144,3 +160,50 @@ class OptionalStatusEvents:
             ),
             "cleaning_power_changed": options.get("fan_power_changed") is True,
         }.get(event, False)
+
+
+class IdleMonologueScheduler:
+    """Schedule a few low-priority, randomized announcements per cleaning job."""
+
+    def __init__(self):
+        self.in_job = False
+        self.count = 0
+        self.next_at = None
+
+    @staticmethod
+    def _active_job(current):
+        state = current.get("state")
+        return (state in CLEANING or
+                (state == State.paused and current.get("in_cleaning") in (1, 2, 3, 11)))
+
+    @staticmethod
+    def _schedule(now, config):
+        low = config.get("minimum_interval_minutes", 8)
+        high = config.get("maximum_interval_minutes", 15)
+        return now + random.uniform(low, high) * 60
+
+    def ready(self, current, options, now):
+        config = options.get("idle_monologue", {}) if isinstance(options, dict) else {}
+        config = config if isinstance(config, dict) else {}
+        active = self._active_job(current)
+        if not active:
+            self.in_job = False
+            self.count = 0
+            self.next_at = None
+            return False
+        if not self.in_job:
+            self.in_job = True
+            self.count = 0
+            self.next_at = self._schedule(now, config)
+        if config.get("enabled") is not True or self.count >= config.get("max_per_job", 2):
+            return False
+        if self.next_at is None:
+            self.next_at = self._schedule(now, config)
+        return current.get("state") in CLEANING and now >= self.next_at
+
+    def announced(self, options, now):
+        config = options.get("idle_monologue", {}) if isinstance(options, dict) else {}
+        config = config if isinstance(config, dict) else {}
+        self.count += 1
+        self.next_at = (None if self.count >= config.get("max_per_job", 2)
+                        else self._schedule(now, config))

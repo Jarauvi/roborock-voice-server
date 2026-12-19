@@ -481,6 +481,7 @@ async def monitor():
     faults = FaultNotifications()
     map_events = MapEventTracker()
     optional_status = OptionalStatusEvents()
+    idle_monologues = optional_events.IdleMonologueScheduler()
     pending_optional = deque(maxlen=MAX_PENDING_OPTIONAL)
     maps_response = None
     last_map_poll = 0.0
@@ -507,6 +508,8 @@ async def monitor():
             if event == "charging" and optional_config.get("docked") is True:
                 event = "docked"
             event = delay.select(current, event, time.monotonic())
+            now = time.monotonic()
+            idle_ready = idle_monologues.ready(current, optional_config, now)
             pending_optional = deque(
                 (announcement for announcement in pending_optional
                  if optional_status.enabled(announcement.event, optional_config)),
@@ -534,7 +537,14 @@ async def monitor():
                     print(time.strftime("%H:%M:%S"),
                           f"event {announcement.event} failed: {exc}", flush=True)
 
-            now = time.monotonic()
+            elif (idle_ready and not delay.pending and current.get("dnd_enabled") == 0
+                  and now - last_map_poll < 15):
+                try:
+                    await deliver_announcement(rpc, Announcement("idle_monologue", "", {}), current)
+                    idle_monologues.announced(optional_config, time.monotonic())
+                except Exception as exc:
+                    print(time.strftime("%H:%M:%S"), f"idle monologue failed: {exc}", flush=True)
+
             if current.get("state") in (State.cleaning, State.spot_cleaning, State.zoned_cleaning,
                                          State.segment_cleaning) and now - last_map_poll >= 15:
                 last_map_poll = now

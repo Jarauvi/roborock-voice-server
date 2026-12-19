@@ -118,7 +118,8 @@ def normalize_entry(entry) -> dict:
         "tts": choices("tts"),
         "ai": choices("ai"),
     }
-    for key in ("enabled", "thresholds", "minimum_confidence", "default", "by_type"):
+    for key in ("enabled", "thresholds", "minimum_confidence", "minimum_interval_minutes",
+                "maximum_interval_minutes", "max_per_job", "default", "by_type"):
         if key in entry:
             result[key] = entry[key]
     return result
@@ -234,11 +235,13 @@ def update_event(event: str, entry: dict, name: str | None = None,
                         and ("default" in raw or "by_type" in raw))
     current = dict(raw) if nested_obstacles else normalize_entry(raw)
     if not nested_obstacles:
-        for metadata in ("enabled", "thresholds", "minimum_confidence"):
+        for metadata in ("enabled", "thresholds", "minimum_confidence",
+                         "minimum_interval_minutes", "maximum_interval_minutes", "max_per_job"):
             if isinstance(raw, dict) and metadata in raw:
                 current[metadata] = raw[metadata]
     for key in ("audio", "tts", "ai", "enabled", "thresholds",
-                "minimum_confidence", "default", "by_type"):
+                "minimum_confidence", "minimum_interval_minutes", "maximum_interval_minutes",
+                "max_per_job", "default", "by_type"):
         if key in entry:
             current[key] = entry[key]
     events[event] = current
