@@ -60,8 +60,9 @@ limits can require longer clips to be sped up or reduced in quality.
 - Linux (ARM64 or x86_64) or Windows 10/11, with Python 3.11.
 - Docker Engine with Docker Compose for container deployment.
 - Network access to the selected Roborock MQTT service.
-- The Roborock account email and one-time email code, plus the robot's local
-  key and device ID (DUID).
+- For local-server mode, the configured protocol login email and six-digit PIN;
+  for official-cloud mode, the Roborock account email and one-time email code.
+  Both modes also need the robot's local key and device ID (DUID).
 
 ### Linux
 
@@ -74,9 +75,10 @@ From the project directory, run the single setup command:
 The installer creates a virtual environment, installs all packages from
 `requirements.txt`, creates a starter voice set from the bundled templates,
 and opens the guided configuration menu. To initialize local-server login,
-enter the local Roborock server base URL, account email, and one-time email
-code. Use its HTTPS URL (for example, `https://api-roborock.example.net`); if
-you enter only a hostname, setup assumes HTTPS. Then choose
+enter the local Roborock server URL, protocol login email, and six-digit PIN
+configured on that server; this flow does not send an email. Use its HTTPS URL
+(for example, `https://api-roborock.example.net`); if you enter only a hostname,
+setup assumes HTTPS. Official-cloud login separately sends an email code. Then choose
 **Configure robot device credentials** and enter the robot's local key and DUID.
 Setup saves them privately under `data/`; no
 `voice_cmd.py` needs to be created or copied. Select Piper to automatically

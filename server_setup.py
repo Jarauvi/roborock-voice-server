@@ -210,44 +210,62 @@ def login_official_cloud():
     asyncio.run(_login_official_cloud(email))
 
 
-async def _login_local_server(email, base_url):
-    from roborock.web_api.auth import AuthApi
+async def _login_local_server(email, base_url, pin):
+    import aiohttp
+    from roborock.data.containers import UserData
 
-    api = AuthApi(email, base_url=base_url.rstrip("/"))
-    print("Requesting a one-time login code from the configured Roborock server by email...")
+    endpoint = f"{base_url.rstrip('/')}/api/v5/auth/email/login/code"
+    print("Authenticating with the configured local protocol email and PIN...")
     try:
-        await api.request_code()
+        timeout = aiohttp.ClientTimeout(total=20)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.post(endpoint, json={"email": email, "code": pin}) as response:
+                body = await response.text()
+                status = response.status
     except Exception as exc:
         detail = str(exc).strip() or "no additional error details"
         raise ValueError(
-            f"Could not request a login code from {urlsplit(base_url).netloc} "
-            f"({type(exc).__name__}: {detail}). Check the URL, server reachability, "
-            "and TLS configuration."
+            f"Could not contact the local Roborock login endpoint at "
+            f"{urlsplit(base_url).netloc} ({type(exc).__name__}: {detail}). "
+            "Check the URL, network access, and TLS certificate."
         ) from exc
-    code = input("Roborock email code: ").strip()
-    if not code:
-        raise ValueError("login code cannot be empty")
+
     try:
-        user_data = await api.code_login(code)
-    except Exception as exc:
-        detail = str(exc).strip() or "no additional error details"
+        payload = json.loads(body)
+    except json.JSONDecodeError as exc:
+        detail = body.strip()[:250] or "empty response"
         raise ValueError(
-            f"Login-code verification failed ({type(exc).__name__}: {detail}). "
-            "Check the code and local-server authentication configuration."
+            f"Local Roborock server returned HTTP {status} with an invalid JSON "
+            f"response: {detail}"
         ) from exc
+    if not isinstance(payload, dict):
+        raise ValueError("Local Roborock server returned an unexpected response format")
+    if status < 200 or status >= 300:
+        detail = payload.get("detail") or payload.get("error") or payload.get("msg") or payload
+        raise ValueError(f"Local Roborock server returned HTTP {status}: {detail}")
+    if payload.get("code") != 200:
+        detail = payload.get("msg") or payload.get("error") or payload
+        raise ValueError(f"Local protocol login was rejected: {detail}")
+    data = payload.get("data")
+    if not isinstance(data, dict) or not isinstance(data.get("rriot"), dict):
+        raise ValueError("Local Roborock server returned incomplete login data (missing rriot)")
+    user_data = UserData.from_dict(data)
     server_config.save_local_session(user_data)
     print(f"Saved local-server session for {email} at {server_config.LOCAL_SESSION_PATH}.")
 
 
 def login_local_server():
-    email = ask("Roborock account email")
+    email = ask("Local protocol login email")
     base_url = ask("Local Roborock server base URL (https:// is assumed if omitted)")
-    if not email or not base_url:
-        raise ValueError("email and local server base URL cannot be empty")
+    pin = ask_secret("Local protocol PIN (6 digits)")
+    if not email or not base_url or not pin:
+        raise ValueError("local protocol email, server URL, and PIN are required")
+    if len(pin) != 6 or not pin.isdigit():
+        raise ValueError("local protocol PIN must contain exactly six digits")
     parsed = _validate_http_base_url(base_url, "Local Roborock server base URL")
     base_url = parsed.geturl().rstrip("/")
     print(f"Using local Roborock server at {parsed.scheme}://{parsed.netloc}.")
-    asyncio.run(_login_local_server(email, base_url))
+    asyncio.run(_login_local_server(email, base_url, pin))
 
 
 def _validate_http_base_url(value: str, label: str):

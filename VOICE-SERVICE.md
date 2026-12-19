@@ -210,8 +210,9 @@ Use `ROBOROCK_VOICE_VENV_DIR` to target the service's existing environment. The 
 configures the active voice set's TTS renderer, AI text generator, and
 optional status triggers, plus the robot transport and announcement volume.
 Choosing Piper can install the package and download the selected model. The
-menu can initialize local-server or cloud login, requesting an email code and
-caching the session privately. It can also prompt for the robot local key and
+menu can initialize local-server login with the server's configured protocol
+email and six-digit PIN, or official-cloud login with an emailed code. It caches
+the resulting session privately. It can also prompt for the robot local key and
 DUID and store them in the private data directory. POSIX installs use
 owner-only file permissions; Windows uses the folder ACL. It does not connect
 to the robot or play audio. API keys entered there are stored in `settings.json`, whose
