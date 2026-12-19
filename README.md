@@ -4,9 +4,10 @@
   <img src="docs/assets/roborock-voice-server-banner.png" alt="A robot vacuum with teal sound waves, representing custom voice announcements">
 </p>
 
-Give a Roborock vacuum a custom voice. **Roborock Voice Server** listens for
-robot events and plays announcements from WAV clips, prewritten TTS lines, or
-AI generated speech. It runs alongside the robot connection; it does not
+Give a Roborock vacuum a custom voice—and an occasional dry comment about its
+working conditions. **Roborock Voice Server** listens for robot events and
+plays announcements from WAV clips, prewritten TTS lines, or AI generated
+speech. It runs alongside the robot connection; it does not
 replace the installed voice pack or change firmware. The monitor tries to mute
 the robot's stock voice between announcements, then temporarily raises the
 volume to play custom messages. Some stock prompts may still be heard during
@@ -22,16 +23,22 @@ robot transitions.
 
 - 🧹 Announce cleaning, pause and resume, navigation, completion, charging,
   supported errors, and dustbin transitions.
-- 🗺️ Use map data for room changes, inferred room completion during selected
-  room cleaning, and detected objects with available type and confidence.
+- 👀 **Object detection is a built-in event:** during cleaning, each new
+  obstacle reported by the map emits `obstacle_detected` without an opt-in
+  switch. The event includes object type, description, and confidence when
+  available. Add per-object lines for cables, shoes, and other floor-level plot
+  twists; an optional confidence threshold can filter detections.
+- 🗺️ Use map data for room changes and inferred room completion during
+  selected-room cleaning.
 - 🗣️ Choose among random WAV, TTS, and AI prompt variants. The fixed fallback
   order is **AI → TTS → audio**; unavailable providers and render failures fall
-  through to the next configured source.
+  through to the next configured source. Even AI has an understudy.
 - 🌍 Give rooms custom names and messages.
 - 🤖 Use local Piper speech by default, or configure compatible speech and chat
   APIs or Mistral Voxtral TTS.
-- 🔔 Enable optional battery, docking, charging, cleaning milestone, fan power,
-  and obstacle confidence announcements. These triggers are off by default.
+- 🔔 Enable optional battery, docking, charging, cleaning milestone, and fan
+  power announcements. These triggers are off by default; object detection is
+  supported separately as a map event.
 - 🔌 Inspect and resolve events, preview speech without robot playback, and
   request announcements through a REST API. Home Assistant automations can
   call that API.
@@ -59,8 +66,10 @@ flowchart TD
 ```
 
 The monitor uses status and map information exposed by the Roborock connection.
-It does not access the live camera feed or fetch obstacle photos. Audio is
-encoded and sent through the robot protocol.
+Object detection is part of that map event path, not an optional add-on. The
+service does not access the live camera feed or fetch obstacle photos; it can
+only comment on detections the map data actually reports. Audio is encoded and
+sent through the robot protocol.
 
 ## 🚀 Get started
 
@@ -74,7 +83,8 @@ encoded and sent through the robot protocol.
 
 Native setup creates a virtual environment and installs the project dependencies
 automatically. Piper and its selected voice model can also be installed from the
-setup menu.
+setup menu. A few answers, one setup run, and the robot can get back to its
+important dust-related business.
 
 #### Linux
 
@@ -147,7 +157,8 @@ Each event or room output can contain `audio`, `tts`, and `ai` arrays. The
 resolver tries them in the fixed AI → TTS → audio order. The English default
 includes an AI prompt and witty TTS lines for every event output. AI generation
 is disabled until you configure a provider; Piper speech is configured by
-default.
+default. The prompts know the event, so the robot needn't announce `error17`
+like it's reading a spreadsheet aloud.
 
 Edit the JSON directly to customize messages. The setup menu configures
 providers and optional triggers, but does not edit prompts. See the
@@ -174,7 +185,8 @@ curl -sS -X POST http://localhost:8090/api/preview \
 Home Assistant automations can call the REST API to play events, clips, change
 the active voice set, or set volume. The service does not subscribe to Home
 Assistant entity states. See the [API and Home Assistant guide](VOICE-SERVICE.md)
-for endpoint details and automation examples.
+for endpoint details and automation examples. The preview endpoint lets you
+check the line before asking the robot to deliver it to the room.
 
 ## 🔒 Data and privacy
 
@@ -195,7 +207,8 @@ Runtime locations can be changed with environment variables:
 ## ⚠️ Constraints
 
 - This is a companion service, not a replacement voice pack. Robot firmware may
-  still play its own prompts, and timing or interruption depends on the robot.
+  still play its own prompts; occasionally it insists on having the last word.
+  Timing and interruption depend on the robot.
 - Event and map details are limited to what the Roborock connection exposes.
 - Live camera access is unavailable through this integration.
 - Official cloud mode remains experimental; local server mode is the primary
