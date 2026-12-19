@@ -30,8 +30,8 @@ def inspect(path):
 
 
 if __name__ == "__main__":
-    with open("audio_fi.csv", encoding="utf-8-sig") as source:
-        expected = {row[0] for row in csv.reader(source)}
+    with open("audio.csv", encoding="utf-8-sig", newline="") as source:
+        expected = {row[0] for row in csv.reader(source) if row and row[0].endswith(".wav")}
     failed = False
     for path in list(map(Path, sys.argv[1:])) or sorted(Path().glob("fi_roborock*.pkg")):
         actual = inspect(path)

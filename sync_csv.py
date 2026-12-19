@@ -1,4 +1,4 @@
-"""Sync audio_fi.csv into the voice-set files.
+"""Sync audio.csv into the voice-set files.
 
 Row key -> destination:
   <event>.wav -> clips.json metadata and events.json event audio/text sources
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import rooms
 
-CSV = Path(__file__).resolve().parent / "audio_fi.csv"
+CSV = Path(__file__).resolve().parent / "audio.csv"
 
 
 def sync(set_name: str | None = None) -> dict:

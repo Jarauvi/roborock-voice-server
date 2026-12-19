@@ -11,6 +11,8 @@ import runtime_paths
 DATA_DIR = runtime_paths.DATA_DIR
 CONFIG_PATH = DATA_DIR / "voice-server.json"
 CLOUD_SESSION_PATH = DATA_DIR / "official-cloud-session.pkl"
+LOCAL_SESSION_PATH = DATA_DIR / "local-server-session.pkl"
+ROBOT_CREDENTIALS_PATH = DATA_DIR / "robot-credentials.json"
 DEFAULTS = {"transport": "local-server", "announcement_volume": 100}
 
 
@@ -93,6 +95,32 @@ def save_cloud_session(user_data, base_url: str) -> None:
     temp.replace(CLOUD_SESSION_PATH)
 
 
+def save_local_session(user_data) -> None:
+    """Persist the email-code login used to obtain local-server MQTT details."""
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    temp = LOCAL_SESSION_PATH.with_suffix(".pkl.tmp")
+    with temp.open("wb") as handle:
+        os.chmod(temp, 0o600)
+        pickle.dump({"user_data": user_data}, handle)
+    temp.replace(LOCAL_SESSION_PATH)
+
+
+def save_robot_credentials(local_key: str, duid: str) -> None:
+    """Store the device key and ID required by the V1 local playback protocol."""
+    if not isinstance(local_key, str) or not local_key.strip():
+        raise ValueError("device local key cannot be empty")
+    if not isinstance(duid, str) or not duid.strip():
+        raise ValueError("device ID (DUID) cannot be empty")
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    temp = ROBOT_CREDENTIALS_PATH.with_suffix(".json.tmp")
+    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        json.dump({"local_key": local_key.strip(), "duid": duid.strip()}, handle, indent=2)
+        handle.write("\n")
+    temp.replace(ROBOT_CREDENTIALS_PATH)
+    ROBOT_CREDENTIALS_PATH.chmod(0o600)
+
+
 def load_cloud_session():
     try:
         with CLOUD_SESSION_PATH.open("rb") as handle:
@@ -104,3 +132,32 @@ def load_cloud_session():
     if not isinstance(value, dict) or not value.get("user_data") or not value.get("base_url"):
         raise ValueError(f"invalid official cloud session in {CLOUD_SESSION_PATH}")
     return value["user_data"], value["base_url"]
+
+
+def load_local_session():
+    try:
+        with LOCAL_SESSION_PATH.open("rb") as handle:
+            value = pickle.load(handle)
+    except FileNotFoundError as exc:
+        raise RuntimeError(
+            "local-server login is not initialized; run server_setup.py and choose "
+            "Initialize local-server login"
+        ) from exc
+    if not isinstance(value, dict) or not value.get("user_data"):
+        raise ValueError(f"invalid local-server session in {LOCAL_SESSION_PATH}")
+    return value["user_data"]
+
+
+def load_robot_credentials() -> dict:
+    try:
+        value = json.loads(ROBOT_CREDENTIALS_PATH.read_text())
+    except FileNotFoundError as exc:
+        raise RuntimeError(
+            "robot device credentials are not configured; run server_setup.py and choose "
+            "Configure robot device credentials"
+        ) from exc
+    if (not isinstance(value, dict) or not isinstance(value.get("local_key"), str)
+            or not value["local_key"].strip() or not isinstance(value.get("duid"), str)
+            or not value["duid"].strip()):
+        raise ValueError(f"invalid robot credentials in {ROBOT_CREDENTIALS_PATH}")
+    return value

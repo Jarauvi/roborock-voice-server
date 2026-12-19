@@ -207,9 +207,11 @@ Use `ROBOROCK_VOICE_VENV_DIR` to target the service's existing environment. The 
 configures the active voice set's TTS renderer, AI text generator, and
 optional status triggers, plus the robot transport and announcement volume.
 Choosing Piper can install the package and download the selected model. The
-menu writes configuration only except when you explicitly choose to initialize
-cloud login, which requests an email code. It does not connect to the robot or
-play audio. API keys entered there are stored in `settings.json`, whose
+menu can initialize local-server or cloud login, requesting an email code and
+caching the session privately. It can also prompt for the robot local key and
+DUID and store them in the private data directory. POSIX installs use
+owner-only file permissions; Windows uses the folder ACL. It does not connect
+to the robot or play audio. API keys entered there are stored in `settings.json`, whose
 permissions are owner-only. Optional triggers and their output mappings are
 saved together in `events.json`.
 
@@ -225,11 +227,15 @@ in `./data/voice-server.json` (or the configured `ROBOROCK_VOICE_DATA_DIR`):
 }
 ```
 
-`transport` can be `local-server` or `roborock-cloud`. Local-server mode keeps
-using the local server credentials in the private `voice_cmd.py`. Cloud mode
-uses the one-time Roborock email-code login initialized from the setup menu;
-its cached session is stored owner-only in a separate file. Re-run cloud login
-if Roborock expires or rejects that session.
+`transport` can be `local-server` or `roborock-cloud`. Local-server mode uses
+the email-code login initialized from the setup menu and the robot local key
+and DUID entered there. These are stored in private files in `data/`
+(owner-only permissions on POSIX, folder ACL on Windows). Cloud
+mode uses the email-code login initialized from the setup menu; its cached
+session is stored owner-only in a separate file. Re-run the corresponding
+login if Roborock expires or rejects that session. Choose “Configure robot
+device credentials” in the setup menu to create or update the credential file;
+no Python module needs to be written by hand.
 
 The announcement volume accepts an integer from 0 to 100. Each custom message
 temporarily uses this level, then returns the robot to mute between messages;
@@ -317,7 +323,7 @@ The resolver tries `by_type.type_<number>`, then the official object-name slug,
 then `default`. Missing a typed entry falls through to the generic output.
 Native event entries use their event names as keys, including `error1` through
 `error24`, `bin_in`, `bin_out`, `charging`, `pause`, and the other WAV names in
-`audio_fi.csv`. `sync_csv.py` maps each available WAV to its event entry.
+`audio.csv`. `sync_csv.py` maps each available WAV to its event entry.
 
 ## Optional status announcements
 
@@ -386,11 +392,20 @@ generic `room_entered` event settings.
 
 ## Sync the event catalog
 
+`audio.csv` is an optional two-column English phrase catalog: output filename,
+then text for the recording. It is intended for manual batch synthesis with a
+cloud TTS tool. Generate WAVs using the listed filenames and place them in the
+active voice set's `clips/` directory. Only `.wav` rows are batch-generation
+inputs; remaining rows are semantic room and obstacle text variants.
+Generated audio is not included in the repository. Room phrases use generic room-change keys so the catalog does not
+depend on anyone's room IDs. The CSV's obstacle and room text keys are also
+useful as prewritten TTS alternatives.
+
 `sync_csv.py` maps each `<event>.wav` row to an `events.json` audio source when
 that WAV exists in the active set's `clips/` folder. Obstacle text keys map to
 `events.obstacle_detected.default` or
 `events.obstacle_detected.by_type.<official_slug>`; room text keys map to
-`rooms.<room_id>.events.room_entered`. Run it after editing `audio_fi.csv`:
+`rooms.<room_id>.events.room_entered`. Run it after editing `audio.csv`:
 `.venv/bin/python sync_csv.py [set]`.
 
 Object resolution checks `by_type.type_<number>`, then the parser's official

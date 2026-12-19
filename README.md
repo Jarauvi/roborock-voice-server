@@ -60,8 +60,8 @@ limits can require longer clips to be sped up or reduced in quality.
 - Linux (ARM64 or x86_64) or Windows 10/11, with Python 3.11.
 - Docker Engine with Docker Compose for container deployment.
 - Network access to the selected Roborock MQTT service.
-- Local-server credentials in `voice_cmd.py` for local-server mode. This
-  private file is not included and must never be committed.
+- The Roborock account email and one-time email code, plus the robot's local
+  key and device ID (DUID).
 
 ### Linux
 
@@ -73,10 +73,16 @@ From the project directory, run the single setup command:
 
 The installer creates a virtual environment, installs all packages from
 `requirements.txt`, creates a starter voice set from the bundled templates,
-and opens the guided configuration menu. Select Piper to automatically
-download its package and chosen voice model. The setup menu configures
-connection mode, TTS, optional AI/TTS, optional triggers, and volume. No manual
-copying of templates or separate Piper installation is required.
+and opens the guided configuration menu. To initialize local-server login,
+enter the local Roborock server base URL, account email, and one-time email
+code. Then choose **Configure robot device credentials** and enter the robot's
+local key and DUID. Setup saves them privately under `data/`; no
+`voice_cmd.py` needs to be created or copied. Select Piper to automatically
+download its package and chosen voice model. The setup menu also configures
+connection mode, TTS, optional AI/TTS, optional triggers, and volume.
+
+Get the local key and DUID from the configured Roborock server or device
+configuration. The email login does not supply the local key.
 
 Start and stop the API and monitor together:
 
@@ -95,17 +101,16 @@ Use `start.bat` and `stop.bat` to control the API and monitor processes.
 
 ### Docker
 
-Place the private `voice_cmd.py` in the project directory, then run:
-
 ```sh
 docker compose --profile setup run --rm setup
 docker compose up -d
 docker compose down
 ```
 
-The setup service runs the guided configuration. The API and monitor share
-persistent `data/` and `voice-sets/` folders. Port 8090 is published for the
-REST API. Piper models and cloud login data persist in `data/`.
+The setup service runs the guided configuration, including account login and
+prompted robot credentials. It writes credentials and sessions into the
+persistent `data/` volume. The API and monitor share `data/` and `voice-sets/`.
+Port 8090 is published for the REST API.
 
 ## ⚙️ Configuration
 
@@ -128,12 +133,16 @@ configuration to map event names and room IDs to audio filenames, text options,
 AI context, and fallback order. See [the configuration examples](examples/voice-set/README.md)
 and [service/API guide](VOICE-SERVICE.md).
 
+The optional [audio.csv](audio.csv) lists English phrases and target WAV names
+for manual batch synthesis with a cloud TTS tool. Generated WAVs are user
+assets and are not included in the repository.
+
 Runtime files default to folders inside the project directory and can be
 relocated with environment variables:
 
 | Variable | Default | Contents |
 | --- | --- | --- |
-| `ROBOROCK_VOICE_DATA_DIR` | `./data` | server settings, cloud session, Piper models, logs and PID files |
+| `ROBOROCK_VOICE_DATA_DIR` | `./data` | server settings, private credentials and sessions, Piper models, logs and PID files |
 | `ROBOROCK_VOICE_SETS_DIR` | `./voice-sets` | active voice set and WAV clips |
 | `ROBOROCK_VOICE_PIPER_DATA_DIR` | `./data/tts/voices` | downloaded Piper voice models |
 | `ROBOROCK_VOICE_VENV_DIR` | `./.venv` | Python virtual environment used by scripts |
@@ -143,9 +152,12 @@ mounts `./data` and `./voice-sets` into the containers by default.
 
 ## 🔒 Connection and privacy
 
-Local-server mode uses the private `voice_cmd.py` module and the supported
-Roborock protocol. Official-cloud mode stores its login session in the data
-folder. Keep the data folder private. AI and hosted TTS providers receive event
+Setup prompts for a Roborock email login and the device local key and DUID.
+It stores the credentials in `data/robot-credentials.json` and caches the
+connection session in `data/local-server-session.pkl` or
+`data/official-cloud-session.pkl`. POSIX installs create these files with
+owner-only permissions; on Windows, access follows the `data/` folder ACL.
+Keep the data folder private. AI and hosted TTS providers receive event
 text/context or generated speech requests according to their respective
 configuration.
 
@@ -156,8 +168,8 @@ configuration.
   interruption and timing depend on robot behavior.
 - Object and room information is limited to data exposed by the server.
 - The service does not access the live camera feed.
-- Local-server credentials and device-specific keys must be supplied by the
-  operator; they are not shipped here.
+- The operator supplies the robot local key and DUID during setup; they are
+  not shipped with the project.
 - Keep one monitor process running per robot.
 
 ## 🛠️ Development

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Interactive local setup for TTS providers and optional monitor events.
 
-This program edits voice-set JSON and can provision Piper. It never connects to
-the robot or plays audio.
+This program configures the service, can provision Piper, and can initialize
+Roborock authentication. It never connects to the robot or plays audio.
 """
 import argparse
 import asyncio
@@ -178,6 +178,10 @@ def configure_transport():
     server_config.save(settings)
     if settings["transport"] == "roborock-cloud" and not server_config.CLOUD_SESSION_PATH.is_file():
         print("Cloud mode selected. Use 'Initialize official-cloud login' before starting the service.")
+    if settings["transport"] == "local-server" and not server_config.LOCAL_SESSION_PATH.is_file():
+        print("Local-server mode selected. Use 'Initialize local-server login' before starting the service.")
+    if not server_config.ROBOT_CREDENTIALS_PATH.is_file():
+        print("Configure robot device credentials before starting the service.")
     print(f"Saved robot transport: {settings['transport']}.")
 
 
@@ -201,6 +205,39 @@ def login_official_cloud():
     if not email:
         raise ValueError("email cannot be empty")
     asyncio.run(_login_official_cloud(email))
+
+
+async def _login_local_server(email, base_url):
+    from roborock.web_api.auth import AuthApi
+
+    api = AuthApi(email, base_url=base_url.rstrip("/"))
+    print("Requesting a one-time login code from the configured Roborock server by email...")
+    await api.request_code()
+    code = input("Roborock email code: ").strip()
+    if not code:
+        raise ValueError("login code cannot be empty")
+    user_data = await api.code_login(code)
+    server_config.save_local_session(user_data)
+    print(f"Saved local-server session for {email} at {server_config.LOCAL_SESSION_PATH}.")
+
+
+def login_local_server():
+    email = ask("Roborock account email")
+    base_url = ask("Local Roborock server base URL")
+    if not email or not base_url:
+        raise ValueError("email and local server base URL cannot be empty")
+    asyncio.run(_login_local_server(email, base_url))
+
+
+def configure_robot_credentials():
+    try:
+        current = server_config.load_robot_credentials()
+    except (RuntimeError, ValueError):
+        current = {}
+    local_key = ask_secret("Robot local key", current.get("local_key"))
+    duid = ask("Robot device ID (DUID)", current.get("duid", ""))
+    server_config.save_robot_credentials(local_key, duid)
+    print(f"Saved robot device credentials privately at {server_config.ROBOT_CREDENTIALS_PATH}.")
 
 
 def configure_playback_volume():
@@ -333,6 +370,8 @@ def show_config(set_name, sets_dir):
     print("\n--- voice-server.json ---")
     settings = server_config.load()
     settings["cloud_session"] = "configured" if server_config.CLOUD_SESSION_PATH.is_file() else "not configured"
+    settings["local_server_session"] = "configured" if server_config.LOCAL_SESSION_PATH.is_file() else "not configured"
+    settings["robot_device_credentials"] = "configured" if server_config.ROBOT_CREDENTIALS_PATH.is_file() else "not configured"
     print(json.dumps(settings, indent=2))
     print(f"Voice set: {set_name}")
     for filename in ("rooms.json", "events.json"):
@@ -350,28 +389,34 @@ def menu(set_name, sets_dir, repo_dir):
         print(f"\nRoborock Voice Server setup — set '{set_name}'")
         choice = choose("Choose a task", [
             "Select robot connection transport",
+            "Initialize local-server login",
             "Initialize official-cloud login",
+            "Configure robot device credentials",
             "Set announcement volume",
             "Configure default speech renderer",
             "Configure AI text generation",
             "Configure optional status events",
             "Show current configuration",
             "Exit",
-        ], 8)
+        ], 10)
         try:
             if choice == 0:
                 configure_transport()
             elif choice == 1:
-                login_official_cloud()
+                login_local_server()
             elif choice == 2:
-                configure_playback_volume()
+                login_official_cloud()
             elif choice == 3:
-                configure_tts(set_name, sets_dir, repo_dir)
+                configure_robot_credentials()
             elif choice == 4:
-                configure_ai(set_name, sets_dir)
+                configure_playback_volume()
             elif choice == 5:
-                configure_optional_events(set_name, sets_dir)
+                configure_tts(set_name, sets_dir, repo_dir)
             elif choice == 6:
+                configure_ai(set_name, sets_dir)
+            elif choice == 7:
+                configure_optional_events(set_name, sets_dir)
+            elif choice == 8:
                 show_config(set_name, sets_dir)
             else:
                 return

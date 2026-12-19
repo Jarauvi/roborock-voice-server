@@ -4,5 +4,5 @@ __pycache__
 *.pyc
 data
 voice-sets
-voice_cmd.py
 *.env
+voice_cmd.py

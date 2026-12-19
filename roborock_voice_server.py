@@ -1,4 +1,4 @@
-"""Local controls for the robot. Keep the existing private voice_cmd.py out of git."""
+"""Local controls for a Roborock robot."""
 import argparse
 import asyncio
 import base64
@@ -23,7 +23,6 @@ from roborock.exceptions import RoborockException
 from roborock.protocol import create_mqtt_params
 from roborock.protocols.v1_protocol import RequestMessage, create_security_data, decode_rpc_response
 from roborock.roborock_message import RoborockMessageProtocol as Protocol
-from roborock.web_api.auth import AuthApi
 import server_config
 
 EN_URL = "https://awsde0.fds.api.xiaomi.com/tanosv/app/voice-pkg/package/tanosv_en_v6.pkg"
@@ -201,19 +200,17 @@ def matching_reply(msg, request_id, on_error=None):
 
 @asynccontextmanager
 async def connect(*, on_error=None):
-    import voice_cmd as private
-
     settings = server_config.load()
     if settings["transport"] == "local-server":
-        user = await AuthApi(private.EMAIL, base_url=private.BASE).code_login(private.PIN)
-        user_data = user
+        user_data = server_config.load_local_session()
     else:
         user_data, _ = server_config.load_cloud_session()
+    credentials = server_config.load_robot_credentials()
     mp = create_mqtt_params(user_data.rriot)
-    encode = create_mqtt_encoder(private.LOCAL_KEY)
-    decode = create_mqtt_decoder(private.LOCAL_KEY)
+    encode = create_mqtt_encoder(credentials["local_key"])
+    decode = create_mqtt_decoder(credentials["local_key"])
     security = create_security_data(user_data.rriot)
-    suffix = f"{user_data.rriot.u}/{mp.username}/{private.DUID}"
+    suffix = f"{user_data.rriot.u}/{mp.username}/{credentials['duid']}"
     async with aiomqtt.Client(mp.host, port=mp.port, username=mp.username,
                               password=mp.password, tls_context=ssl.create_default_context()) as client:
         await client.subscribe("rr/m/o/" + suffix)

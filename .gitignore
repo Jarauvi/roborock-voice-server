@@ -1,5 +1,4 @@
 # credentials / private — never commit
-voice_cmd.py
 *.env
 # runtime
 .venv/
@@ -13,3 +12,4 @@ __pycache__/
 wav/
 *.pkg
 *.ogg
+voice_cmd.py

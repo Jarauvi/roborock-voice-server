@@ -9,8 +9,13 @@ Each voice set has one job per JSON file:
 
 The setup script installs these templates automatically. Event outputs can
 choose a random WAV or text variant and list an ordered `strategy` fallback.
-`audio_fi.csv` is the event and clip catalog; `sync_csv.py` copies its
-transcriptions and WAV mappings into the selected active voice set.
+`audio.csv` is an English phrase catalog for optional batch WAV generation.
+For rows whose first column ends in `.wav`, use column one as the output
+filename and column two as the text in any cloud TTS batch tool. Export the
+WAVs into the active set's `clips/` folder, then run `sync_csv.py` to register
+available clips and text alternatives. Rows without a `.wav` filename are
+room and obstacle text variants for TTS. The CSV contains source text only;
+generated audio is not bundled.
 
 ## Obstacle variants
 
