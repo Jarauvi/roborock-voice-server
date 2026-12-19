@@ -1,2 +1,0 @@
-# Piper local speech renderer; keep installed in the service virtual environment.
-piper-tts==1.9.2

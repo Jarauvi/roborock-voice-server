@@ -13,6 +13,6 @@ if [[ ! -x "$ropso_python" ]]; then
 fi
 
 mkdir -p "$piper_data_dir"
-"$ropso_python" -m pip install -r "$repo_dir/requirements-tts.txt"
+"$ropso_python" -m pip install -r "$repo_dir/requirements.txt"
 "$ropso_python" -m piper_tts.download_voices --data-dir "$piper_data_dir" "$piper_voice"
 echo "Piper voice ready: $piper_data_dir/$piper_voice.onnx"

@@ -184,14 +184,16 @@ list to require a specific mode. The `tts` object controls speech rendering;
 
 ## TTS engines and provisioning
 
-Run the local setup menu from the repository using the same Python environment
-as the service:
+Bootstrap the repository environment and open the setup menu:
 
 ```sh
-.venv/bin/python server_setup.py
+./setup.sh
 ```
 
-It configures the active voice set's TTS renderer, AI text generator, and
+`setup.sh` creates `.venv` with Python 3.11 if needed, installs all packages
+from `requirements.txt` into that environment, and starts `server_setup.py`.
+Use `ROPSO_VENV_DIR` to target the service's existing environment. The menu
+configures the active voice set's TTS renderer, AI text generator, and
 optional status triggers, plus the robot transport and announcement volume.
 Choosing Piper can install the package and download the selected model. The
 menu writes configuration only except when you explicitly choose to initialize
@@ -238,8 +240,8 @@ voice into the local TTS data directory with:
 bash install_piper.sh
 ```
 
-The script installs the pinned Piper package in the service virtual environment
-and downloads `en_US-lessac-medium` to
+The script installs all requirements, including the pinned Piper package, in
+the service virtual environment and downloads `en_US-lessac-medium` to
 `/opt/kotikallio/data/roborock/tts/voices`. The Python package resolves native
 wheels for both Linux ARM64 and x86_64 on supported glibc systems. Set
 `ROPSO_VENV_PYTHON`, `ROPSO_PIPER_DATA_DIR`, or `ROPSO_PIPER_VOICE_NAME` to
