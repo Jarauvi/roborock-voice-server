@@ -9,9 +9,10 @@ volume to play custom messages. Some stock prompts may still be heard during
 robot transitions.
 
 > [!NOTE]
-> The current integration targets the Roborock S6 MaxV (protocol model a10).
-> Local Roborock server mode is the primary connection. Official cloud mode is
-> experimental and has not been validated end to end.
+> Tested with the Roborock S6 MaxV (protocol model a10). Other models may also
+> work, but have not been verified. Local Roborock server mode is the primary
+> connection; official cloud mode is experimental and has not been validated
+> end to end.
 
 ## ✨ What it can do
 
@@ -206,5 +207,6 @@ Runtime locations can be changed with environment variables:
 
 ## 🛠️ Development
 
-The current target is the Roborock S6 MaxV. There is no automated hardware
-playback test; behavior on other models depends on their protocol and firmware.
+The service has been manually tested with the Roborock S6 MaxV. There is no
+automated hardware playback test; behavior on other models depends on their
+protocol and firmware.
