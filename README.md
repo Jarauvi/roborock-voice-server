@@ -152,7 +152,8 @@ voice-sets/
     └── settings.json
 ```
 
-The installer creates these files from `examples/voice-set/`. Edit the JSON
+The installer creates these files from the tracked `voice-sets/default/`
+template. Edit the JSON
 configuration to map event names and room IDs to audio filenames, text options,
 AI context, and fallback order. See [the configuration examples](examples/voice-set/README.md)
 and [service/API guide](VOICE-SERVICE.md).

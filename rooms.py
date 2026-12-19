@@ -13,7 +13,7 @@ DEFAULT_TTS = {
     "engine": "piper-local",
     "voice": str(runtime_paths.PIPER_DIR / "en_US-lessac-medium.onnx"),
 }
-_DEFAULT_SETTINGS_PATH = (Path(__file__).resolve().parent / "examples" / "voice-set"
+_DEFAULT_SETTINGS_PATH = (Path(__file__).resolve().parent / "voice-sets" / "default"
                           / "settings.json")
 DEFAULT_SETTINGS = json.loads(_DEFAULT_SETTINGS_PATH.read_text())
 DEFAULT_SETTINGS["speech"] = {**DEFAULT_TTS, **DEFAULT_SETTINGS.get("speech", {})}

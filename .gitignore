@@ -6,7 +6,10 @@ __pycache__/
 *.pyc
 # runtime files and downloaded voice packs
 /data/
-/voice-sets/
+/voice-sets/*
+!/voice-sets/default/
+/voice-sets/default/*
+!/voice-sets/default/*.json
 /logs/
 /pids/
 wav/

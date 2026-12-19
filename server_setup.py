@@ -560,7 +560,7 @@ def bootstrap_default_set(sets_dir):
     import shutil
     target = sets_dir / "default"
     target.mkdir(parents=True, exist_ok=True)
-    template = Path(__file__).resolve().parent / "examples" / "voice-set"
+    template = Path(__file__).resolve().parent / "voice-sets" / "default"
     for filename in ("settings.json", "events.json", "rooms.json"):
         source = template / filename
         destination = target / filename

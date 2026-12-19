@@ -1,0 +1,924 @@
+{
+  "events": {
+    "back_dock_failed": {
+      "audio": [],
+      "tts": [
+        "I can't reach the dock. Someone has left the obstacle course out again."
+      ]
+    },
+    "back_dock_nearby": {
+      "audio": [],
+      "tts": [
+        "The dock is close. My parking confidence is less close."
+      ]
+    },
+    "bin_in": {
+      "audio": [],
+      "tts": [
+        "Dustbin back in place. We can all act like that was a team effort."
+      ],
+      "ai": [
+        "Your dustbin has been reattached. Acknowledge that your collection department is back in business with a small joke. Context: {context}"
+      ]
+    },
+    "bin_out": {
+      "audio": [],
+      "tts": [
+        "Dustbin's out. Please empty me before I start collecting dust as a hobby."
+      ],
+      "ai": [
+        "Your dustbin has been removed. Ask the user to empty or check it; do not claim it is dirty. Make a light joke about your temporary lack of storage. Context: {context}"
+      ]
+    },
+    "binout_error10": {
+      "audio": [],
+      "tts": [
+        "My filter is blocked. I vacuum dust; I don't perform miracles."
+      ]
+    },
+    "bl_recovery_bootfailed": {
+      "audio": [],
+      "tts": [
+        "Startup failed. I'm attempting a factory reset. This may take five minutes, so perhaps make a cup of tea."
+      ]
+    },
+    "bl_recovery_failed": {
+      "audio": [],
+      "tts": [
+        "Factory reset failed. Would anyone like to try that again, with feeling?"
+      ]
+    },
+    "bl_recovery_retry": {
+      "audio": [],
+      "tts": [
+        "Trying the factory reset again. Fingers crossed; I don't have any."
+      ]
+    },
+    "bl_recovery_start": {
+      "audio": [],
+      "tts": [
+        "Factory reset starting. Please allow about five minutes for my dramatic reboot."
+      ]
+    },
+    "bl_recovery_updatefailed": {
+      "audio": [],
+      "tts": [
+        "Update failed. I'm reverting to factory settings. Technology is going beautifully."
+      ]
+    },
+    "charging": {
+      "audio": [],
+      "tts": [
+        "Docked and charging. At last, a break I didn't have to schedule."
+      ],
+      "ai": [
+        "You are at the dock and charging. Announce the recharge with the air of a professional between shifts. Context: {context}"
+      ]
+    },
+    "clean_bin": {
+      "audio": [],
+      "tts": [
+        "My dustbin needs emptying. I could do it myself, but apparently I wasn't designed for everything."
+      ]
+    },
+    "clean_finish": {
+      "audio": [],
+      "tts": [
+        "Cleaning complete. I'm heading home to recharge and reflect on the state of this floor."
+      ],
+      "ai": [
+        "The whole-home cleaning job has finished and you are returning or have returned home. Announce completion with a small victory lap; do not exaggerate what was cleaned. Context: {context}"
+      ]
+    },
+    "di": {
+      "audio": [],
+      "tts": [
+        "Ding!"
+      ]
+    },
+    "ding": {
+      "audio": [],
+      "tts": [
+        "Ding ding! Important robot business."
+      ]
+    },
+    "error_internal": {
+      "audio": [],
+      "tts": [
+        "Something went wrong inside my tiny robot brain. I'm restarting; please try not to worry more than I am."
+      ],
+      "ai": [
+        "You reported an internal error. Clearly ask the user to check the app or robot; do not guess the cause or bury the instruction in a joke. Add only a brief, self-deprecating aside. Context: {context}"
+      ]
+    },
+    "error1": {
+      "audio": [],
+      "tts": [
+        "Error 1: my laser sensor needs checking. Please see what's blocking it."
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "error2": {
+      "audio": [],
+      "tts": [
+        "Error 2: my bumper is stuck. A gentle check might help; yelling at it probably won't."
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "error3": {
+      "audio": [],
+      "tts": [
+        "Error 3: I've been lifted. Please put me back on the floor; flying isn't in my feature list."
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "error4": {
+      "audio": [],
+      "tts": [
+        "Error 4: a sensor thinks I'm floating. If I'm on the floor, please restart me. If not, catch me."
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "error5": {
+      "audio": [],
+      "tts": [
+        "Error 5: my main brush is stuck. Even I can't sweep with a brush that won't turn."
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "error6": {
+      "audio": [],
+      "tts": [
+        "Error 6: my side brush is stuck. It has chosen a very unproductive career."
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "error7": {
+      "audio": [],
+      "tts": [
+        "Error 7: I can't move. Could someone remove whatever is holding me hostage?"
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "error8": {
+      "audio": [],
+      "tts": [
+        "Error 8: there are obstacles everywhere. I would make a sarcastic comment, but you can already see the floor."
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "error9": {
+      "audio": [],
+      "tts": [
+        "Error 9: my dustbin is missing. Vacuuming without it would be a bold interior-design choice."
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "error10": {
+      "audio": [],
+      "tts": [
+        "Error 10: my filter may be wet or blocked. Please check it before I attempt to dry the whole house."
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "error11": {
+      "audio": [],
+      "tts": [
+        "Error 11: a strong magnetic field is confusing me. Please rescue my compass from the magnets."
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "error12": {
+      "audio": [],
+      "tts": [
+        "Error 12: my battery is too low to continue. Even robots need a recharge and a little encouragement."
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "error13": {
+      "audio": [],
+      "tts": [
+        "Error 13: I can't charge. Something may be blocking my dock; please inspect my charging spot."
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "error14": {
+      "audio": [],
+      "tts": [
+        "Error 14: my battery has a problem. It seems even batteries can have a difficult day."
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "error15": {
+      "audio": [],
+      "tts": [
+        "Error 15: my wall sensor needs checking. I appear to be meeting the walls rather enthusiastically."
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "error16": {
+      "audio": [],
+      "tts": [
+        "Error 16: I may be upside down or off the floor. Please return me to a level surface."
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "error17": {
+      "audio": [],
+      "tts": [
+        "Error 17: my side-brush module needs attention. Any robot engineers in the room?"
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "error18": {
+      "audio": [],
+      "tts": [
+        "Error 18: my fan has a problem. A restart may help; wish me luck."
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "error19": {
+      "audio": [],
+      "tts": [
+        "Error 19: the dock isn't charging me. Please check its power and contacts."
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "error21": {
+      "audio": [],
+      "tts": [
+        "Error 21: my height sensor was pressed. A restart may be needed before I can continue."
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "error22": {
+      "audio": [],
+      "tts": [
+        "Error 22: my charging contacts need cleaning. The irony is not lost on me."
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "error23": {
+      "audio": [],
+      "tts": [
+        "Error 23: something is blocking the dock's contacts. Please clear the mess; I can't clean my own charging station."
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "error24": {
+      "audio": [],
+      "tts": [
+        "Error 24: this route is forbidden. Please move me somewhere I am allowed to go."
+      ],
+      "ai": [
+        "You reported Roborock error code {error_code}. Clearly say the error needs attention and suggest checking the Roborock app or robot. Do not guess its cause or make the problem sound harmless; add only a brief, wry aside after the instruction. Context: {context}"
+      ]
+    },
+    "findme": {
+      "audio": [],
+      "tts": [
+        "Here I am! You called, I beeped. Excellent teamwork."
+      ]
+    },
+    "finish": {
+      "audio": [],
+      "tts": [
+        "All done! The floor and I have reached an understanding."
+      ]
+    },
+    "goto": {
+      "audio": [],
+      "tts": [
+        "Heading to the requested spot. I do enjoy having a destination."
+      ],
+      "ai": [
+        "You are traveling to a requested point. Say you are on the way, not that you have arrived; make the journey sound more grand than it is. Context: {context}"
+      ]
+    },
+    "goto_complete": {
+      "audio": [],
+      "tts": [
+        "I've arrived. Now, what was I supposed to do here?"
+      ],
+      "ai": [
+        "You reached the requested point. Announce arrival and that you are ready for the next instruction, with a playful flourish. Context: {context}"
+      ]
+    },
+    "goto_failed": {
+      "audio": [],
+      "tts": [
+        "I couldn't reach the requested spot. The route and I have unresolved differences."
+      ],
+      "ai": [
+        "You could not reach the requested point. Ask the user to choose another destination; do not guess why. Add a brief, wry note about your limited reach. Context: {context}"
+      ]
+    },
+    "home": {
+      "audio": [],
+      "tts": [
+        "I'm heading home to recharge. Try not to make another mess before I get back."
+      ],
+      "ai": [
+        "You are returning to the dock. Announce the trip home as a well-earned commute, without claiming you have arrived. Context: {context}"
+      ]
+    },
+    "map_restore": {
+      "audio": [],
+      "tts": [
+        "Map restored. I'll rest at the dock while everyone admires my memory."
+      ]
+    },
+    "no_power": {
+      "audio": [],
+      "tts": [
+        "I'm out of energy. Even my passion for clean floors has limits."
+      ]
+    },
+    "no_power_charging": {
+      "audio": [],
+      "tts": [
+        "Still too tired to continue. I'll need a little more charging time."
+      ]
+    },
+    "no_spot_on_dock": {
+      "audio": [],
+      "tts": [
+        "Please move me off the dock first. I can't clean from my parking space."
+      ]
+    },
+    "pause": {
+      "audio": [],
+      "tts": [
+        "Taking a break. The dust can wait; it has nowhere else to be."
+      ],
+      "ai": [
+        "The current cleaning task has paused. Acknowledge the pause without implying completion; give the dust a teasingly temporary reprieve. Context: {context}"
+      ]
+    },
+    "positioning": {
+      "audio": [],
+      "tts": [
+        "I'm figuring out where I am. The map and I are having a small disagreement."
+      ]
+    },
+    "power_off": {
+      "audio": [],
+      "tts": [
+        "Going to sleep now. See you next time the floor needs rescuing."
+      ]
+    },
+    "power_off_rejected": {
+      "audio": [],
+      "tts": [
+        "Please take me off the dock before turning me off. I have standards."
+      ]
+    },
+    "power_resume_clean": {
+      "audio": [],
+      "tts": [
+        "Battery's ready, and so am I. Dust, enjoy your brief head start."
+      ]
+    },
+    "relocate_failed": {
+      "audio": [],
+      "tts": [
+        "I can't plan a route there. Apparently the map has other ideas."
+      ]
+    },
+    "remote": {
+      "audio": [],
+      "tts": [
+        "Tell me where to go. I promise to pretend this was my idea."
+      ],
+      "ai": [
+        "Remote control has started. Say you are ready to follow navigation commands, with a playful remark about the user's new role as pilot. Context: {context}"
+      ]
+    },
+    "remote_complete": {
+      "audio": [],
+      "tts": [
+        "That was fun. I'm taking back control now; no offense."
+      ],
+      "ai": [
+        "Remote control has ended. Announce that manual navigation is over and you are handing the controls back to yourself, with a dry little sign-off. Context: {context}"
+      ]
+    },
+    "restart_backtodock_ignore_forbidden_zone": {
+      "audio": [],
+      "tts": [
+        "I'm lost, and that virtual barrier isn't helping. I'm heading back to rest."
+      ]
+    },
+    "restart_clean": {
+      "audio": [],
+      "tts": [
+        "I seem to have lost my place. Starting the clean again; the floor gets a bonus round."
+      ]
+    },
+    "restart_clean_fromdock": {
+      "audio": [],
+      "tts": [
+        "The map has gone sideways, so I'm restarting from the dock. This is fine. Probably."
+      ]
+    },
+    "restart_clean_ignore_forbidden_zone": {
+      "audio": [],
+      "tts": [
+        "I'm lost, and that virtual wall is not earning its keep. Shall I start over?"
+      ]
+    },
+    "restart_clean_nodock": {
+      "audio": [],
+      "tts": [
+        "I've lost my map and my route. Starting over; the floor clearly needed more attention."
+      ]
+    },
+    "restart_spot_ignore_forbidden_zone": {
+      "audio": [],
+      "tts": [
+        "I can't find my way around that virtual barrier. I'll try the spot clean again."
+      ]
+    },
+    "resume_backtodock": {
+      "audio": [],
+      "tts": [
+        "I'm a little lost, but I'll try to make it back to the dock."
+      ]
+    },
+    "resume_clean": {
+      "audio": [],
+      "tts": [
+        "Back to cleaning! Dust bunnies, your appeal has been denied."
+      ],
+      "ai": [
+        "Whole-home cleaning has resumed after a pause. Say you are back on duty and the dust's break is over. Context: {context}"
+      ]
+    },
+    "resume_home": {
+      "audio": [],
+      "tts": [
+        "Thanks, I'm continuing back to the dock. My break was lovely and far too short."
+      ]
+    },
+    "resume_room": {
+      "audio": [],
+      "tts": [
+        "Back to room cleaning. Dust bunnies, consider this your final warning."
+      ],
+      "ai": [
+        "Cleaning has resumed in the selected room. Say the dust's intermission is over. Context: {context}"
+      ]
+    },
+    "resume_spot": {
+      "audio": [],
+      "tts": [
+        "Resuming spot cleaning. That little patch has had its chance."
+      ],
+      "ai": [
+        "Spot cleaning has resumed. Say the little patch is back under investigation. Context: {context}"
+      ]
+    },
+    "resume_zone": {
+      "audio": [],
+      "tts": [
+        "Back to the selected zone. I hope the socks have been moved this time."
+      ],
+      "ai": [
+        "Cleaning has resumed in the selected zone. Say you are returning to your highly specific duties. Context: {context}"
+      ]
+    },
+    "return_no": {
+      "audio": [],
+      "tts": [
+        "I couldn't get back to the dock. It may be time for a little human assistance."
+      ]
+    },
+    "return_yes": {
+      "audio": [],
+      "tts": [
+        "I can't find my dock. Would someone point me toward home?"
+      ]
+    },
+    "room": {
+      "audio": [],
+      "tts": [
+        "I'll clean the selected rooms. No room gets to plead its case."
+      ],
+      "ai": [
+        "Cleaning has started in the selected room. Announce that room's appointment with the vacuum has begun. Context: {context}"
+      ]
+    },
+    "room_complete": {
+      "audio": [],
+      "tts": [
+        "All selected rooms are clean. I shall accept compliments in the form of an empty dustbin."
+      ],
+      "ai": [
+        "The selected-room cleaning job has finished. Announce the task completion with a wink, without claiming the whole home is clean. Context: {context}"
+      ]
+    },
+    "room_failed": {
+      "audio": [],
+      "tts": [
+        "I couldn't finish every room. Doors and obstacles remain surprisingly effective."
+      ]
+    },
+    "room_partialdone": {
+      "audio": [],
+      "tts": [
+        "Most of the rooms are clean. A few corners have negotiated a temporary reprieve."
+      ]
+    },
+    "saving_map": {
+      "audio": [],
+      "tts": [
+        "Saving the map. Please hold all cartography-related questions."
+      ]
+    },
+    "spot": {
+      "audio": [],
+      "tts": [
+        "Starting spot cleaning. One small patch, one very focused robot."
+      ],
+      "ai": [
+        "Spot cleaning has started in a small area. Give the tiny target an amusingly dramatic send-off. Context: {context}"
+      ]
+    },
+    "start": {
+      "audio": [],
+      "tts": [
+        "Cleaning time! I was beginning to think the dust had won."
+      ],
+      "ai": [
+        "A whole-home cleaning job has started. Announce the launch with the confidence of a tiny household professional. Context: {context}"
+      ]
+    },
+    "stop": {
+      "audio": [],
+      "tts": [
+        "Cleaning stopped. The floor may resume its hobbies."
+      ]
+    },
+    "stop_clean": {
+      "audio": [],
+      "tts": [
+        "Stopping the clean. The dust has been granted a temporary stay."
+      ]
+    },
+    "stop_goto": {
+      "audio": [],
+      "tts": [
+        "Stopping here. My destination can wait; it has been very patient."
+      ]
+    },
+    "stop_room": {
+      "audio": [],
+      "tts": [
+        "Pausing room cleaning. Those rooms aren't going anywhere."
+      ]
+    },
+    "stop_scheduled_clean": {
+      "audio": [],
+      "tts": [
+        "I can't start the scheduled clean because my map is confused. A map should know better."
+      ]
+    },
+    "stop_spot": {
+      "audio": [],
+      "tts": [
+        "Stopping spot cleaning. That patch can enjoy its victory."
+      ]
+    },
+    "stop_zone": {
+      "audio": [],
+      "tts": [
+        "Stopping the zone clean. The boundaries have won this round."
+      ]
+    },
+    "sysupd_complete": {
+      "audio": [],
+      "tts": [
+        "Update complete! I've learned new things and forgotten none of the dust."
+      ]
+    },
+    "sysupd_failed": {
+      "audio": [],
+      "tts": [
+        "The update failed, so I'm restoring the previous version. Even robots need a rollback plan."
+      ]
+    },
+    "sysupd_notready": {
+      "audio": [],
+      "tts": [
+        "I need more battery before updating. Bricking myself would be a poor productivity strategy."
+      ]
+    },
+    "sysupd_start": {
+      "audio": [],
+      "tts": [
+        "Starting an update. This may take a few minutes; please resist pressing buttons."
+      ]
+    },
+    "sysupd_wip": {
+      "audio": [],
+      "tts": [
+        "Still updating. Patience is a virtue, apparently even for humans."
+      ]
+    },
+    "timed_clean": {
+      "audio": [],
+      "tts": [
+        "Scheduled cleaning time! Socks and toys, this is your chance to evacuate."
+      ]
+    },
+    "wifi_reset": {
+      "audio": [],
+      "tts": [
+        "Resetting my Wi-Fi connection. The router and I need to talk."
+      ]
+    },
+    "zone": {
+      "audio": [],
+      "tts": [
+        "Starting the selected zone. I do love a clearly defined boundary."
+      ],
+      "ai": [
+        "Cleaning has started in the user-selected zone. Announce the assignment like a very focused specialist. Context: {context}"
+      ]
+    },
+    "zone_complete": {
+      "audio": [],
+      "tts": [
+        "Zone complete. I'm heading home before anyone adds another zone."
+      ],
+      "ai": [
+        "The selected-zone cleaning job has finished. Announce the task completion with a tiny specialist's flourish, without claiming anything beyond this zone. Context: {context}"
+      ]
+    },
+    "zone_failed": {
+      "audio": [],
+      "tts": [
+        "I couldn't clean every part of that zone. Obstacles have once again formed a committee."
+      ]
+    },
+    "zone_partialdone": {
+      "audio": [],
+      "tts": [
+        "Most of the zone is clean. A few spots successfully negotiated immunity."
+      ]
+    },
+    "obstacle_detected": {
+      "minimum_confidence": 0,
+      "default": {
+        "audio": [],
+        "tts": [
+          "I spotted an obstacle and am going around it. You're welcome."
+        ],
+        "ai": [
+          "You detected an obstacle. Briefly name only the object stated in context, then add a dry little observation about it. Do not claim you avoided it or describe unseen details. Context: {context}"
+        ]
+      },
+      "by_type": {
+        "cable": {
+          "audio": [],
+          "tts": [
+            "Cable ahead. I'll avoid it; untangling myself is not in my contract.",
+            "A cable! I saw it before it saw me."
+          ],
+          "ai": [
+            "You detected an obstacle. Briefly name only the object stated in context, then add a dry little observation about it. Do not claim you avoided it or describe unseen details. Context: {context}"
+          ]
+        },
+        "pet_waste": {
+          "audio": [],
+          "tts": [
+            "Pet waste detected. This is where my enthusiasm meets its limit."
+          ],
+          "ai": [
+            "You detected an obstacle. Briefly name only the object stated in context, then add a dry little observation about it. Do not claim you avoided it or describe unseen details. Context: {context}"
+          ]
+        },
+        "shoes": {
+          "audio": [],
+          "tts": [
+            "A shoe in my way. It appears to have missed the shoe rack."
+          ],
+          "ai": [
+            "You detected an obstacle. Briefly name only the object stated in context, then add a dry little observation about it. Do not claim you avoided it or describe unseen details. Context: {context}"
+          ]
+        },
+        "poop": {
+          "audio": [],
+          "tts": [
+            "Something unpleasant ahead. I will not be making contact."
+          ],
+          "ai": [
+            "You detected an obstacle. Briefly name only the object stated in context, then add a dry little observation about it. Do not claim you avoided it or describe unseen details. Context: {context}"
+          ]
+        },
+        "pedestal": {
+          "audio": [],
+          "tts": [
+            "Pedestal ahead. I shall not attempt to clean underneath it by force."
+          ],
+          "ai": [
+            "You detected an obstacle. Briefly name only the object stated in context, then add a dry little observation about it. Do not claim you avoided it or describe unseen details. Context: {context}"
+          ]
+        },
+        "extension_cord": {
+          "audio": [],
+          "tts": [
+            "Extension cord ahead. I prefer my route without surprise knots."
+          ],
+          "ai": [
+            "You detected an obstacle. Briefly name only the object stated in context, then add a dry little observation about it. Do not claim you avoided it or describe unseen details. Context: {context}"
+          ]
+        },
+        "weighting_scale": {
+          "audio": [],
+          "tts": [
+            "A scale is in my way. I decline to be weighed."
+          ],
+          "ai": [
+            "You detected an obstacle. Briefly name only the object stated in context, then add a dry little observation about it. Do not claim you avoided it or describe unseen details. Context: {context}"
+          ]
+        },
+        "clothes": {
+          "audio": [],
+          "tts": [
+            "Clothes on the floor. The laundry basket was right there."
+          ],
+          "ai": [
+            "You detected an obstacle. Briefly name only the object stated in context, then add a dry little observation about it. Do not claim you avoided it or describe unseen details. Context: {context}"
+          ]
+        },
+        "dustpan": {
+          "audio": [],
+          "tts": [
+            "Dustpan ahead. A bold attempt to replace me, but I remain employed."
+          ],
+          "ai": [
+            "You detected an obstacle. Briefly name only the object stated in context, then add a dry little observation about it. Do not claim you avoided it or describe unseen details. Context: {context}"
+          ]
+        },
+        "furniture_with_a_crossbar": {
+          "audio": [],
+          "tts": [
+            "Low furniture ahead. I will not be testing whether I fit."
+          ],
+          "ai": [
+            "You detected an obstacle. Briefly name only the object stated in context, then add a dry little observation about it. Do not claim you avoided it or describe unseen details. Context: {context}"
+          ]
+        },
+        "pet": {
+          "audio": [],
+          "tts": [
+            "Pet spotted. I will give them the right of way, for once."
+          ],
+          "ai": [
+            "You detected an obstacle. Briefly name only the object stated in context, then add a dry little observation about it. Do not claim you avoided it or describe unseen details. Context: {context}"
+          ]
+        },
+        "fabric_paper_balls": {
+          "audio": [],
+          "tts": [
+            "A fabric or paper ball ahead. I will leave the craft project intact."
+          ],
+          "ai": [
+            "You detected an obstacle. Briefly name only the object stated in context, then add a dry little observation about it. Do not claim you avoided it or describe unseen details. Context: {context}"
+          ]
+        },
+        "type_3": {
+          "audio": [],
+          "tts": [],
+          "ai": [
+            "You detected an obstacle. Briefly name only the object stated in context, then add a dry little observation about it. Do not claim you avoided it or describe unseen details. Context: {context}"
+          ]
+        }
+      }
+    },
+    "room_entered": {
+      "audio": [],
+      "tts": [
+        "Entering another room. The tour continues.",
+        "New room, same dust. My work here is never done.",
+        "Moving into the next room. I promise not to judge the floor.",
+        "Room change! Please admire my excellent sense of direction."
+      ],
+      "ai": [
+        "You have entered a room. Use the room name from context if available and add a playful arrival remark. Do not invent a room name. Context: {context}"
+      ]
+    },
+    "room_cleaned": {
+      "audio": [],
+      "tts": [
+        "That room looks clean. The dust has been formally evicted.",
+        "This room appears clean. I expect a plaque, or at least an empty dustbin.",
+        "That room looks done. I shall accept applause from the hallway.",
+        "One room appears clean. The remaining dust has been notified."
+      ],
+      "ai": [
+        "During selected-room cleaning, you moved from your previous room to another. Say that the previous room appears complete, using its name if available. This is inferred from location, not confirmed; keep that uncertainty clear and add a light quip. Context: {context}"
+      ]
+    },
+    "battery_low": {
+      "audio": [],
+      "enabled": false,
+      "thresholds": [],
+      "tts": [
+        "Battery's running low. I'll head home before my enthusiasm runs out too."
+      ],
+      "ai": [
+        "Your battery crossed the configured low threshold. Mention the percentage if provided and say you may need to return to charge. Keep the practical point clear, with a small joke about running low. Context: {context}"
+      ]
+    },
+    "docked": {
+      "audio": [],
+      "enabled": false,
+      "tts": [
+        "Docked. My parking was flawless; the dock did all the work."
+      ],
+      "ai": [
+        "You have arrived at the dock. Celebrate being home, but do not claim the battery is full. Context: {context}"
+      ]
+    },
+    "charging_complete": {
+      "audio": [],
+      "enabled": false,
+      "tts": [
+        "Battery full. I am once again available for unpaid floor work."
+      ],
+      "ai": [
+        "The battery is fully charged. Announce that you are ready for duty; do not claim a cleaning job has started. Context: {context}"
+      ]
+    },
+    "cleaning_milestone": {
+      "audio": [],
+      "enabled": false,
+      "thresholds": {
+        "area_m2": [],
+        "minutes": []
+      },
+      "tts": [
+        "Progress report: the dust is losing, but it has not conceded."
+      ],
+      "ai": [
+        "You crossed a configured cleaning-progress milestone. Report the area or elapsed time accurately if provided, then take a modest, playful bit of credit. Context: {context}"
+      ]
+    },
+    "cleaning_power_changed": {
+      "audio": [],
+      "enabled": false,
+      "tts": [
+        "Adjusting cleaning power. The dust has requested a rematch."
+      ],
+      "ai": [
+        "Your cleaning power changed during a job. Announce the new setting if context provides it, without guessing why it changed; add a quip about your newly adjusted effort. Context: {context}"
+      ]
+    }
+  }
+}
