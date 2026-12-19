@@ -1,7 +1,7 @@
 """Voice-set configuration and mode-aware announcement resolution.
 
-Each event or room can choose randomly among audio clips or prewritten TTS
-texts, or generate text with AI and render it with a separate TTS engine.
+Each event or room can choose randomized AI prompt, prewritten TTS, and audio
+variants. Resolution prefers AI, then TTS, then audio.
 """
 import json
 import random
@@ -9,15 +9,14 @@ from pathlib import Path
 import runtime_paths
 
 SETS_DIR = runtime_paths.SETS_DIR
-STRATEGIES = {"audio", "prewritten_tts", "ai_tts"}
 DEFAULT_TTS = {
     "engine": "piper-local",
     "voice": str(runtime_paths.PIPER_DIR / "en_US-lessac-medium.onnx"),
 }
-DEFAULT_SETTINGS = {
-    "speech": dict(DEFAULT_TTS),
-    "text_generation": {"engine": "none"},
-}
+_DEFAULT_SETTINGS_PATH = (Path(__file__).resolve().parent / "examples" / "voice-set"
+                          / "settings.json")
+DEFAULT_SETTINGS = json.loads(_DEFAULT_SETTINGS_PATH.read_text())
+DEFAULT_SETTINGS["speech"] = {**DEFAULT_TTS, **DEFAULT_SETTINGS.get("speech", {})}
 
 
 def active_set_name(sets_dir: Path = SETS_DIR) -> str:
@@ -58,8 +57,13 @@ def load_settings(name: str | None = None, sets_dir: Path = SETS_DIR) -> dict:
             raise ValueError(f"{path} must contain speech and text_generation objects")
         if not all(isinstance(value[key], dict) for key in ("speech", "text_generation")):
             raise ValueError(f"{path} speech and text_generation values must be objects")
-        return value
-    return {"speech": dict(DEFAULT_TTS), "text_generation": {"engine": "none"}}
+        return {
+            "speech": {**DEFAULT_SETTINGS["speech"], **value["speech"]},
+            "text_generation": {
+                **DEFAULT_SETTINGS["text_generation"], **value["text_generation"]
+            },
+        }
+    return json.loads(json.dumps(DEFAULT_SETTINGS))
 
 
 def save_settings(cfg: dict, name: str | None = None, sets_dir: Path = SETS_DIR) -> None:
@@ -101,65 +105,57 @@ def save_events(events: dict, name: str | None = None, sets_dir: Path = SETS_DIR
 
 
 def normalize_entry(entry) -> dict:
-    """Apply output defaults to one event or room-event entry."""
+    """Normalize compact output fields while retaining trigger metadata."""
     if not isinstance(entry, dict):
         entry = {}
-    strategy = entry.get("strategy", ["audio", "prewritten_tts", "ai_tts"])
-    if isinstance(strategy, str):
-        strategy = [strategy]
-    strategy = [s for s in strategy if s in STRATEGIES] if isinstance(strategy, list) else []
-    return {"strategy": strategy, "audio": entry.get("audio", []) or [],
-            "texts": entry.get("texts", []) or [], "ai": entry.get("ai"),
-            "tts": entry.get("tts")}
+    def choices(key):
+        value = entry.get(key, [])
+        return [item for item in value if isinstance(item, str) and item.strip()] \
+            if isinstance(value, list) else []
 
-
-def _tts_config(entry: dict, cfg: dict) -> dict:
-    return entry.get("tts") or cfg.get("speech") or dict(DEFAULT_TTS)
-
-
-def _ai_config(entry: dict, cfg: dict, event: str) -> dict:
-    import ai_prompts
-
-    shared = cfg.get("text_generation") or {"engine": "none"}
-    override = entry.get("ai")
-    result = {**shared, **(override if isinstance(override, dict) else {})}
-    if not (isinstance(override, dict) and override.get("prompt_template")):
-        event_prompt = ai_prompts.event_prompt(event)
-        if event_prompt:
-            result["prompt_template"] = event_prompt
+    result = {
+        "audio": choices("audio"),
+        "tts": choices("tts"),
+        "ai": choices("ai"),
+    }
+    for key in ("enabled", "thresholds", "minimum_confidence", "default", "by_type"):
+        if key in entry:
+            result[key] = entry[key]
     return result
 
 
 def _resolve_entry(event: str, entry, *, set_name: str, cfg: dict,
-                   context: dict | None = None, sets_dir: Path = SETS_DIR,
-                   prompt_event: str | None = None) -> dict:
+                   context: dict | None = None, sets_dir: Path = SETS_DIR) -> dict:
     entry = normalize_entry(entry)
     context = context or {}
-    tts_cfg, ai_cfg = _tts_config(entry, cfg), _ai_config(entry, cfg, prompt_event or event)
+    tts_cfg = cfg.get("speech") or dict(DEFAULT_TTS)
+    ai_cfg = cfg.get("text_generation") or {"engine": "none"}
     base = {"event": event, "set": set_name, "context": context,
-            "tts": tts_cfg, "ai": ai_cfg, "strategy": entry["strategy"]}
-    available = []
+            "tts": tts_cfg, "ai": ai_cfg}
+    if entry.get("enabled") is False:
+        return {**base, "kind": "none", "disabled": True, "fallbacks": [],
+                "reason": "event disabled"}
+    candidates = []
     clips_dir = set_dir(set_name, sets_dir) / "clips"
     audio = [clip for clip in entry["audio"]
              if isinstance(clip, str) and clip.endswith(".wav") and "/" not in clip
              and "\\" not in clip and ".." not in clip and (clips_dir / clip).is_file()]
+    tts_enabled = tts_cfg.get("engine") not in (None, "none")
+    ai_enabled = ai_cfg.get("engine") not in (None, "none") and tts_enabled
+    if entry["ai"] and ai_enabled:
+        candidates.append({**base, "kind": "ai", "ai_prompt": random.choice(entry["ai"])})
+    if entry["tts"] and tts_enabled:
+        candidates.append({**base, "kind": "text", "text": random.choice(entry["tts"])})
     if audio:
-        available.append("audio")
-    if entry["texts"]:
-        available.append("prewritten_tts")
-    if ai_cfg.get("engine") not in (None, "none"):
-        available.append("ai_tts")
-    for mode in entry["strategy"]:
-        if mode == "audio" and audio:
-            return {**base, "kind": "audio", "file": random.choice(audio)}
-        if (mode == "prewritten_tts" and entry["texts"]
-                and tts_cfg.get("engine") not in (None, "none")):
-            return {**base, "kind": "text", "text": random.choice(entry["texts"])}
-        if (mode == "ai_tts" and ai_cfg.get("engine") not in (None, "none")
-                and tts_cfg.get("engine") not in (None, "none")):
-            return {**base, "kind": "ai"}
-    return {**base, "kind": "none", "available_modes": available,
-            "reason": "configure a TTS renderer for text-based strategies" if available else "no output configured"}
+        candidates.append({**base, "kind": "audio", "file": random.choice(audio)})
+    if not candidates and ai_enabled and ai_cfg.get("prompt_template"):
+        candidates.append({**base, "kind": "ai",
+                           "ai_prompt": ai_cfg["prompt_template"]})
+    if candidates:
+        return {**candidates[0], "fallbacks": candidates[1:]}
+    return {**base, "kind": "none", "fallbacks": [],
+            "reason": "configure a matching AI/TTS provider" if entry["ai"] or entry["tts"]
+            else "no output configured"}
 
 
 def resolve_event_announcement(event: str, name: str | None = None, context: dict | None = None,
@@ -175,8 +171,7 @@ def resolve_event_announcement(event: str, name: str | None = None, context: dic
                 candidate = variants.get(key) if isinstance(variants, dict) else None
                 if isinstance(candidate, dict):
                     resolved = _resolve_entry(event, candidate, set_name=name, cfg=cfg,
-                                              context=context, sets_dir=sets_dir,
-                                              prompt_event=event)
+                                              context=context, sets_dir=sets_dir)
                     if resolved["kind"] != "none":
                         return {**resolved, "obstacle_type": key}
             return _resolve_entry(event, obstacle.get("default", {}), set_name=name,
@@ -184,8 +179,9 @@ def resolve_event_announcement(event: str, name: str | None = None, context: dic
     for key in [*(alt_keys or []), event]:
         if key in events:
             resolved = _resolve_entry(key, events[key], set_name=name, cfg=cfg,
-                                      context=context, sets_dir=sets_dir,
-                                      prompt_event=event)
+                                      context=context, sets_dir=sets_dir)
+            if resolved.get("disabled"):
+                return resolved
             if resolved["kind"] != "none":
                 return resolved
     return _resolve_entry(event, {}, set_name=name, cfg=cfg, context=context, sets_dir=sets_dir)
@@ -200,6 +196,11 @@ def resolve_room_announcement(room_id: int, event: str, name: str | None = None,
     room_name = room.get("name") or f"room {room_id}"
     context = {**(context or {}), "room_id": room_id, "room_name": room_name}
     entry = room.get("events", {}).get(event, {})
+    if isinstance(entry, dict) and "ai" not in entry:
+        global_entry = load_events_raw(name, sets_dir).get(event, {})
+        if (isinstance(global_entry, dict) and "default" not in global_entry
+                and "by_type" not in global_entry and isinstance(global_entry.get("ai"), list)):
+            entry = {**entry, "ai": global_entry["ai"]}
     resolved = _resolve_entry(event, entry, set_name=name, cfg=settings,
                               context=context, sets_dir=sets_dir)
     return {**resolved, "room_id": room_id, "room_name": room_name}
@@ -209,6 +210,8 @@ def resolve_announcement(event: str, *, name: str | None = None, context: dict |
                          room_id: int | None = None, alt_keys: list | None = None) -> dict:
     if room_id is not None:
         resolved = resolve_room_announcement(room_id, event, name, context=context)
+        if resolved.get("disabled"):
+            return resolved
         if resolved["kind"] != "none":
             return resolved
     return resolve_event_announcement(event, name, context, alt_keys=alt_keys)
@@ -226,7 +229,7 @@ def update_event(event: str, entry: dict, name: str | None = None,
         for metadata in ("enabled", "thresholds", "minimum_confidence"):
             if isinstance(raw, dict) and metadata in raw:
                 current[metadata] = raw[metadata]
-    for key in ("strategy", "audio", "texts", "ai", "tts", "enabled", "thresholds",
+    for key in ("audio", "tts", "ai", "enabled", "thresholds",
                 "minimum_confidence", "default", "by_type"):
         if key in entry:
             current[key] = entry[key]

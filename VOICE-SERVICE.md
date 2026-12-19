@@ -25,16 +25,16 @@ cd /path/to/roborock-voice-server
 | GET | /api/sets | – | `{"sets": [...], "active": "..."}` |
 | GET | /api/sets/active | – | active set name |
 | POST | /api/sets/activate | `{"set": "default"}` | switch whole voice set |
-| GET | /api/events | – | unified event strategy configuration |
+| GET | /api/events | – | unified event output configuration |
 | GET | /api/rooms | – | active voice set's room configuration |
 | GET | /api/map/rooms | – | current map room IDs and detected names |
-| POST | /api/resolve | `{"event": "...", "context": {...}}` | resolve a strategy without playing audio |
+| POST | /api/resolve | `{"event": "...", "context": {...}}` | resolve output and fallbacks without playing audio |
 | POST | /api/preview | event, clip, or text payload | render/download WAV without robot I/O |
 | POST | /api/speak | `{"clip": "findme.wav"}` | play one clip immediately |
 | POST | /api/play | `{"event": "home"}` or `{"clip": "pause.wav"}` | boosted muted playback |
 | POST | /api/announce | `{"event": "room_entered", "room_id": 22125}` | resolve and play a semantic announcement |
-| PUT | /api/events/{event} | `{...strategy configuration...}` | update one event configuration |
-| PUT | /api/rooms/{room_id} | `{...strategy configuration...}` | update one room configuration |
+| PUT | /api/events/{event} | `{...event output...}` | update one event configuration |
+| PUT | /api/rooms/{room_id} | `{...room output...}` | update one room configuration |
 
 The API accepts every event key in the active set's `events.json`. Monitor mode
 automatically emits only events that can be inferred from S6 MaxV status:
@@ -55,7 +55,7 @@ does not guess at events such as firmware-update phases, button-specific
 commands, partial room/zone results, or find-me requests when status does not
 identify those causes. Each monitor event must also exist in the active set's
 `events.json`; one clip is picked at random when a clip event has multiple
-clips. Map announcements use the same strategy resolver and playback path below.
+clips. Map announcements use the same output resolver and playback path below.
 
 ## Map announcements and speech output
 
@@ -69,7 +69,7 @@ the room number is used.
 
 Map events carry structured context (room ID/name, obstacle type, confidence,
 and optional photo ID) into the same resolver used by REST events. `/api/resolve`
-shows which strategy would be selected without connecting to the robot or
+shows the selected output and fallbacks without connecting to the robot or
 playing audio. Room names and per-room output settings live together in the
 active voice set's `rooms.json`; `/api/map/rooms` reports the IDs/names exposed
 by the robot for mapping those entries.
@@ -182,19 +182,19 @@ Python code.
 
 ## Voice-set JSON files
 
-For the complete JSON schema and field reference, see [`examples/voice-set/JSON-REFERENCE.md`](examples/voice-set/JSON-REFERENCE.md). It documents `settings.json`, `events.json`, `rooms.json`, strategy resolution, optional triggers, and AI prompt precedence.
+For the complete JSON schema and field reference, see [`examples/voice-set/JSON-REFERENCE.md`](examples/voice-set/JSON-REFERENCE.md). It documents `settings.json`, `events.json`, `rooms.json`, output fallback, optional triggers, and prompt configuration.
 
 Each JSON file has one responsibility:
 
-- `settings.json` contains voice-set-wide speech and AI provider settings.
-- `events.json` contains native event output, object-type variants, and
-  optional trigger settings.
-- `rooms.json` contains only room names and room-specific event overrides.
+- `settings.json` contains voice-set-wide providers and shared AI prompts.
+- `events.json` contains native event outputs and prompts, object-type variants,
+  and optional trigger settings.
+- `rooms.json` contains room names and room-specific event outputs and prompts.
 
-An event entry uses `audio` for WAV variants and `texts` for prewritten lines.
-Each list is randomized when selected. `strategy` is the ordered fallback list:
-`audio`, `prewritten_tts`, then `ai_tts`. `tts` or `ai` may override the shared
-provider for one event; otherwise the resolver reads `settings.json`.
+Each event output has `audio` WAV choices, `tts` prewritten speech choices, and
+`ai` prompt choices. The fixed fallback order is AI, then TTS, then audio.
+Provider configuration is shared through `settings.json`; prompts are edited
+directly in the event or room JSON.
 
 ## TTS engines and provisioning
 
@@ -343,8 +343,8 @@ Mistral documents an OpenAI-compatible endpoint at
 }
 ```
 
-The setup menu asks for the endpoint, model, credential, system prompt, and
-response-token limit, plus an optional `reasoning_effort` value. Set this to
+The setup menu asks for the endpoint, model, credential, and response-token
+limit, plus an optional `reasoning_effort` value. Set this to
 `none` for providers and models that support disabling reasoning; the service
 forwards it as a provider parameter and excludes thinking chunks from the
 spoken text. For example, Mistral Small 4 supports `reasoning_effort: "none"`.
@@ -355,24 +355,18 @@ needs an API key accepted by the configured endpoint. See [Mistral's
 chat-completions endpoint documentation](https://docs.mistral.ai/inference/conversations/chat-completion/)
 and [Vibe's API-key guidance](https://docs.mistral.ai/vibe/code/cli/api-keys-profiles/).
 
-The shared system prompt lives in `settings.json` under
-`text_generation.system`. Built-in event prompts in `ai_prompts.py` explain the
-status, cleaning, error, room, obstacle, and optional-trigger events the monitor
-emits. For example, they distinguish `room_cleaned` from completion of the
-whole cleaning job and tell the model not to guess an error's cause. A custom
-event or room `ai.prompt_template` overrides that built-in prompt. The shared
-`text_generation.prompt_template` is the fallback for event keys without
-built-in guidance. Events and room-specific event overrides can store an `ai`
-object with a system prompt, a user prompt, or both. The provider URL, model,
-and credential inherit from shared settings. Templates can use `{event}`,
-`{context}`, and context fields supplied for that event, such as `{room_name}`
-or `{confidence}`. Leave an override unset to use its built-in prompt and the
-shared system prompt.
+Shared AI prompts are visible in `settings.json` under
+`text_generation.system` and `text_generation.prompt_template`. Event prompts
+are the `ai` string arrays in `events.json`; room-specific prompt arrays live
+beside their output choices in `rooms.json`. The service no longer keeps
+per-event prompt defaults in Python or exposes prompt editing in the setup menu.
+Edit these JSON files directly. Each AI prompt may use `{event}`, `{context}`,
+and context fields for that event, such as `{room_name}` or `{confidence}`.
+The provider URL, model, and credentials remain shared in `settings.json`.
 
 Run `./setup.sh` again on Linux or `setup.bat` on Windows and choose
-**Configure AI text generation** to reconfigure the shared provider and system
-prompt, add an event prompt override, or add a room-specific prompt override. For
-Docker, rerun `docker compose --profile setup run --rm setup`.
+**Configure AI provider** to configure the shared provider. Edit prompt strings
+in the JSON files. For Docker, rerun the setup service after rebuilding.
 
 Obstacle variants are nested under one semantic event:
 
@@ -382,13 +376,13 @@ Obstacle variants are nested under one semantic event:
     "obstacle_detected": {
       "minimum_confidence": 0,
       "default": {
-        "strategy": ["prewritten_tts", "ai_tts"],
         "audio": [],
-        "texts": ["I noticed an object and will avoid it."]
+        "tts": ["I noticed an object and will avoid it."],
+        "ai": ["Name only the detected object, with a dry little quip. Do not claim you avoided it. Context: {context}"]
       },
       "by_type": {
-        "type_3": {"strategy": ["ai_tts"], "audio": [], "texts": []},
-        "cable": {"strategy": ["prewritten_tts"], "audio": [], "texts": ["A cable is in my way."]}
+        "type_3": {"audio": [], "tts": [], "ai": ["Describe only the obstacle in context, with a playful quip. Context: {context}"]},
+        "cable": {"audio": [], "tts": ["A cable is in my way."], "ai": []}
       }
     }
   }
@@ -411,12 +405,12 @@ configuration while running, so edits take effect without restarting it.
 ```json
 {
   "events": {
-    "battery_low": {"enabled": false, "thresholds": [], "strategy": ["prewritten_tts"], "audio": [], "texts": []},
-    "docked": {"enabled": false, "strategy": ["prewritten_tts"], "audio": [], "texts": []},
-    "charging_complete": {"enabled": false, "strategy": ["prewritten_tts"], "audio": [], "texts": []},
-    "cleaning_milestone": {"enabled": false, "thresholds": {"area_m2": [], "minutes": []}, "strategy": ["ai_tts"], "audio": [], "texts": []},
-    "cleaning_power_changed": {"enabled": false, "strategy": ["ai_tts"], "audio": [], "texts": []},
-    "obstacle_detected": {"minimum_confidence": 0, "default": {"strategy": ["prewritten_tts"], "audio": [], "texts": []}, "by_type": {}}
+    "battery_low": {"enabled": false, "thresholds": [], "audio": [], "tts": [], "ai": []},
+    "docked": {"enabled": false, "audio": [], "tts": [], "ai": []},
+    "charging_complete": {"enabled": false, "audio": [], "tts": [], "ai": []},
+    "cleaning_milestone": {"enabled": false, "thresholds": {"area_m2": [], "minutes": []}, "audio": [], "tts": [], "ai": []},
+    "cleaning_power_changed": {"enabled": false, "audio": [], "tts": [], "ai": []},
+    "obstacle_detected": {"minimum_confidence": 0, "default": {"audio": [], "tts": [], "ai": []}, "by_type": {}}
   }
 }
 ```
@@ -439,7 +433,7 @@ configuration while running, so edits take effect without restarting it.
 
 The emitted event keys are `battery_low`, `docked`, `charging_complete`,
 `cleaning_milestone`, and `cleaning_power_changed`. They still need a configured
-audio or text strategy in `events.json`; otherwise the resolver safely skips
+audio, TTS, or AI output in `events.json`; otherwise the resolver safely skips
 playback. Optional events wait behind ordinary status announcements and are
 discarded during quiet hours. Their queue is capped at eight; repeated identical
 events are coalesced, and pending fan-power updates collapse to the newest one.
@@ -453,8 +447,7 @@ segment (selected-room) cleaning, a change in the robot's detected room emits
 `room_cleaned` for the previous room and `room_entered` for the new one. This
 is inferred from location changes; the map parser does not provide a definitive
 room-completion flag, and the final room may have no following transition.
-AI prompt
-templates can use `{event}`, `{context}`, and individual context keys such as
+AI prompt templates can use `{event}`, `{context}`, and individual context keys such as
 `{room_name}` or `{confidence}`. Keep API keys in protected local config rather
 than committing secrets.
 
@@ -463,7 +456,7 @@ Safe inspection APIs:
 - `GET /api/rooms` and `GET /api/events` read the active configuration.
 - `GET /api/map/rooms` reads the robot's current map room IDs/names.
 - `POST /api/resolve {"event":"obstacle_detected", "context":{"type":3,"confidence":87}}`
-  selects a strategy and variant without audio playback or a robot connection.
+  selects an output and fallback variants without audio playback or a robot connection.
 - `PUT /api/rooms/{room_id}` and `PUT /api/events/{event}` update settings.
 - `POST /api/announce` resolves and plays the selected output.
 

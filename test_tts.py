@@ -21,6 +21,8 @@ class TtsAdapterTest(unittest.TestCase):
                 "engine": "openai-compatible",
                 "url": "https://example.test/chat/completions",
                 "model": "small-model",
+                "system": "Write a concise announcement.",
+                "prompt_template": "Announce {event}. Context: {context}",
                 "reasoning_effort": "none",
             })
 

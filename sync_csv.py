@@ -1,11 +1,11 @@
 """Sync audio.csv into the voice-set files.
 
 Row key -> destination:
-  <event>.wav -> clips.json metadata and events.json event audio/text sources
-  obstacle_detected[_N] -> events.json events.obstacle_detected.default.texts
-  obstacle_detected_<type>[_N] -> events.obstacle_detected.by_type[<type>].texts
-  room_entered[_N] -> events.json events.room_entered.texts
-  room_<id>[_N] -> rooms.json rooms[<id>].events.room_entered.texts
+  <event>.wav -> clips.json metadata and events.json event audio/TTS sources
+  obstacle_detected[_N] -> events.json events.obstacle_detected.default.tts
+  obstacle_detected_<type>[_N] -> events.obstacle_detected.by_type[<type>].tts
+  room_entered[_N] -> events.json events.room_entered.tts
+  room_<id>[_N] -> rooms.json rooms[<id>].events.room_entered.tts
 """
 import csv
 import json
@@ -23,14 +23,11 @@ def sync(set_name: str | None = None) -> dict:
     cfg_rooms = rooms.load_rooms(set_name)
     clips_meta_path = rooms.set_dir(set_name) / "clips.json"
     clips_meta = json.loads(clips_meta_path.read_text()) if clips_meta_path.is_file() else {}
-    summary = {"clip_transcriptions": 0, "audio_mappings": 0, "obstacle_texts": 0,
-               "room_texts": 0, "room_entered_texts": 0, "room_cleaned_texts": 0}
+    summary = {"clip_transcriptions": 0, "audio_mappings": 0, "obstacle_tts": 0,
+               "room_tts": 0, "room_entered_tts": 0, "room_cleaned_tts": 0}
 
     def output_entry(mapping, key):
-        return mapping.setdefault(key, {
-            "strategy": ["audio", "prewritten_tts", "ai_tts"],
-            "audio": [], "texts": [],
-        })
+        return mapping.setdefault(key, {"audio": [], "tts": [], "ai": []})
 
     def obstacle_output(kind):
         obstacle = events.setdefault("obstacle_detected", {
@@ -73,27 +70,27 @@ def sync(set_name: str | None = None) -> dict:
                 if key not in entry["audio"]:
                     entry["audio"].append(key)
                 summary["audio_mappings"] += 1
-            if text not in entry["texts"]:
-                entry["texts"].append(text)
+            if text not in entry["tts"]:
+                entry["tts"].append(text)
             summary["clip_transcriptions"] += 1
         elif (kind := obstacle_kind(key)) is not None:
             entry = obstacle_output(kind)
-            if text not in entry["texts"]:
-                entry["texts"].append(text)
-            summary["obstacle_texts"] += 1
+            if text not in entry["tts"]:
+                entry["tts"].append(text)
+            summary["obstacle_tts"] += 1
         elif base in {"room_entered", "room_cleaned"}:
             entry = output_entry(events, base)
-            if text not in entry["texts"]:
-                entry["texts"].append(text)
-            summary[f"{base}_texts"] += 1
+            if text not in entry["tts"]:
+                entry["tts"].append(text)
+            summary[f"{base}_tts"] += 1
         elif (m := re.match(r"room_(\d+)(_\d+)?$", key)):
             room_id = m.group(1)
             room = cfg_rooms.setdefault("rooms", {}).setdefault(room_id, {})
             room_event = output_entry(room.setdefault("events", {}), "room_entered")
-            texts = room_event["texts"]
-            if text not in texts:
-                texts.append(text)
-            summary["room_texts"] += 1
+            variants = room_event["tts"]
+            if text not in variants:
+                variants.append(text)
+            summary["room_tts"] += 1
     rooms.save_events(events, set_name)
     rooms.save_rooms(cfg_rooms, set_name)
     clips_meta_path.write_text(json.dumps(clips_meta, indent=2, ensure_ascii=False) + "\n")

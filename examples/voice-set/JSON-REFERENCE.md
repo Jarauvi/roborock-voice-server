@@ -1,30 +1,27 @@
 # Voice-set JSON reference
 
-A voice set is a directory containing `settings.json`, `events.json`,
-`rooms.json`, and optionally `clips/` with WAV files. The setup procedure
-creates these files. You can edit them while the service is stopped or use the
-configuration API. JSON is case-sensitive; use double quotes and do not add
-comments or trailing commas.
+A voice set contains `settings.json`, `events.json`, `rooms.json`, and
+optionally `clips/` with WAV files. Edit the JSON directly to change event
+messages and AI prompts. The setup menu configures providers; it does not edit
+prompts.
 
-## File roles and precedence
+## File responsibilities
 
 | File | Purpose |
 |---|---|
-| `settings.json` | Required shared speech renderer and AI text-provider configuration. |
-| `events.json` | Output strategies for event keys, optional-event triggers, and obstacle-type variants. |
-| `rooms.json` | Map room IDs to readable names and add room-specific event outputs. |
-| `clips/*.wav` | Audio files referenced by `audio` lists. These are not defined in JSON. |
+| `settings.json` | Shared speech and AI providers, system prompt, and generic AI fallback prompt. |
+| `events.json` | Event messages and prompts, optional trigger settings, and obstacle-type variants. |
+| `rooms.json` | Room names and room-specific event messages and prompts. |
+| `clips/*.wav` | Audio variants referenced by `audio` lists. |
 
-An event or room can override the shared speech renderer with `tts` and the
-shared AI provider or prompts with `ai`. A room's event output is tried first;
-if it resolves to no playable output, the corresponding global event entry is
-used. Missing event prompt overrides use the built-in semantic prompt for
-recognized events. See [AI prompt selection](#ai-prompt-configuration).
+Each event output keeps its `audio`, `tts`, and `ai` choices together. Room
+event overrides use the same fields. The resolver tries AI, then prewritten
+TTS, then audio, skipping choices whose provider is unavailable. It tries the
+next choice if rendering fails. Each list is randomized when selected.
 
 ## `settings.json`
 
-The root object must contain exactly two objects: `speech` and
-`text_generation`.
+The root object contains exactly `speech` and `text_generation`.
 
 ```json
 {
@@ -33,25 +30,26 @@ The root object must contain exactly two objects: `speech` and
     "voice": "en_US-lessac-medium.onnx"
   },
   "text_generation": {
-    "engine": "none"
+    "engine": "none",
+    "system": "You are a lively robot vacuum narrator. Speak in English, use first person, and add a playful dry turn while staying accurate.",
+    "prompt_template": "The robot has event '{event}'. Give a brief useful update. Context: {context}",
+    "max_tokens": 120
   }
 }
 ```
 
 ### `speech`
 
-This selects how text is converted to WAV audio. Text generation and speech
-rendering are separate steps: `prewritten_tts` uses text from `texts`, while
-`ai_tts` first generates text and then uses the same speech renderer.
+This configures the renderer used by both `tts` and `ai` output.
 
-**Local Piper** (the usual default):
+**Local Piper:**
 
 ```json
 {"engine":"piper-local","voice":"en_US-lessac-medium.onnx"}
 ```
 
 `voice` can be a model filename in the installed Piper directory or a model
-path. Optional `synthesis` is an object of Piper `SynthesisConfig` options.
+path. Optional `synthesis` holds Piper synthesis options.
 
 **OpenAI-compatible speech endpoint:**
 
@@ -63,17 +61,12 @@ path. Optional `synthesis` is an object of Piper `SynthesisConfig` options.
   "voice": "alloy",
   "response_format": "wav",
   "key_env": "TTS_API_KEY",
-  "instructions": "Speak clearly and warmly.",
-  "speed": 1.0,
-  "timeout": 45
+  "instructions": "Speak clearly and warmly."
 }
 ```
 
-Use either `base_url` (the adapter appends `/audio/speech`) or a complete
-`url`. `model` is required. `voice`, `instructions`, `speed`, and `timeout` are
-optional. The endpoint must return WAV; `response_format` is currently fixed
-to `wav`. Supply credentials as `key` or preferably `key_env` naming an
-environment variable. If both are present, `key_env` takes precedence.
+Use `base_url` (the adapter appends `/audio/speech`) or a complete `url`.
+The endpoint must return WAV audio.
 
 **Mistral Voxtral speech endpoint:**
 
@@ -88,23 +81,15 @@ environment variable. If both are present, `key_env` takes precedence.
 }
 ```
 
-The Mistral adapter sends `POST {base_url}/audio/speech`, uses `voice_id`,
-and decodes the base64 `audio_data` field into WAV bytes. `url` can specify a
-complete endpoint instead. `model`, `voice_id`, and WAV output are required.
-Mistral's endpoint does not currently support the `instructions` field; use
-inline emotion and pace tags in the text when appropriate.
-
-**Custom online adapter:** `{"engine":"online","url":"https://…","voice":"…","key":"…"}`
-posts `{"text":…, "voice":…}` and sends a Bearer authorization header. This
-is a small legacy adapter; for new providers, prefer `openai-compatible`.
-
-Set `engine` to `none` to disable text-to-speech. Supported engine names are
-`piper-local`, `openai-compatible`, `mistral`, `online`, and `none`.
+The Mistral adapter uses `voice_id` and decodes the base64 `audio_data`
+response to WAV. Its current speech endpoint does not support a separate
+`instructions` field. Other engines are `online` (legacy custom adapter) and
+`none`.
 
 ### `text_generation`
 
-This configures the optional AI step used by `ai_tts`. Disabled by default:
-`{"engine":"none"}`. For any OpenAI-compatible chat-completions provider:
+AI text generation is disabled by default. To enable an OpenAI-compatible chat
+completions endpoint:
 
 ```json
 {
@@ -112,9 +97,9 @@ This configures the optional AI step used by `ai_tts`. Disabled by default:
   "url": "https://api.example/v1/chat/completions",
   "model": "chat-model",
   "key_env": "CHAT_API_KEY",
-  "system": "You are a concise, factual robot narrator.",
-  "prompt_template": "Use the supplied event guidance. Context: {context}",
-  "max_tokens": 100,
+  "system": "You are a lively, concise robot narrator. Keep event details accurate.",
+  "prompt_template": "The robot has event '{event}'. Give a short update. Context: {context}",
+  "max_tokens": 120,
   "reasoning_effort": "none",
   "temperature": 0.7
 }
@@ -125,109 +110,96 @@ This configures the optional AI step used by `ai_tts`. Disabled by default:
 | `engine` | `none` or `openai-compatible`. |
 | `url` | Complete chat-completions endpoint. Alternatively use `base_url`; `/chat/completions` is appended. |
 | `model` | Required provider model name. |
-| `key` / `key_env` | API key value or environment variable name. `key_env` wins if both are set. Keys in settings are stored locally; avoid committing secrets. |
-| `system` | Shared system prompt. Built-in default is used if omitted. |
-| `prompt_template` | Shared fallback user prompt for event names without a built-in prompt. |
-| `max_tokens` | Maximum generated response tokens; defaults to `100`. |
-| `reasoning_effort` | Optional effort sent to compatible providers, such as `none`. Support and values depend on the provider and model. |
-| `temperature` | Optional provider sampling temperature. Omit to use provider default. |
+| `key` / `key_env` | API key value or environment-variable name. `key_env` wins if both are set. Keep keys private. |
+| `system` | Shared system prompt used by event AI prompts. |
+| `prompt_template` | Generic prompt for events with no configured outputs. |
+| `max_tokens` | Maximum response tokens; defaults to 100. |
+| `reasoning_effort` | Optional provider parameter, such as `none`. Use only when supported by the provider and model. |
+| `temperature` | Optional sampling temperature. |
 
-`url` takes precedence over `base_url`. `engine: none` needs no other fields.
+The system and generic prompts are ordinary JSON strings, so users can read
+and edit them here. Event-specific AI instructions belong in the event's
+`ai` list.
 
 ## `events.json`
 
-The root has one `events` object. Each key is an event name such as `start`,
-`error3`, `room_entered`, or `battery_low`; each value is an output entry.
-
-### Output entry fields
+The root contains one `events` object. Each event value uses this shape:
 
 ```json
 {
-  "strategy": ["audio", "prewritten_tts", "ai_tts"],
-  "audio": ["start.wav", "start_alt.wav"],
-  "texts": ["Cleaning started.", "The dust patrol is underway."],
-  "tts": {"engine": "piper-local", "voice": "en_US-lessac-medium.onnx"},
-  "ai": {"system": "Be brief.", "prompt_template": "Announce {event}. Context: {context}"}
+  "events": {
+    "charging_complete": {
+      "audio": ["cc1.wav", "cc2.wav"],
+      "tts": ["It seems my charging is complete.", "That was a good nap. Charging complete!"],
+      "ai": ["Announce that charging is complete with a short, dry joke."],
+      "enabled": true
+    }
+  }
 }
 ```
 
 | Key | Type | Meaning |
 |---|---|---|
-| `strategy` | string or array of strings | Ordered choices: `audio`, `prewritten_tts`, `ai_tts`. First usable choice wins. Defaults to all three in that order. |
-| `audio` | array of filenames | WAV choices, selected randomly. Files must exist directly in this set's `clips/` directory. Missing files and paths are ignored. |
-| `texts` | array of strings | Prewritten lines, selected randomly. Used by `prewritten_tts`; requires a working `speech` renderer. |
-| `tts` | object | Complete speech-renderer config for this entry; replaces shared `settings.json.speech`. |
-| `ai` | object | AI provider and/or prompt overrides. Fields omitted here inherit from shared `text_generation`, then event prompts are applied as described below. |
-| `enabled` | boolean | Enables a supported optional monitor trigger only when exactly `true`. It does not enable arbitrary native event monitoring. |
-| `thresholds` | array or object | Trigger-specific thresholds; currently used by `battery_low` and `cleaning_milestone`. |
-| `minimum_confidence` | number 0–100 | Obstacle announcement confidence filter, on the special `obstacle_detected` entry. |
-| `default`, `by_type` | objects | Fallback and typed outputs on the special `obstacle_detected` entry. |
+| `audio` | array of filenames | Random WAV choices in this set's `clips/` directory. Missing files and paths are ignored. |
+| `tts` | array of strings | Random prewritten lines. Requires a configured speech renderer. |
+| `ai` | array of strings | Random event instructions sent to the configured AI provider, then rendered by the speech provider. |
+| `enabled` | boolean | `false` suppresses this event; supported optional triggers also require `true`. |
+| `thresholds` | array or object | Trigger-specific thresholds, used by battery and cleaning-milestone events. |
+| `minimum_confidence` | number 0–100 | Obstacle announcement confidence filter. |
+| `default`, `by_type` | objects | Default and typed output entries for `obstacle_detected`. |
 
-A WAV or text list can be empty. If no strategy can run, the event is skipped.
-For text strategies, both the corresponding text source and a speech renderer
-must be available; `ai_tts` additionally requires an enabled AI text provider.
-Entries can contain extra optional-trigger metadata, but ordinary event output
-uses only the output fields above.
+No `strategy` field is needed. The fixed fallback order is AI, then TTS, then
+audio. For example, a prewritten TTS line falls back to audio if the speech
+provider is disabled or fails. AI prompt strings can use `{event}`, `{context}`,
+and fields available in the event context, such as `{room_name}`,
+`{confidence}`, or `{error_code}`. The service appends event and context
+information if the prompt does not include `{context}`.
 
-### Strategy examples
+An event without an `ai` list does not automatically override its TTS or audio
+with AI. The generic `settings.json` prompt is used when AI is configured for
+an event with no other output choices.
 
-Audio, randomized when there is more than one file:
+### Obstacle types
 
-```json
-{"strategy":["audio"],"audio":["pause.wav","pause_alt.wav"],"texts":[]}
-```
-
-Randomized prewritten TTS, with AI as a fallback:
-
-```json
-{"strategy":["prewritten_tts","ai_tts"],"audio":[],"texts":["Taking a quick break.","Paused. The dust can wait."]}
-```
-
-AI-generated wording and configured TTS:
-
-```json
-{"strategy":["ai_tts"],"audio":[],"texts":[]}
-```
-
-### Obstacle event
-
-Obstacle detections use one structured entry rather than separate top-level
-events for every object. The resolver tries the detected numeric type key
-(`type_3`), then its recognized object-name slug (such as `cable`), then
-`default`. If a typed variant has no playable strategy, it falls through.
+Obstacle detections use one structured event. The resolver tries the numeric
+type key (such as `type_3`), then its recognized object-name slug (such as
+`cable`), then `default`. If a typed variant has no usable output, it falls
+through to the next entry.
 
 ```json
 {
   "events": {
     "obstacle_detected": {
       "minimum_confidence": 50,
-      "default": {"strategy":["ai_tts"],"audio":[],"texts":[]},
+      "default": {
+        "audio": [],
+        "tts": ["I spotted an obstacle. The floor is full of surprises."],
+        "ai": ["Name only the detected object, then add a dry quip. Do not claim you avoided it. Context: {context}"]
+      },
       "by_type": {
-        "type_3": {"strategy":["prewritten_tts"],"audio":[],"texts":["Obstacle ahead."]},
-        "cable": {"strategy":["prewritten_tts"],"audio":[],"texts":["A cable is in my way."]}
+        "type_3": {"audio": [], "tts": [], "ai": ["Describe only the obstacle in context, with a playful quip. Context: {context}"]},
+        "cable": {"audio": [], "tts": ["A cable! Untangling myself is not in my contract."], "ai": []}
       }
     }
   }
 }
 ```
 
-The threshold filters detections below the configured confidence. A threshold of
-`0` accepts detections with missing confidence too. Each nested `default` or
-`by_type` value uses the ordinary output-entry fields, including `tts` and `ai`.
+A threshold of `0` accepts detections with missing confidence.
 
 ### Optional status triggers
 
-These events are disabled unless their entry has `"enabled": true`. A trigger
-also needs an output strategy configured on the same entry.
+Optional triggers are off by default. Enable a supported trigger with
+`"enabled": true` and configure one or more output fields:
 
 ```json
 {
   "events": {
-    "battery_low": {"enabled":true,"thresholds":[20,10],"strategy":["prewritten_tts"],"audio":[],"texts":["Battery is low."]},
-    "docked": {"enabled":true,"strategy":["prewritten_tts"],"audio":[],"texts":["I'm home."]},
-    "charging_complete": {"enabled":true,"strategy":["prewritten_tts"],"audio":[],"texts":["Fully charged."]},
-    "cleaning_milestone": {"enabled":true,"thresholds":{"area_m2":[20],"minutes":[30]},"strategy":["ai_tts"],"audio":[],"texts":[]},
-    "cleaning_power_changed": {"enabled":true,"strategy":["ai_tts"],"audio":[],"texts":[]}
+    "battery_low": {"enabled": true, "thresholds": [20, 10], "audio": [], "tts": ["Battery low. I prefer a little more drama in my warnings."]},
+    "docked": {"enabled": true, "audio": [], "tts": ["Back at base. Parking remains my strongest skill."]},
+    "charging_complete": {"enabled": true, "audio": [], "tts": ["Fully charged. I expect a parade."]},
+    "cleaning_milestone": {"enabled": true, "thresholds": {"area_m2": [20], "minutes": [30]}, "audio": [], "tts": [], "ai": ["Report the provided progress accurately, with a modest quip. Context: {context}"]},
+    "cleaning_power_changed": {"enabled": true, "audio": [], "tts": [], "ai": ["Announce the reported power change without guessing why. Context: {context}"]}
   }
 }
 ```
@@ -235,40 +207,20 @@ also needs an output strategy configured on the same entry.
 - `battery_low.thresholds` is a list of battery percentages. It fires on a
   downward crossing and rearms after the battery rises five points above a
   threshold.
-- `docked` announces entry into the charging state. Use it instead of `charging`
-  if you want to avoid both announcements for the same transition.
+- `docked` announces entry into the charging state. Use it instead of
+  `charging` if you want to avoid both announcements for the same transition.
 - `charging_complete` announces entry into the fully charged state.
-- `cleaning_milestone.thresholds.area_m2` and `.minutes` are lists of progress
-  thresholds. Each threshold fires once per cleaning job.
-- `cleaning_power_changed` reports changes in the robot's fan-power setting;
-  the value can change automatically, so enable only if useful.
+- `cleaning_milestone.thresholds.area_m2` and `.minutes` fire once per job.
+- `cleaning_power_changed` reports changes in the robot's fan-power setting.
 
-These are status-derived triggers, separate from ordinary events inferred by
-the monitor (cleaning mode transitions, pause, navigation, charging, errors,
-and map changes). Setting `enabled` on an arbitrary event does not make the
-monitor detect it.
-
-### Event names
-
-The API can resolve any configured key. The monitor only emits events it can
-infer from robot status, map data, and supported triggers. The example set also
-contains native voice-message keys from `audio.csv`; those are usable through
-the API when configured but are not necessarily inferred by the monitor.
-
-Built-in AI prompt guidance is provided for `start`, `resume_clean`, `spot`,
-`resume_spot`, `zone`, `resume_zone`, `room`, `resume_room`, `pause`, `home`,
-`charging`, `docked`, `charging_complete`, `clean_finish`, `room_complete`,
-`zone_complete`, `room_entered`, `room_cleaned`, `obstacle_detected`, `bin_out`,
-`bin_in`, `error_internal`, `battery_low`, `cleaning_milestone`,
-`cleaning_power_changed`, `goto`, `goto_complete`, `goto_failed`, `remote`, and
-`remote_complete`. Numeric `errorN` events receive generic error-code guidance.
-Unlisted event keys use the shared fallback prompt.
+These are status-derived triggers. Setting `enabled` on an arbitrary event
+does not make the monitor detect it.
 
 ## `rooms.json`
 
-The root contains only a `rooms` object. Keys are room IDs as strings, matching
-IDs from the Roborock map. Each value may contain a display `name` and an
-`events` object of room-specific output entries:
+The root contains one `rooms` object. Room IDs are strings matching the IDs in
+the Roborock map. Room event entries use the same `audio`, `tts`, `ai`, and
+`enabled` fields as `events.json`.
 
 ```json
 {
@@ -277,17 +229,14 @@ IDs from the Roborock map. Each value may contain a display `name` and an
       "name": "Kitchen",
       "events": {
         "room_entered": {
-          "strategy": ["audio", "prewritten_tts"],
-          "audio": ["kitchen_entered.wav"],
-          "texts": ["Entering the kitchen. The crumbs know I'm here."]
+          "audio": ["kitchen.wav"],
+          "tts": ["New room, same dust. My work here is never done."],
+          "ai": ["Announce entering {room_name} with a dry little welcome. Context: {context}"]
         },
         "room_cleaned": {
-          "strategy": ["ai_tts", "prewritten_tts"],
           "audio": [],
-          "texts": ["The kitchen appears clean."],
-          "ai": {
-            "prompt_template": "The robot just left {room_name}. Say the room appears clean, not definitively complete. Context: {context}"
-          }
+          "tts": ["The kitchen appears clean. The dust has been formally evicted."],
+          "ai": ["Say {room_name} appears clean, not definitively complete. Add a dry quip. Context: {context}"]
         }
       }
     }
@@ -295,51 +244,20 @@ IDs from the Roborock map. Each value may contain a display `name` and an
 }
 ```
 
-Room event values use the same output-entry fields as `events.json`. Omit a room
-event to inherit its global event configuration. `room_id` and `room_name` are
-included in the event context; an absent name falls back to `room <id>`. A room
-output that resolves to no usable strategy also falls back to the global event.
+If a room event has no usable output, the resolver uses the matching global
+event. `room_id` and `room_name` are included in context; an absent name
+falls back to `room <id>`.
 
-`room_cleaned` is inferred when selected-room cleaning moves from one detected
-room to another. It describes the previous room as apparently finished; the map
-does not provide a definitive room-completion signal, and the final room may
-have no subsequent transition.
-
-## AI prompt configuration
-
-The shared system prompt is `settings.json.text_generation.system`. Built-in
-event guidance is selected automatically and is not copied into every entry in
-`events.json`. An entry's `ai.prompt_template` explicitly replaces that event's
-built-in guidance. An entry's `ai.system` replaces the shared system prompt for
-that entry. Any other AI provider fields in `ai` override the shared provider
-configuration. To return to built-in guidance, remove `ai.prompt_template`;
-remove `ai.system` to inherit the shared system prompt.
-
-Prompt templates accept `{event}`, `{context}`, and fields present in that
-event's context, for example `{room_name}`, `{confidence}`, or `{error_code}`.
-`{context}` is serialized as JSON. Only use fields supplied for that event;
-unknown placeholders cannot be filled. `errorN` events provide `error_code`.
-
-A sensible custom event override keeps the event meaning precise and lets the
-AI choose the wording:
-
-```json
-{
-  "ai": {
-    "prompt_template": "The robot detected {description}. Mention the confidence ({confidence}%). Do not guess what the object is beyond the supplied description. Context: {context}"
-  }
-}
-```
+`room_cleaned` is inferred when selected-room cleaning moves from one
+detected room to another. It describes the previous room as apparently
+finished, not definitively complete.
 
 ## Validation and safe editing
 
 - Keep `settings.json`'s root keys exactly `speech` and `text_generation`;
   keep `rooms.json`'s root key exactly `rooms`.
 - `events.json` must have an `events` object.
-- Use valid JSON and keep event/room IDs as strings where shown.
-- Keep secrets out of committed examples. Prefer environment variables via
-  `key_env` for provider credentials.
-- Use `POST /api/resolve` to check which event/room/obstacle strategy is chosen
+- Use valid JSON and keep room IDs as strings.
+- Keep secrets out of committed examples. Prefer `key_env` for provider keys.
+- Use `POST /api/resolve` to inspect the selected output and fallback list
   without playing audio or issuing a robot command.
-- Run the server setup menu to configure providers and prompts interactively;
-  this reference documents the resulting JSON for manual edits.

@@ -8,7 +8,6 @@ import threading
 import urllib.request
 import wave
 from pathlib import Path
-import ai_prompts
 import runtime_paths
 
 _PIPER_VOICES = {}
@@ -41,10 +40,14 @@ def generate_text(event: str, context: dict, cfg: dict) -> str:
         raise ValueError(f"AI API key environment variable {cfg['key_env']!r} is not set")
     ctx = {key: value for key, value in (context or {}).items()
            if isinstance(value, str | int | float | bool | type(None))}
-    system = cfg.get("system", ai_prompts.DEFAULT_SYSTEM_PROMPT)
-    template = cfg.get("prompt_template", ai_prompts.GENERIC_EVENT_PROMPT)
+    system = cfg.get("system", "")
+    template = cfg.get("prompt_template")
+    if not isinstance(template, str) or not template.strip():
+        raise ValueError("configure an AI prompt in the event or settings.json")
     values = {**ctx, "event": event, "context": json.dumps(ctx, ensure_ascii=False)}
     user = template.format_map({key: str(value) for key, value in values.items()})
+    if "{context}" not in template:
+        user += f"\nEvent: {event}\nContext: {values['context']}"
     body = {"model": model,
             "messages": [{"role": "system", "content": system},
                          {"role": "user", "content": user}],

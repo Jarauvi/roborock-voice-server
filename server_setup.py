@@ -15,7 +15,6 @@ import traceback
 from pathlib import Path
 from urllib.parse import urlsplit
 
-import ai_prompts
 import rooms
 import server_config
 import runtime_paths
@@ -360,14 +359,18 @@ def configure_ai_provider(set_name, sets_dir):
     choice = choose("AI text generation", ["Disabled", "Any OpenAI-compatible chat-completions API"],
                     2 if current.get("engine") == "openai-compatible" else 1)
     if choice == 0:
-        config["text_generation"] = {"engine": "none"}
+        config["text_generation"] = {
+            "engine": "none",
+            "system": current.get("system", rooms.DEFAULT_SETTINGS["text_generation"]["system"]),
+            "prompt_template": current.get(
+                "prompt_template", rooms.DEFAULT_SETTINGS["text_generation"]["prompt_template"]
+            ),
+        }
     else:
         endpoint = ask("Chat-completions endpoint URL", current.get("url", "https://api.example/v1/chat/completions"))
         model = ask("Chat model", current.get("model", ""))
         if not endpoint or not model:
             raise ValueError("Chat endpoint and model cannot be empty")
-        system = ask("Shared system prompt", current.get("system", ai_prompts.DEFAULT_SYSTEM_PROMPT))
-        prompt = ask("Fallback prompt template for unmapped events", current.get("prompt_template", ai_prompts.GENERIC_EVENT_PROMPT))
         max_tokens = ask("Maximum response tokens", str(current.get("max_tokens", 100)))
         try:
             max_tokens = int(max_tokens)
@@ -377,7 +380,13 @@ def configure_ai_provider(set_name, sets_dir):
             raise ValueError("maximum response tokens must be a positive integer")
         ai_config = {
             "engine": "openai-compatible", "url": endpoint, "model": model,
-            "system": system, "prompt_template": prompt, "max_tokens": max_tokens,
+            "system": current.get(
+                "system", rooms.DEFAULT_SETTINGS["text_generation"]["system"]
+            ),
+            "prompt_template": current.get(
+                "prompt_template", rooms.DEFAULT_SETTINGS["text_generation"]["prompt_template"]
+            ),
+            "max_tokens": max_tokens,
         }
         reasoning_effort = ask(
             "Reasoning effort (optional; enter 'none' to disable where supported)",
@@ -389,111 +398,6 @@ def configure_ai_provider(set_name, sets_dir):
         config["text_generation"] = ai_config
     write_json(settings_path, config, private=True)
     print(f"Saved AI text settings for voice set '{set_name}'.")
-
-
-def _edit_ai_prompt(entry, label, event):
-    """Set or clear prompt fields while retaining inherited provider settings."""
-    current = entry.get("ai") if isinstance(entry.get("ai"), dict) else {}
-    override = dict(current)
-    default_template = ai_prompts.event_prompt(event) or ai_prompts.GENERIC_EVENT_PROMPT
-    if yes_no(f"Override the shared system prompt for {label}", bool(current.get("system"))):
-        value = ask("System prompt override", current.get("system", ""))
-        if not value:
-            raise ValueError("system prompt override cannot be empty")
-        override["system"] = value
-    else:
-        override.pop("system", None)
-    if yes_no(f"Override the shared user prompt template for {label}",
-              bool(current.get("prompt_template"))):
-        value = ask("Event-specific user prompt template", current.get("prompt_template", default_template))
-        if not value:
-            raise ValueError("user prompt template override cannot be empty")
-        override["prompt_template"] = value
-    else:
-        override.pop("prompt_template", None)
-    if override:
-        entry["ai"] = override
-    else:
-        entry.pop("ai", None)
-
-
-def configure_event_ai_prompt(set_name, sets_dir):
-    events = rooms.load_events_raw(set_name, sets_dir)
-    print("Known events:", ", ".join(sorted(events)))
-    target = ask("Event key (or obstacle_detected.<type>)")
-    if not target:
-        raise ValueError("event key cannot be empty")
-    if target == "obstacle_detected":
-        obstacle = events.setdefault("obstacle_detected", {"default": {}, "by_type": {}})
-        if not isinstance(obstacle, dict):
-            raise ValueError("events.obstacle_detected must be an object")
-        entry = obstacle.setdefault("default", {"strategy": ["ai_tts", "prewritten_tts"],
-                                                 "audio": [], "texts": []})
-        label = "obstacle_detected default"
-        prompt_event = "obstacle_detected"
-    elif target.startswith("obstacle_detected."):
-        slug = target.split(".", 1)[1].strip()
-        if not slug:
-            raise ValueError("obstacle type slug cannot be empty")
-        obstacle = events.setdefault("obstacle_detected", {"default": {}, "by_type": {}})
-        if not isinstance(obstacle, dict):
-            raise ValueError("events.obstacle_detected must be an object")
-        variants = obstacle.setdefault("by_type", {})
-        entry = variants.setdefault(slug, {"strategy": ["ai_tts", "prewritten_tts"],
-                                           "audio": [], "texts": []})
-        label = f"obstacle type {slug}"
-        prompt_event = "obstacle_detected"
-    else:
-        entry = events.setdefault(target, {"strategy": ["ai_tts", "prewritten_tts"],
-                                           "audio": [], "texts": []})
-        if not isinstance(entry, dict):
-            raise ValueError(f"events.{target} must be an object")
-        label = f"event {target}"
-        prompt_event = target
-    _edit_ai_prompt(entry, label, prompt_event)
-    rooms.save_events(events, set_name, sets_dir)
-    print(f"Saved AI prompt override for {label}.")
-
-
-def configure_room_ai_prompt(set_name, sets_dir):
-    config = rooms.load_rooms(set_name, sets_dir)
-    room_entries = config.setdefault("rooms", {})
-    if room_entries:
-        print("Configured rooms:", ", ".join(sorted(room_entries)))
-    room_id = ask("Room ID")
-    if not room_id or not room_id.isdigit():
-        raise ValueError("room ID must be an integer")
-    room = room_entries.setdefault(room_id, {})
-    event = ask("Room event key", "room_entered")
-    if not event:
-        raise ValueError("room event key cannot be empty")
-    event_entries = room.setdefault("events", {})
-    entry = event_entries.setdefault(event, {"strategy": ["ai_tts", "prewritten_tts"],
-                                             "audio": [], "texts": []})
-    if not isinstance(entry, dict):
-        raise ValueError(f"rooms.{room_id}.events.{event} must be an object")
-    label = f"room {room_id} event {event}"
-    _edit_ai_prompt(entry, label, event)
-    rooms.save_rooms(config, set_name, sets_dir)
-    print(f"Saved AI prompt override for {label}.")
-
-
-def configure_ai(set_name, sets_dir):
-    while True:
-        choice = choose("AI configuration", [
-            "Configure shared AI provider and system prompt",
-            "Configure an event-specific AI prompt",
-            "Configure a room-specific AI prompt",
-            "Back to setup menu",
-        ], 4)
-        if choice == 0:
-            configure_ai_provider(set_name, sets_dir)
-        elif choice == 1:
-            configure_event_ai_prompt(set_name, sets_dir)
-        elif choice == 2:
-            configure_room_ai_prompt(set_name, sets_dir)
-        else:
-            return
 
 
 def parse_thresholds(label, current):
@@ -512,40 +416,34 @@ def parse_thresholds(label, current):
 
 def configure_optional_events(set_name, sets_dir):
     events = rooms.load_events_raw(set_name, sets_dir)
-    def event_entry(key, default_text, strategy):
+    def event_entry(key, default_text):
         entry = events.setdefault(key, {
-            "strategy": strategy, "audio": [], "texts": [default_text],
+            "audio": [], "tts": [default_text], "ai": [],
         })
         if not isinstance(entry, dict):
             raise ValueError(f"events.{key} must be an object")
         return entry
 
-    battery = event_entry("battery_low", OPTIONAL_EVENT_TEXT["battery_low"],
-                          ["prewritten_tts", "ai_tts"])
-    docked = event_entry("docked", OPTIONAL_EVENT_TEXT["docked"],
-                         ["prewritten_tts", "ai_tts"])
-    charged = event_entry("charging_complete", OPTIONAL_EVENT_TEXT["charging_complete"],
-                          ["prewritten_tts", "ai_tts"])
-    milestone = event_entry("cleaning_milestone", OPTIONAL_EVENT_TEXT["cleaning_milestone"],
-                            ["ai_tts", "prewritten_tts"])
-    fan = event_entry("cleaning_power_changed", OPTIONAL_EVENT_TEXT["cleaning_power_changed"],
-                      ["ai_tts", "prewritten_tts"])
+    battery = event_entry("battery_low", OPTIONAL_EVENT_TEXT["battery_low"])
+    docked = event_entry("docked", OPTIONAL_EVENT_TEXT["docked"])
+    charged = event_entry("charging_complete", OPTIONAL_EVENT_TEXT["charging_complete"])
+    milestone = event_entry("cleaning_milestone", OPTIONAL_EVENT_TEXT["cleaning_milestone"])
+    fan = event_entry("cleaning_power_changed", OPTIONAL_EVENT_TEXT["cleaning_power_changed"])
     obstacle = events.setdefault("obstacle_detected", {
         "minimum_confidence": 0,
-        "default": {"strategy": ["prewritten_tts", "ai_tts"],
-                    "audio": [], "texts": ["I noticed an object."]},
+        "default": {"audio": [], "tts": ["I noticed an object."], "ai": []},
         "by_type": {},
     })
     if not isinstance(obstacle, dict):
         raise ValueError("events.obstacle_detected must be an object")
     if "default" not in obstacle:
         obstacle["default"] = {
-            key: obstacle.pop(key) for key in ("strategy", "audio", "texts", "tts", "ai")
+            key: obstacle.pop(key) for key in ("audio", "tts", "ai")
             if key in obstacle
         }
-        obstacle["default"].setdefault("strategy", ["prewritten_tts", "ai_tts"])
         obstacle["default"].setdefault("audio", [])
-        obstacle["default"].setdefault("texts", ["I noticed an object."])
+        obstacle["default"].setdefault("tts", ["I noticed an object."])
+        obstacle["default"].setdefault("ai", [])
     obstacle.setdefault("by_type", {})
     if not isinstance(obstacle.get("default"), dict):
         raise ValueError("events.obstacle_detected.default must be an object")
@@ -607,7 +505,7 @@ def menu(set_name, sets_dir, repo_dir):
             "Configure robot device credentials",
             "Set announcement volume",
             "Configure default speech renderer",
-            "Configure AI text generation",
+            "Configure AI provider",
             "Configure optional status events",
             "Show current configuration",
             "Exit",
@@ -626,7 +524,7 @@ def menu(set_name, sets_dir, repo_dir):
             elif choice == 5:
                 configure_tts(set_name, sets_dir, repo_dir)
             elif choice == 6:
-                configure_ai(set_name, sets_dir)
+                configure_ai_provider(set_name, sets_dir)
             elif choice == 7:
                 configure_optional_events(set_name, sets_dir)
             elif choice == 8:

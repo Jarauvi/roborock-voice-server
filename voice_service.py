@@ -12,13 +12,13 @@ API (default http://0.0.0.0:8090):
   GET  /api/sets                   list voice sets
   GET  /api/sets/active            active set name
   POST /api/sets/activate {"set": "name"}
-  GET  /api/events                 unified event strategies for the active set
-  GET  /api/rooms                  room names and strategies for the active set
+  GET  /api/events                 event outputs for the active set
+  GET  /api/rooms                  room names and event outputs for the active set
   GET  /api/map/rooms              room IDs/names exposed by the robot's map
-  POST /api/resolve                resolve a strategy without playing audio
+  POST /api/resolve                resolve output and fallbacks without playing audio
   POST /api/preview                render/download WAV without robot I/O
   POST /api/speak  {"clip": "findme.wav"}          play one clip (no volume management)
-  POST /api/play   {"event": "home"}               boosted muted strategy playback
+  POST /api/play   {"event": "home"}               boosted muted event playback
   POST /api/play   {"clip": "pause.wav"}           boosted muted playback, exact clip
 
 Monitor mode (foreground, Ctrl+C to stop, restores volume on exit):
@@ -302,15 +302,29 @@ async def render_text_wav(resolved):
         return None, None
     text = resolved.get("text")
     if resolved["kind"] == "ai":
-        ai_config = resolved.get("ai") or {"engine": "none"}
+        ai_config = dict(resolved.get("ai") or {"engine": "none"})
         if ai_config.get("engine") in (None, "none"):
             return None, None
+        if resolved.get("ai_prompt"):
+            ai_config["prompt_template"] = resolved["ai_prompt"]
         text = await asyncio.to_thread(
             tts.generate_text, resolved["event"], resolved.get("context", {}), ai_config)
     wav_bytes = await asyncio.to_thread(tts.render_text, text, engine)
     if not wav_bytes.startswith(b"RIFF") or wav_bytes[8:12] != b"WAVE":
         raise ValueError("TTS engine did not return WAV audio")
     return wav_bytes, text
+
+
+def output_candidates(resolved):
+    primary = {key: value for key, value in resolved.items() if key != "fallbacks"}
+    return [primary, *(resolved.get("fallbacks") or [])]
+
+
+async def candidate_wav(candidate):
+    if candidate["kind"] == "audio":
+        path = set_dir(candidate["set"]) / "clips" / candidate["file"]
+        return path.read_bytes(), None
+    return await render_text_wav(candidate)
 
 
 async def handle_preview(request):
@@ -320,15 +334,23 @@ async def handle_preview(request):
         raise web.HTTPBadRequest(text="request body must be an object")
     resolved = preview_plan(body)
     text = None
-    if resolved["kind"] == "audio":
-        path = set_dir(resolved["set"]) / "clips" / resolved["file"]
-        wav_bytes = path.read_bytes()
-    elif resolved["kind"] in ("text", "ai"):
-        wav_bytes, text = await render_text_wav(resolved)
-        if wav_bytes is None:
-            raise web.HTTPBadRequest(text="no TTS renderer or AI generator configured")
-    else:
+    if resolved["kind"] == "none":
         raise web.HTTPBadRequest(text="event has no configured audio or text output")
+    failures = []
+    for candidate in output_candidates(resolved):
+        try:
+            wav_bytes, text = await candidate_wav(candidate)
+            if wav_bytes is None:
+                raise ValueError("no TTS renderer or AI generator configured")
+            resolved = candidate
+            break
+        except Exception as exc:
+            failures.append(exc)
+            if len(failures) < len(output_candidates(resolved)):
+                print(time.strftime("%H:%M:%S"), "preview output failed; trying fallback",
+                      candidate["kind"], type(exc).__name__, flush=True)
+    else:
+        raise failures[-1]
     headers = {
         "X-Roborock-Voice-Event": quote(str(resolved.get("event", "preview")), safe=""),
         "X-Roborock-Voice-Output": resolved["kind"],
@@ -354,31 +376,34 @@ async def handle_speak(request):
 
 
 async def play_resolved(rpc, resolved: dict, current: dict):
-    """Render the selected strategy, then send its audio through one player."""
+    """Render the selected output or fallback, then play it once."""
     import tempfile
-    if resolved["kind"] == "audio":
-        filename = resolved["file"]
-        if not clip_is_safe(filename):
-            raise ValueError("clip must be a plain .wav filename")
-        path = set_dir(resolved["set"]) / "clips" / filename
-        if not path.is_file():
-            raise FileNotFoundError(f"clip {filename!r} not in set {resolved['set']!r}")
-        audio = encode_clip(path)
-        label = path.name
-    elif resolved["kind"] in ("text", "ai"):
-        wav_bytes, text = await render_text_wav(resolved)
-        if wav_bytes is None:
-            return "skipped: no TTS engine configured", f"{resolved['kind']}:{resolved.get('text', '')}"
-        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
-            f.write(wav_bytes)
-            tmp = f.name
+    if resolved["kind"] == "none":
+        return "skipped: no output configured", None
+    failures = []
+    candidates = output_candidates(resolved)
+    for index, candidate in enumerate(candidates):
         try:
-            audio = encode_clip(Path(tmp))
-        finally:
-            Path(tmp).unlink(missing_ok=True)
-        label = f"tts:{text[:48]}"
+            wav_bytes, text = await candidate_wav(candidate)
+            if wav_bytes is None:
+                raise ValueError("no TTS renderer or AI generator configured")
+            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
+                f.write(wav_bytes)
+                tmp = f.name
+            try:
+                audio = encode_clip(Path(tmp))
+            finally:
+                Path(tmp).unlink(missing_ok=True)
+            label = (candidate["file"] if candidate["kind"] == "audio"
+                     else f"tts:{text[:48]}")
+            break
+        except Exception as exc:
+            failures.append(exc)
+            if index + 1 < len(candidates):
+                print(time.strftime("%H:%M:%S"), "announcement output failed; trying fallback",
+                      candidate["kind"], type(exc).__name__, flush=True)
     else:
-        return "skipped: no output strategy configured", None
+        raise failures[-1]
     async with server_config.playback_lock():
         reply = await play_boosted(
             rpc, audio, expected=current,
@@ -390,7 +415,7 @@ async def play_resolved(rpc, resolved: dict, current: dict):
 
 async def handle_play(request):
     """Boosted playback: mute, play at the configured level, then mute again.
-    Events resolve via the unified {audio, texts, tts} mapping."""
+    Events resolve via the unified {audio, tts, ai} mapping."""
     body = await request.json()
     if not isinstance(body.get("clip"), str) and not isinstance(body.get("event"), str):
         raise web.HTTPBadRequest(text="clip or event required")
@@ -421,7 +446,7 @@ async def handle_update_room(request):
 
 
 async def handle_announce(request):
-    """Resolve a semantic event and play its selected output strategy."""
+    """Resolve a semantic event and play its selected output or fallback."""
     body = await request.json()
     room_id = body.get("room_id")
     event = body.get("event", "room_entered")
@@ -437,7 +462,7 @@ async def handle_announce(request):
     else:
         resolved = resolve_request(event, context, room_id)
     if resolved["kind"] == "none":
-        return web.json_response({"reply": "skipped", "reason": "no output strategy configured",
+        return web.json_response({"reply": "skipped", "reason": "no output configured",
                                   "announcement": redact_secrets(resolved)})
     async with connect() as (rpc, _):
         status = await rpc("get_status")
