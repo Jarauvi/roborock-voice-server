@@ -10,9 +10,11 @@ Each voice set has one job per JSON file:
   settings and obstacle-specific variants.
 - `rooms.json` maps room IDs to names and room-specific event output overrides.
 
-The setup script installs these templates automatically. Event outputs can
-provide random WAV, TTS text, and AI prompt variants. The resolver always
-tries AI, then TTS, then audio, skipping unavailable providers or missing files.
+The setup script installs these templates automatically. The default example
+uses English TTS variants and lively AI prompts; its audio lists are empty, so
+it does not depend on bundled WAV clips. Event outputs can provide random WAV,
+TTS text, and AI prompt variants. The resolver always tries AI, then TTS, then
+audio, skipping unavailable providers or missing files.
 `audio.csv` is an English phrase catalog for optional batch WAV generation.
 For rows whose first column ends in `.wav`, use column one as the output
 filename and column two as the text in any cloud TTS batch tool. Export the

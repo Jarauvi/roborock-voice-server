@@ -1,25 +1,19 @@
 {
   "events": {
     "back_dock_failed": {
-      "audio": [
-        "back_dock_failed.wav"
-      ],
+      "audio": [],
       "tts": [
         "I can't reach the dock. Someone has left the obstacle course out again."
       ]
     },
     "back_dock_nearby": {
-      "audio": [
-        "back_dock_nearby.wav"
-      ],
+      "audio": [],
       "tts": [
         "The dock is close. My parking confidence is less close."
       ]
     },
     "bin_in": {
-      "audio": [
-        "bin_in.wav"
-      ],
+      "audio": [],
       "tts": [
         "Dustbin back in place. We can all act like that was a team effort."
       ],
@@ -28,9 +22,7 @@
       ]
     },
     "bin_out": {
-      "audio": [
-        "bin_out.wav"
-      ],
+      "audio": [],
       "tts": [
         "Dustbin's out. Please empty me before I start collecting dust as a hobby."
       ],
@@ -39,57 +31,43 @@
       ]
     },
     "binout_error10": {
-      "audio": [
-        "binout_error10.wav"
-      ],
+      "audio": [],
       "tts": [
         "My filter is blocked. I vacuum dust; I don't perform miracles."
       ]
     },
     "bl_recovery_bootfailed": {
-      "audio": [
-        "bl_recovery_bootfailed.wav"
-      ],
+      "audio": [],
       "tts": [
         "Startup failed. I'm attempting a factory reset. This may take five minutes, so perhaps make a cup of tea."
       ]
     },
     "bl_recovery_failed": {
-      "audio": [
-        "bl_recovery_failed.wav"
-      ],
+      "audio": [],
       "tts": [
         "Factory reset failed. Would anyone like to try that again, with feeling?"
       ]
     },
     "bl_recovery_retry": {
-      "audio": [
-        "bl_recovery_retry.wav"
-      ],
+      "audio": [],
       "tts": [
         "Trying the factory reset again. Fingers crossed; I don't have any."
       ]
     },
     "bl_recovery_start": {
-      "audio": [
-        "bl_recovery_start.wav"
-      ],
+      "audio": [],
       "tts": [
         "Factory reset starting. Please allow about five minutes for my dramatic reboot."
       ]
     },
     "bl_recovery_updatefailed": {
-      "audio": [
-        "bl_recovery_updatefailed.wav"
-      ],
+      "audio": [],
       "tts": [
         "Update failed. I'm reverting to factory settings. Technology is going beautifully."
       ]
     },
     "charging": {
-      "audio": [
-        "charging.wav"
-      ],
+      "audio": [],
       "tts": [
         "Docked and charging. At last, a break I didn't have to schedule."
       ],
@@ -98,17 +76,13 @@
       ]
     },
     "clean_bin": {
-      "audio": [
-        "clean_bin.wav"
-      ],
+      "audio": [],
       "tts": [
         "My dustbin needs emptying. I could do it myself, but apparently I wasn't designed for everything."
       ]
     },
     "clean_finish": {
-      "audio": [
-        "clean_finish.wav"
-      ],
+      "audio": [],
       "tts": [
         "Cleaning complete. I'm heading home to recharge and reflect on the state of this floor."
       ],
@@ -117,25 +91,19 @@
       ]
     },
     "di": {
-      "audio": [
-        "di.wav"
-      ],
+      "audio": [],
       "tts": [
         "Ding!"
       ]
     },
     "ding": {
-      "audio": [
-        "ding.wav"
-      ],
+      "audio": [],
       "tts": [
         "Ding ding! Important robot business."
       ]
     },
     "error_internal": {
-      "audio": [
-        "error_internal.wav"
-      ],
+      "audio": [],
       "tts": [
         "Something went wrong inside my tiny robot brain. I'm restarting; please try not to worry more than I am."
       ],
@@ -144,9 +112,7 @@
       ]
     },
     "error1": {
-      "audio": [
-        "error1.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 1: my laser sensor needs checking. Please see what's blocking it."
       ],
@@ -155,9 +121,7 @@
       ]
     },
     "error2": {
-      "audio": [
-        "error2.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 2: my bumper is stuck. A gentle check might help; yelling at it probably won't."
       ],
@@ -166,9 +130,7 @@
       ]
     },
     "error3": {
-      "audio": [
-        "error3.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 3: I've been lifted. Please put me back on the floor; flying isn't in my feature list."
       ],
@@ -177,9 +139,7 @@
       ]
     },
     "error4": {
-      "audio": [
-        "error4.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 4: a sensor thinks I'm floating. If I'm on the floor, please restart me. If not, catch me."
       ],
@@ -188,9 +148,7 @@
       ]
     },
     "error5": {
-      "audio": [
-        "error5.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 5: my main brush is stuck. Even I can't sweep with a brush that won't turn."
       ],
@@ -199,9 +157,7 @@
       ]
     },
     "error6": {
-      "audio": [
-        "error6.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 6: my side brush is stuck. It has chosen a very unproductive career."
       ],
@@ -210,9 +166,7 @@
       ]
     },
     "error7": {
-      "audio": [
-        "error7.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 7: I can't move. Could someone remove whatever is holding me hostage?"
       ],
@@ -221,9 +175,7 @@
       ]
     },
     "error8": {
-      "audio": [
-        "error8.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 8: there are obstacles everywhere. I would make a sarcastic comment, but you can already see the floor."
       ],
@@ -232,9 +184,7 @@
       ]
     },
     "error9": {
-      "audio": [
-        "error9.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 9: my dustbin is missing. Vacuuming without it would be a bold interior-design choice."
       ],
@@ -243,9 +193,7 @@
       ]
     },
     "error10": {
-      "audio": [
-        "error10.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 10: my filter may be wet or blocked. Please check it before I attempt to dry the whole house."
       ],
@@ -254,9 +202,7 @@
       ]
     },
     "error11": {
-      "audio": [
-        "error11.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 11: a strong magnetic field is confusing me. Please rescue my compass from the magnets."
       ],
@@ -265,9 +211,7 @@
       ]
     },
     "error12": {
-      "audio": [
-        "error12.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 12: my battery is too low to continue. Even robots need a recharge and a little encouragement."
       ],
@@ -276,9 +220,7 @@
       ]
     },
     "error13": {
-      "audio": [
-        "error13.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 13: I can't charge. Something may be blocking my dock; please inspect my charging spot."
       ],
@@ -287,9 +229,7 @@
       ]
     },
     "error14": {
-      "audio": [
-        "error14.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 14: my battery has a problem. It seems even batteries can have a difficult day."
       ],
@@ -298,9 +238,7 @@
       ]
     },
     "error15": {
-      "audio": [
-        "error15.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 15: my wall sensor needs checking. I appear to be meeting the walls rather enthusiastically."
       ],
@@ -309,9 +247,7 @@
       ]
     },
     "error16": {
-      "audio": [
-        "error16.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 16: I may be upside down or off the floor. Please return me to a level surface."
       ],
@@ -320,9 +256,7 @@
       ]
     },
     "error17": {
-      "audio": [
-        "error17.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 17: my side-brush module needs attention. Any robot engineers in the room?"
       ],
@@ -331,9 +265,7 @@
       ]
     },
     "error18": {
-      "audio": [
-        "error18.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 18: my fan has a problem. A restart may help; wish me luck."
       ],
@@ -342,9 +274,7 @@
       ]
     },
     "error19": {
-      "audio": [
-        "error19.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 19: the dock isn't charging me. Please check its power and contacts."
       ],
@@ -353,9 +283,7 @@
       ]
     },
     "error21": {
-      "audio": [
-        "error21.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 21: my height sensor was pressed. A restart may be needed before I can continue."
       ],
@@ -364,9 +292,7 @@
       ]
     },
     "error22": {
-      "audio": [
-        "error22.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 22: my charging contacts need cleaning. The irony is not lost on me."
       ],
@@ -375,9 +301,7 @@
       ]
     },
     "error23": {
-      "audio": [
-        "error23.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 23: something is blocking the dock's contacts. Please clear the mess; I can't clean my own charging station."
       ],
@@ -386,9 +310,7 @@
       ]
     },
     "error24": {
-      "audio": [
-        "error24.wav"
-      ],
+      "audio": [],
       "tts": [
         "Error 24: this route is forbidden. Please move me somewhere I am allowed to go."
       ],
@@ -397,25 +319,19 @@
       ]
     },
     "findme": {
-      "audio": [
-        "findme.wav"
-      ],
+      "audio": [],
       "tts": [
         "Here I am! You called, I beeped. Excellent teamwork."
       ]
     },
     "finish": {
-      "audio": [
-        "finish.wav"
-      ],
+      "audio": [],
       "tts": [
         "All done! The floor and I have reached an understanding."
       ]
     },
     "goto": {
-      "audio": [
-        "goto.wav"
-      ],
+      "audio": [],
       "tts": [
         "Heading to the requested spot. I do enjoy having a destination."
       ],
@@ -424,9 +340,7 @@
       ]
     },
     "goto_complete": {
-      "audio": [
-        "goto_complete.wav"
-      ],
+      "audio": [],
       "tts": [
         "I've arrived. Now, what was I supposed to do here?"
       ],
@@ -435,9 +349,7 @@
       ]
     },
     "goto_failed": {
-      "audio": [
-        "goto_failed.wav"
-      ],
+      "audio": [],
       "tts": [
         "I couldn't reach the requested spot. The route and I have unresolved differences."
       ],
@@ -446,9 +358,7 @@
       ]
     },
     "home": {
-      "audio": [
-        "home.wav"
-      ],
+      "audio": [],
       "tts": [
         "I'm heading home to recharge. Try not to make another mess before I get back."
       ],
@@ -457,41 +367,31 @@
       ]
     },
     "map_restore": {
-      "audio": [
-        "map_restore.wav"
-      ],
+      "audio": [],
       "tts": [
         "Map restored. I'll rest at the dock while everyone admires my memory."
       ]
     },
     "no_power": {
-      "audio": [
-        "no_power.wav"
-      ],
+      "audio": [],
       "tts": [
         "I'm out of energy. Even my passion for clean floors has limits."
       ]
     },
     "no_power_charging": {
-      "audio": [
-        "no_power_charging.wav"
-      ],
+      "audio": [],
       "tts": [
         "Still too tired to continue. I'll need a little more charging time."
       ]
     },
     "no_spot_on_dock": {
-      "audio": [
-        "no_spot_on_dock.wav"
-      ],
+      "audio": [],
       "tts": [
         "Please move me off the dock first. I can't clean from my parking space."
       ]
     },
     "pause": {
-      "audio": [
-        "pause.wav"
-      ],
+      "audio": [],
       "tts": [
         "Taking a break. The dust can wait; it has nowhere else to be."
       ],
@@ -500,49 +400,37 @@
       ]
     },
     "positioning": {
-      "audio": [
-        "positioning.wav"
-      ],
+      "audio": [],
       "tts": [
         "I'm figuring out where I am. The map and I are having a small disagreement."
       ]
     },
     "power_off": {
-      "audio": [
-        "power_off.wav"
-      ],
+      "audio": [],
       "tts": [
         "Going to sleep now. See you next time the floor needs rescuing."
       ]
     },
     "power_off_rejected": {
-      "audio": [
-        "power_off_rejected.wav"
-      ],
+      "audio": [],
       "tts": [
         "Please take me off the dock before turning me off. I have standards."
       ]
     },
     "power_resume_clean": {
-      "audio": [
-        "power_resume_clean.wav"
-      ],
+      "audio": [],
       "tts": [
         "Battery's ready, and so am I. Dust, enjoy your brief head start."
       ]
     },
     "relocate_failed": {
-      "audio": [
-        "relocate_failed.wav"
-      ],
+      "audio": [],
       "tts": [
         "I can't plan a route there. Apparently the map has other ideas."
       ]
     },
     "remote": {
-      "audio": [
-        "remote.wav"
-      ],
+      "audio": [],
       "tts": [
         "Tell me where to go. I promise to pretend this was my idea."
       ],
@@ -551,9 +439,7 @@
       ]
     },
     "remote_complete": {
-      "audio": [
-        "remote_complete.wav"
-      ],
+      "audio": [],
       "tts": [
         "That was fun. I'm taking back control now; no offense."
       ],
@@ -562,65 +448,49 @@
       ]
     },
     "restart_backtodock_ignore_forbidden_zone": {
-      "audio": [
-        "restart_backtodock_ignore_forbidden_zone.wav"
-      ],
+      "audio": [],
       "tts": [
         "I'm lost, and that virtual barrier isn't helping. I'm heading back to rest."
       ]
     },
     "restart_clean": {
-      "audio": [
-        "restart_clean.wav"
-      ],
+      "audio": [],
       "tts": [
         "I seem to have lost my place. Starting the clean again; the floor gets a bonus round."
       ]
     },
     "restart_clean_fromdock": {
-      "audio": [
-        "restart_clean_fromdock.wav"
-      ],
+      "audio": [],
       "tts": [
         "The map has gone sideways, so I'm restarting from the dock. This is fine. Probably."
       ]
     },
     "restart_clean_ignore_forbidden_zone": {
-      "audio": [
-        "restart_clean_ignore_forbidden_zone.wav"
-      ],
+      "audio": [],
       "tts": [
         "I'm lost, and that virtual wall is not earning its keep. Shall I start over?"
       ]
     },
     "restart_clean_nodock": {
-      "audio": [
-        "restart_clean_nodock.wav"
-      ],
+      "audio": [],
       "tts": [
         "I've lost my map and my route. Starting over; the floor clearly needed more attention."
       ]
     },
     "restart_spot_ignore_forbidden_zone": {
-      "audio": [
-        "restart_spot_ignore_forbidden_zone.wav"
-      ],
+      "audio": [],
       "tts": [
         "I can't find my way around that virtual barrier. I'll try the spot clean again."
       ]
     },
     "resume_backtodock": {
-      "audio": [
-        "resume_backtodock.wav"
-      ],
+      "audio": [],
       "tts": [
         "I'm a little lost, but I'll try to make it back to the dock."
       ]
     },
     "resume_clean": {
-      "audio": [
-        "resume_clean.wav"
-      ],
+      "audio": [],
       "tts": [
         "Back to cleaning! Dust bunnies, your appeal has been denied."
       ],
@@ -629,17 +499,13 @@
       ]
     },
     "resume_home": {
-      "audio": [
-        "resume_home.wav"
-      ],
+      "audio": [],
       "tts": [
         "Thanks, I'm continuing back to the dock. My break was lovely and far too short."
       ]
     },
     "resume_room": {
-      "audio": [
-        "resume_room.wav"
-      ],
+      "audio": [],
       "tts": [
         "Back to room cleaning. Dust bunnies, consider this your final warning."
       ],
@@ -648,9 +514,7 @@
       ]
     },
     "resume_spot": {
-      "audio": [
-        "resume_spot.wav"
-      ],
+      "audio": [],
       "tts": [
         "Resuming spot cleaning. That little patch has had its chance."
       ],
@@ -659,9 +523,7 @@
       ]
     },
     "resume_zone": {
-      "audio": [
-        "resume_zone.wav"
-      ],
+      "audio": [],
       "tts": [
         "Back to the selected zone. I hope the socks have been moved this time."
       ],
@@ -670,25 +532,19 @@
       ]
     },
     "return_no": {
-      "audio": [
-        "return_no.wav"
-      ],
+      "audio": [],
       "tts": [
         "I couldn't get back to the dock. It may be time for a little human assistance."
       ]
     },
     "return_yes": {
-      "audio": [
-        "return_yes.wav"
-      ],
+      "audio": [],
       "tts": [
         "I can't find my dock. Would someone point me toward home?"
       ]
     },
     "room": {
-      "audio": [
-        "room.wav"
-      ],
+      "audio": [],
       "tts": [
         "I'll clean the selected rooms. No room gets to plead its case."
       ],
@@ -697,9 +553,7 @@
       ]
     },
     "room_complete": {
-      "audio": [
-        "room_complete.wav"
-      ],
+      "audio": [],
       "tts": [
         "All selected rooms are clean. I shall accept compliments in the form of an empty dustbin."
       ],
@@ -708,33 +562,25 @@
       ]
     },
     "room_failed": {
-      "audio": [
-        "room_failed.wav"
-      ],
+      "audio": [],
       "tts": [
         "I couldn't finish every room. Doors and obstacles remain surprisingly effective."
       ]
     },
     "room_partialdone": {
-      "audio": [
-        "room_partialdone.wav"
-      ],
+      "audio": [],
       "tts": [
         "Most of the rooms are clean. A few corners have negotiated a temporary reprieve."
       ]
     },
     "saving_map": {
-      "audio": [
-        "saving_map.wav"
-      ],
+      "audio": [],
       "tts": [
         "Saving the map. Please hold all cartography-related questions."
       ]
     },
     "spot": {
-      "audio": [
-        "spot.wav"
-      ],
+      "audio": [],
       "tts": [
         "Starting spot cleaning. One small patch, one very focused robot."
       ],
@@ -743,9 +589,7 @@
       ]
     },
     "start": {
-      "audio": [
-        "start.wav"
-      ],
+      "audio": [],
       "tts": [
         "Cleaning time! I was beginning to think the dust had won."
       ],
@@ -754,121 +598,91 @@
       ]
     },
     "stop": {
-      "audio": [
-        "stop.wav"
-      ],
+      "audio": [],
       "tts": [
         "Cleaning stopped. The floor may resume its hobbies."
       ]
     },
     "stop_clean": {
-      "audio": [
-        "stop_clean.wav"
-      ],
+      "audio": [],
       "tts": [
         "Stopping the clean. The dust has been granted a temporary stay."
       ]
     },
     "stop_goto": {
-      "audio": [
-        "stop_goto.wav"
-      ],
+      "audio": [],
       "tts": [
         "Stopping here. My destination can wait; it has been very patient."
       ]
     },
     "stop_room": {
-      "audio": [
-        "stop_room.wav"
-      ],
+      "audio": [],
       "tts": [
         "Pausing room cleaning. Those rooms aren't going anywhere."
       ]
     },
     "stop_scheduled_clean": {
-      "audio": [
-        "stop_scheduled_clean.wav"
-      ],
+      "audio": [],
       "tts": [
         "I can't start the scheduled clean because my map is confused. A map should know better."
       ]
     },
     "stop_spot": {
-      "audio": [
-        "stop_spot.wav"
-      ],
+      "audio": [],
       "tts": [
         "Stopping spot cleaning. That patch can enjoy its victory."
       ]
     },
     "stop_zone": {
-      "audio": [
-        "stop_zone.wav"
-      ],
+      "audio": [],
       "tts": [
         "Stopping the zone clean. The boundaries have won this round."
       ]
     },
     "sysupd_complete": {
-      "audio": [
-        "sysupd_complete.wav"
-      ],
+      "audio": [],
       "tts": [
         "Update complete! I've learned new things and forgotten none of the dust."
       ]
     },
     "sysupd_failed": {
-      "audio": [
-        "sysupd_failed.wav"
-      ],
+      "audio": [],
       "tts": [
         "The update failed, so I'm restoring the previous version. Even robots need a rollback plan."
       ]
     },
     "sysupd_notready": {
-      "audio": [
-        "sysupd_notready.wav"
-      ],
+      "audio": [],
       "tts": [
         "I need more battery before updating. Bricking myself would be a poor productivity strategy."
       ]
     },
     "sysupd_start": {
-      "audio": [
-        "sysupd_start.wav"
-      ],
+      "audio": [],
       "tts": [
         "Starting an update. This may take a few minutes; please resist pressing buttons."
       ]
     },
     "sysupd_wip": {
-      "audio": [
-        "sysupd_wip.wav"
-      ],
+      "audio": [],
       "tts": [
         "Still updating. Patience is a virtue, apparently even for humans."
       ]
     },
     "timed_clean": {
-      "audio": [
-        "timed_clean.wav"
-      ],
+      "audio": [],
       "tts": [
         "Scheduled cleaning time! Socks and toys, this is your chance to evacuate."
       ]
     },
     "wifi_reset": {
-      "audio": [
-        "wifi_reset.wav"
-      ],
+      "audio": [],
       "tts": [
         "Resetting my Wi-Fi connection. The router and I need to talk."
       ]
     },
     "zone": {
-      "audio": [
-        "zone.wav"
-      ],
+      "audio": [],
       "tts": [
         "Starting the selected zone. I do love a clearly defined boundary."
       ],
@@ -877,9 +691,7 @@
       ]
     },
     "zone_complete": {
-      "audio": [
-        "zone_complete.wav"
-      ],
+      "audio": [],
       "tts": [
         "Zone complete. I'm heading home before anyone adds another zone."
       ],
@@ -888,17 +700,13 @@
       ]
     },
     "zone_failed": {
-      "audio": [
-        "zone_failed.wav"
-      ],
+      "audio": [],
       "tts": [
         "I couldn't clean every part of that zone. Obstacles have once again formed a committee."
       ]
     },
     "zone_partialdone": {
-      "audio": [
-        "zone_partialdone.wav"
-      ],
+      "audio": [],
       "tts": [
         "Most of the zone is clean. A few spots successfully negotiated immunity."
       ]
