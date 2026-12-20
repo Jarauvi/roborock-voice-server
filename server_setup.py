@@ -558,6 +558,7 @@ def menu(set_name, sets_dir, repo_dir):
     while True:
         print(f"\nRoborock Voice Server setup — set '{set_name}'")
         choice = choose("Choose a task", [
+            "Select active voice set",
             "Select robot connection transport",
             "Initialize local-server login",
             "Initialize official-cloud login",
@@ -568,27 +569,35 @@ def menu(set_name, sets_dir, repo_dir):
             "Configure optional status events",
             "Show current configuration",
             "Exit",
-        ], 10)
+        ], 11)
         try:
             if choice == 0:
-                configure_transport()
+                names = rooms.available_sets(sets_dir)
+                if not names:
+                    raise ValueError(f"No configured voice sets found in {sets_dir}")
+                current = rooms.active_set_name(sets_dir)
+                selected = choose("Select voice set", names, names.index(current) + 1)
+                set_name = rooms.activate_set(names[selected], sets_dir)
+                print(f"Active voice set is now '{set_name}'.")
             elif choice == 1:
-                login_local_server()
+                configure_transport()
             elif choice == 2:
-                login_official_cloud()
+                login_local_server()
             elif choice == 3:
-                configure_robot_credentials()
+                login_official_cloud()
             elif choice == 4:
-                configure_playback_volume()
+                configure_robot_credentials()
             elif choice == 5:
-                configure_tts(set_name, sets_dir, repo_dir)
+                configure_playback_volume()
             elif choice == 6:
-                configure_ai_provider(set_name, sets_dir)
+                configure_tts(set_name, sets_dir, repo_dir)
             elif choice == 7:
-                configure_optional_events(set_name, sets_dir)
+                configure_ai_provider(set_name, sets_dir)
             elif choice == 8:
+                configure_optional_events(set_name, sets_dir)
+            elif choice == 9:
                 show_config(set_name, sets_dir)
-            else:
+            elif choice == 10:
                 return
         except Exception as exc:
             print(f"Configuration was not completed ({type(exc).__name__}): {exc}",
@@ -605,8 +614,7 @@ def main():
     args = parser.parse_args()
     try:
         args.sets_dir.mkdir(parents=True, exist_ok=True)
-        if not any(path.is_dir() for path in args.sets_dir.iterdir()):
-            bootstrap_default_set(args.sets_dir)
+        bootstrap_default_set(args.sets_dir)
         set_name = args.voice_set or rooms.active_set_name(args.sets_dir)
         voice_dir(set_name, args.sets_dir)
         menu(set_name, args.sets_dir, Path(__file__).resolve().parent)
@@ -626,7 +634,13 @@ def bootstrap_default_set(sets_dir):
         if source.is_file() and not destination.exists():
             shutil.copyfile(source, destination)
     (target / "clips").mkdir(exist_ok=True)
-    (sets_dir / "active.txt").write_text("default\n")
+    active_file = sets_dir / "active.txt"
+    try:
+        active = active_file.read_text().strip()
+    except OSError:
+        active = ""
+    if not active or not (sets_dir / active / "events.json").is_file():
+        active_file.write_text("default\n")
 
 
 if __name__ == "__main__":

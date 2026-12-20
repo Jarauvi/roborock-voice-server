@@ -84,6 +84,17 @@ class OutputResolutionTest(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             rooms.active_set_name(self.root / "empty")
 
+    def test_available_sets_and_activation_only_change_active_pointer(self):
+        private_set = self.root / "private"
+        private_set.mkdir()
+        (private_set / "events.json").write_text('{"events": {}}')
+        self.assertEqual(rooms.available_sets(self.root), ["default", "private"])
+        rooms.activate_set("private", self.root)
+        self.assertEqual((self.root / "active.txt").read_text(), "private\n")
+        self.assertEqual((private_set / "events.json").read_text(), '{"events": {}}')
+        with self.assertRaises(FileNotFoundError):
+            rooms.activate_set("missing", self.root)
+
     def test_settings_validation_and_default_merge(self):
         settings = rooms.load_settings("default", self.root)
         self.assertEqual(settings["speech"], self.settings["speech"] | {

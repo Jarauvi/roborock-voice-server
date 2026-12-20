@@ -93,6 +93,8 @@ Native setup creates or upgrades the virtual environment to Python 3.13 and
 reinstalls the project dependencies automatically. Piper and its selected
 voice model can also be installed from the setup menu. A few answers, one
 setup run, and the robot can get back to its important dust-related business.
+Choose **Select active voice set** in the setup menu to switch between the
+bundled English default and any existing custom sets.
 
 #### Linux
 

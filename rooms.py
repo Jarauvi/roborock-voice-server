@@ -39,6 +39,22 @@ def set_dir(name: str, sets_dir: Path = SETS_DIR) -> Path:
     return path
 
 
+def available_sets(sets_dir: Path = SETS_DIR) -> list[str]:
+    """Return voice sets that have an events definition and can be activated."""
+    if not sets_dir.is_dir():
+        return []
+    return sorted(path.name for path in sets_dir.iterdir()
+                  if path.is_dir() and (path / "events.json").is_file())
+
+
+def activate_set(name: str, sets_dir: Path = SETS_DIR) -> str:
+    """Select an existing voice set without modifying any of its files."""
+    if name not in available_sets(sets_dir):
+        raise FileNotFoundError(f"unknown voice set {name!r}")
+    (sets_dir / "active.txt").write_text(name + "\n")
+    return name
+
+
 def rooms_file(name: str, sets_dir: Path = SETS_DIR) -> Path:
     return set_dir(name, sets_dir) / "rooms.json"
 
