@@ -1,12 +1,12 @@
 # 🔊 Roborock Voice Server
 
-[![MIT License](https://img.shields.io/github/license/Jarauvi/roborock-voice-server?label=license)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/Jarauvi/roborock-voice-server?display_name=tag)](https://github.com/Jarauvi/roborock-voice-server/releases/latest)
-[![Release date](https://img.shields.io/github/release-date/Jarauvi/roborock-voice-server)](https://github.com/Jarauvi/roborock-voice-server/releases)
+[![MIT License](https://img.shields.io/github/license/Jarauvi/roborock-voice-server?label=license&cacheSeconds=300)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/Jarauvi/roborock-voice-server?display_name=tag&cacheSeconds=300)](https://github.com/Jarauvi/roborock-voice-server/releases/latest)
+[![Release date](https://img.shields.io/github/release-date/Jarauvi/roborock-voice-server?cacheSeconds=300)](https://github.com/Jarauvi/roborock-voice-server/releases)
 [![Python 3.13+](https://img.shields.io/badge/python-3.13%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20Docker-2496ED?logo=docker&logoColor=white)](#-get-started)
-[![GitHub stars](https://img.shields.io/github/stars/Jarauvi/roborock-voice-server?style=social)](https://github.com/Jarauvi/roborock-voice-server/stargazers)
-[![Last commit](https://img.shields.io/github/last-commit/Jarauvi/roborock-voice-server)](https://github.com/Jarauvi/roborock-voice-server/commits/main)
+[![GitHub stars](https://img.shields.io/github/stars/Jarauvi/roborock-voice-server?style=social&cacheSeconds=300)](https://github.com/Jarauvi/roborock-voice-server/stargazers)
+[![Last commit](https://img.shields.io/github/last-commit/Jarauvi/roborock-voice-server?cacheSeconds=300)](https://github.com/Jarauvi/roborock-voice-server/commits/main)
 
 <p align="center">
   <img src="docs/assets/roborock-voice-server-banner.png" alt="A robot vacuum with teal sound waves, representing custom voice announcements">
