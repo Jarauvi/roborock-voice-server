@@ -71,6 +71,86 @@ class OutputResolutionTest(unittest.TestCase):
         self.assertEqual(resolved["kind"], "none")
         self.assertTrue(resolved["disabled"])
 
+    def test_set_selection_falls_back_to_first_available_set(self):
+        (self.root / "active.txt").write_text("missing\n")
+        self.assertEqual(rooms.active_set_name(self.root), "default")
+        (self.root / "active.txt").write_text("default\n")
+        self.assertEqual(rooms.active_set_name(self.root), "default")
+
+    def test_set_paths_reject_unknown_and_path_escape(self):
+        for name in ("absent", "../outside", str(self.root.parent / "outside")):
+            with self.subTest(name=name), self.assertRaises(FileNotFoundError):
+                rooms.set_dir(name, self.root)
+        with self.assertRaises(FileNotFoundError):
+            rooms.active_set_name(self.root / "empty")
+
+    def test_settings_validation_and_default_merge(self):
+        settings = rooms.load_settings("default", self.root)
+        self.assertEqual(settings["speech"], self.settings["speech"] | {
+            "engine": "piper-local", "voice": "model.onnx"})
+        for value in ({"speech": {}, "text_generation": {}, "extra": {}},
+                      {"speech": [], "text_generation": {}}):
+            self.write("settings.json", value)
+            with self.assertRaises(ValueError):
+                rooms.load_settings("default", self.root)
+
+    def test_room_and_event_json_validation(self):
+        self.write("rooms.json", {"unexpected": {}})
+        with self.assertRaises(ValueError):
+            rooms.load_rooms("default", self.root)
+        self.write("events.json", {"events": []})
+        with self.assertRaises(ValueError):
+            rooms.load_events_raw("default", self.root)
+
+    def test_save_and_update_round_trip(self):
+        rooms.save_settings(self.settings, "default", self.root)
+        rooms.save_rooms({"rooms": {"7": {"name": "Kitchen"}}, "ignored": True},
+                         "default", self.root)
+        self.assertEqual(rooms.load_rooms("default", self.root),
+                         {"rooms": {"7": {"name": "Kitchen"}}})
+        result = rooms.update_event("battery_low", {"thresholds": [20], "tts": ["Low!"]},
+                                    "default", self.root)
+        self.assertEqual(result["thresholds"], [20])
+        room = rooms.update_room(7, {"name": "Kitchenette", "events": {
+            "room_entered": {"tts": ["Here!"]}}}, "default", self.root)
+        self.assertEqual(room["name"], "Kitchenette")
+
+    def test_obstacle_type_resolution_falls_back_to_default(self):
+        self.events = {"events": {"obstacle_detected": {
+            "enabled": True,
+            "default": {"tts": ["I found something."]},
+            "by_type": {"type_1": {"tts": ["Cable alert."]}},
+        }}}
+        self.write("events.json", self.events)
+        typed = rooms.resolve_event_announcement(
+            "obstacle_detected", "default", {"type": 1}, self.root, ["type_1"])
+        fallback = rooms.resolve_event_announcement(
+            "obstacle_detected", "default", {"type": 2}, self.root, ["type_2"])
+        self.assertEqual(typed["text"], "Cable alert.")
+        self.assertEqual(typed["obstacle_type"], "type_1")
+        self.assertEqual(fallback["text"], "I found something.")
+
+    def test_room_local_audio_wins_over_global_and_global_ai_is_inherited(self):
+        self.write("events.json", {"events": {"room_entered": {
+            "ai": ["Say hello"], "tts": ["Global greeting"]}}})
+        self.write("rooms.json", {"rooms": {"7": {"name": "Kitchen", "events": {
+            "room_entered": {"tts": ["Welcome to the kitchen"]}}}}})
+        resolved = rooms.resolve_room_announcement(7, "room_entered", name="default",
+                                                    sets_dir=self.root)
+        self.assertEqual(resolved["kind"], "ai")
+        self.assertEqual(resolved["context"]["room_name"], "Kitchen")
+        self.assertEqual(resolved["fallbacks"][0]["text"], "Welcome to the kitchen")
+
+    def test_missing_clip_is_filtered_and_prompt_template_can_be_fallback(self):
+        self.events = {"events": {"pause": {
+            "audio": ["missing.wav", "../escape.wav"], "ai": []}}}
+        self.settings["text_generation"]["prompt_template"] = "Announce {event}."
+        self.write("events.json", self.events)
+        self.write("settings.json", self.settings)
+        resolved = rooms.resolve_event_announcement("pause", "default", sets_dir=self.root)
+        self.assertEqual(resolved["kind"], "ai")
+        self.assertEqual(resolved["ai_prompt"], "Announce {event}.")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -53,6 +53,50 @@ class OptionalStatusEventsTest(unittest.TestCase):
         self.assertEqual(result, [])
 
 
+class OptionalEventConfigTest(unittest.TestCase):
+    def test_load_config_maps_enabled_events_and_idle_policy(self):
+        events = {
+            "battery_low": {"enabled": True, "thresholds": [20, 10]},
+            "docked": {"enabled": True},
+            "charging_complete": {"enabled": True},
+            "cleaning_milestone": {"enabled": True, "thresholds": {
+                "minutes": [30], "area_m2": [20]}},
+            "cleaning_power_changed": {"enabled": True},
+            "obstacle_detected": {"enabled": True, "minimum_confidence": 71},
+            "idle_monologue": {"enabled": True, "minimum_interval_minutes": 3,
+                               "maximum_interval_minutes": 8, "max_per_job": 1,
+                               "remember_events": True, "memory_days": 5,
+                               "proximity_radius": 300},
+        }
+        with patch("rooms.active_set_name", return_value="default"), \
+             patch("rooms.load_events_raw", return_value=events):
+            config = optional_events.load_config()
+        self.assertEqual(config["battery_below"], [20, 10])
+        self.assertTrue(config["docked"])
+        self.assertTrue(config["charging_complete"])
+        self.assertEqual(config["cleaning_progress"]["minutes"], [30])
+        self.assertTrue(config["fan_power_changed"])
+        self.assertEqual(config["obstacle_min_confidence"], 71)
+        self.assertEqual(config["idle_monologue"]["proximity_radius"], 300)
+
+    def test_load_config_validates_obstacle_and_idle_constraints(self):
+        for event, expected in (
+            ({"obstacle_detected": {"enabled": True, "minimum_confidence": 101}},
+             "obstacle_min_confidence"),
+            ({"idle_monologue": {"enabled": True, "minimum_interval_minutes": 0}},
+             "idle_monologue intervals"),
+            ({"idle_monologue": {"enabled": True, "memory_days": 31}},
+             "memory_days"),
+            ({"idle_monologue": {"enabled": True, "proximity_radius": -1}},
+             "proximity_radius"),
+        ):
+            with self.subTest(event=event), \
+                 patch("rooms.active_set_name", return_value="default"), \
+                 patch("rooms.load_events_raw", return_value=event), \
+                 self.assertRaisesRegex(ValueError, expected):
+                optional_events.load_config()
+
+
 class RecentEventMemoryTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

@@ -22,6 +22,16 @@ def make_wav(sample_rate=8000, frames=800):
     return Path(handle.name)
 
 
+def make_ogg(seconds=1, sample_rate=8000):
+    audio = bytearray(96)
+    audio[0:4] = b"OggS"
+    audio[20:27] = b"\x01vorbis"
+    audio[32:36] = sample_rate.to_bytes(4, "little")
+    audio[60:64] = b"OggS"
+    audio[66:74] = (seconds * sample_rate).to_bytes(8, "little")
+    return bytes(audio)
+
+
 class ControlTest(unittest.IsolatedAsyncioTestCase):
     async def control(self, *replies):
         self.rpc = AsyncMock(side_effect=replies)
@@ -257,6 +267,61 @@ class StatusPushTest(unittest.TestCase):
         data = {"102": json.dumps({"id": 42, "result": [{"state": 18}]})}
         self.assertIsNone(roborock_voice_server.matching_reply(packet(data), 99))
         self.assertEqual(roborock_voice_server.matching_reply(packet(data), 42).data, [{"state": 18}])
+
+    def test_bad_packets_and_transient_error_callback(self):
+        from types import SimpleNamespace
+        errors = []
+        protocol = roborock_voice_server.Protocol.RPC_RESPONSE
+        malformed = SimpleNamespace(protocol=protocol, payload=b"{")
+        self.assertIsNone(roborock_voice_server.matching_reply(malformed, 1, errors.append))
+        push = SimpleNamespace(protocol=protocol, payload=b'{"dps":{"120":"9"}}')
+        self.assertIsNone(roborock_voice_server.matching_reply(push, 1, errors.append))
+        self.assertEqual(errors, [9])
+        other = SimpleNamespace(protocol=protocol, payload=b'{"dps":[]}')
+        self.assertIsNone(roborock_voice_server.matching_reply(other, 1))
+
+
+class PlaybackGuardTest(unittest.IsolatedAsyncioTestCase):
+    async def test_quiet_and_outdated_state_skip_without_playing(self):
+        audio = make_ogg()
+        rpc = AsyncMock(side_effect=[{"dnd_enabled": 1},
+                                     {"dnd_enabled": 0, "state": 5, "error_code": 0}])
+        with (patch.object(roborock_voice_server, "prepare_message", AsyncMock(return_value={})),
+              patch.object(roborock_voice_server, "volume", AsyncMock())):
+            quiet = await roborock_voice_server.play_boosted(rpc, audio)
+            stale = await roborock_voice_server.play_boosted(
+                rpc, audio, expected={"state": 10, "error_code": 0})
+        self.assertEqual(quiet, "Skipped during quiet hours")
+        self.assertEqual(stale, "Skipped outdated prompt")
+        self.assertFalse(any(call.args[0] == "play_audio" for call in rpc.await_args_list))
+
+    async def test_positioning_guard_and_invalid_volume(self):
+        audio = make_ogg()
+        rpc = AsyncMock(return_value={"dnd_enabled": 0, "state": 5, "error_code": 0,
+                                      "is_locating": 0})
+        with (patch.object(roborock_voice_server, "prepare_message", AsyncMock(return_value={})),
+              patch.object(roborock_voice_server, "volume", AsyncMock())):
+            result = await roborock_voice_server.play_boosted(
+                rpc, audio, positioning=True,
+                expected={"state": 5, "error_code": 0})
+            with self.assertRaises(ValueError):
+                await roborock_voice_server.play_boosted(rpc, audio, volume_level=True)
+        self.assertEqual(result, "Skipped completed positioning")
+
+    async def test_fake_rpc_play_failure_still_restores_muted_volume(self):
+        audio = make_ogg()
+        rpc = AsyncMock(side_effect=[{"dnd_enabled": 0, "state": 8, "error_code": 0},
+                                     OSError("fake RPC failure")])
+        levels = []
+
+        async def fake_volume(_, level):
+            levels.append(level)
+
+        with (patch.object(roborock_voice_server, "prepare_message", AsyncMock(return_value={})),
+              patch.object(roborock_voice_server, "volume", fake_volume)):
+            with self.assertRaisesRegex(OSError, "fake RPC failure"):
+                await roborock_voice_server.play_boosted(rpc, audio, volume_level=65)
+        self.assertEqual(levels, [65, 0])
 
 
 class RoomCycleTest(unittest.IsolatedAsyncioTestCase):

@@ -13,4 +13,4 @@ source =
 [report]
 show_missing = True
 skip_covered = False
-fail_under = 55
+fail_under = 65

@@ -1,6 +1,7 @@
 import unittest
 from collections import deque
 from contextlib import asynccontextmanager
+import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -87,6 +88,105 @@ class PreviewHttpTest(unittest.IsolatedAsyncioTestCase):
             response = await voice_service.handle_set_volume(request)
         volume.assert_awaited_once_with(rpc, 40)
         self.assertEqual(response.body, b'{"volume": 40}')
+
+
+class ApiConfigRoutesTest(unittest.IsolatedAsyncioTestCase):
+    async def test_events_route_adds_clip_metadata_and_redacts_keys(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "clips.json").write_text('{"beep.wav":{"text":"Beep"}}')
+            data = {"home": {"audio": ["beep.wav"], "key": "secret"}}
+            with (patch.object(voice_service, "active_set_name", return_value="default"),
+                  patch.object(voice_service, "set_dir", return_value=root),
+                  patch.object(voice_service.rooms, "load_events_raw", return_value=data)):
+                response = await voice_service.handle_events(None)
+        self.assertIn(b'"text": "Beep"', response.body)
+        self.assertIn(b'"key": "<configured>"', response.body)
+
+    async def test_rooms_and_event_update_routes(self):
+        request = SimpleNamespace(match_info={"event": "home"},
+                                  json=AsyncMock(return_value={"tts": ["Going home"]}))
+        with (patch.object(voice_service, "active_set_name", return_value="default"),
+              patch.object(voice_service.rooms, "update_event", return_value={"tts": ["Going home"]}) as update,
+              patch.object(voice_service.rooms, "load_rooms", return_value={"rooms": {}})):
+            updated = await voice_service.handle_update_event(request)
+            listed = await voice_service.handle_rooms(None)
+        update.assert_called_once_with("home", {"tts": ["Going home"]})
+        self.assertIn(b'"event": "home"', updated.body)
+        self.assertIn(b'"rooms": {}', listed.body)
+
+    async def test_map_rooms_route_uses_mocked_rpc_and_filters_selected_map(self):
+        rpc = AsyncMock(side_effect=[{"map_status": 28}, [{"map_info": [
+            {"map_flag": 6, "rooms": [{"id": 99, "name": "Other"}]},
+            {"map_flag": 7, "rooms": [{"id": 2, "name": "Kitchen"}]},
+        ]}]])
+
+        @asynccontextmanager
+        async def fake_connect():
+            yield rpc, None
+
+        with patch.object(voice_service, "connect", fake_connect):
+            response = await voice_service.handle_map_rooms(None)
+        self.assertEqual(response.body,
+                         b'{"map_id": 7, "rooms": [{"id": 2, "name": "Kitchen"}]}')
+
+    async def test_robot_status_gathers_status_volume_and_sound(self):
+        rpc = AsyncMock(side_effect=[{"state": 8}, 30, {"language": "en"}])
+        with patch.object(voice_service, "active_set_name", return_value="default"):
+            result = await voice_service.robot_status(rpc)
+        self.assertEqual(result["status"], {"state": 8})
+        self.assertEqual(result["volume"], 30)
+        self.assertEqual(result["sound"], {"language": "en"})
+        self.assertEqual(rpc.await_count, 3)
+
+    async def test_play_route_honors_quiet_hours_without_preparing_audio(self):
+        request = SimpleNamespace(json=AsyncMock(return_value={"event": "home"}))
+        rpc = AsyncMock(return_value={"dnd_enabled": 1})
+
+        @asynccontextmanager
+        async def fake_connect():
+            yield rpc, None
+
+        with (patch.object(voice_service, "connect", fake_connect),
+              patch.object(voice_service, "resolve_request", return_value={
+                  "event": "home", "kind": "text", "set": "default"}),
+              patch.object(voice_service, "play_resolved", AsyncMock(
+                  side_effect=AssertionError("quiet hours must skip")))):
+            response = await voice_service.handle_play(request)
+        self.assertIn(b'"reason": "quiet hours"', response.body)
+        self.assertEqual(rpc.await_args.args[0], "get_status")
+
+    async def test_announce_skips_empty_and_quiet_announcements(self):
+        empty_request = SimpleNamespace(json=AsyncMock(return_value={"event": "home"}))
+        with patch.object(voice_service, "resolve_request", return_value={
+                "kind": "none", "event": "home"}):
+            empty = await voice_service.handle_announce(empty_request)
+        self.assertIn(b'"reason": "no output configured"', empty.body)
+
+        quiet_request = SimpleNamespace(json=AsyncMock(return_value={"event": "home"}))
+        rpc = AsyncMock(return_value={"dnd_enabled": 1})
+
+        @asynccontextmanager
+        async def fake_connect():
+            yield rpc, None
+
+        with (patch.object(voice_service, "connect", fake_connect),
+              patch.object(voice_service, "resolve_request", return_value={
+                  "kind": "audio", "event": "home", "set": "default"}),
+              patch.object(voice_service, "play_resolved", AsyncMock(
+                  side_effect=AssertionError("quiet hours must skip")))):
+            quiet = await voice_service.handle_announce(quiet_request)
+        self.assertIn(b'"reason": "quiet hours"', quiet.body)
+
+    async def test_room_update_route_redacts_returned_secrets(self):
+        request = SimpleNamespace(match_info={"room_id": "7"},
+                                  json=AsyncMock(return_value={"name": "Kitchen"}))
+        with (patch.object(voice_service, "active_set_name", return_value="default"),
+              patch.object(voice_service.rooms, "update_room", return_value={
+                  "name": "Kitchen", "api_key": "secret"}) as update):
+            response = await voice_service.handle_update_room(request)
+        update.assert_called_once_with(7, {"name": "Kitchen"})
+        self.assertIn(b'"api_key": "<configured>"', response.body)
 
     async def test_preview_returns_mocked_tts_wav_without_robot_connection(self):
         wav = b"RIFF\x04\x00\x00\x00WAVE"
