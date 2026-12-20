@@ -20,6 +20,7 @@ class MapEventTracker:
         self.room_id = None
         self.obstacles = set()
         self.seeded = False
+        self.location = {}
 
     @staticmethod
     def room_names(maps_response, current_map):
@@ -51,6 +52,14 @@ class MapEventTracker:
 
         result = []
         room_id = data.vacuum_room
+        position = data.vacuum_position
+        self.location = {"map_id": map_id}
+        if position is not None:
+            self.location.update({"x": position.x, "y": position.y})
+        if room_id is not None:
+            self.location["room_id"] = room_id
+            if room_names and room_id in room_names:
+                self.location["room_name"] = room_names[room_id]
         if room_id is not None:
             if self.room_id is not None and room_id != self.room_id:
                 if room_cleaning:
@@ -58,10 +67,12 @@ class MapEventTracker:
                     result.append(Announcement("room_cleaned", "", {
                         "map_id": map_id, "room_id": self.room_id,
                         "room_name": previous_name, "inferred": True,
+                        **({"x": position.x, "y": position.y} if position is not None else {}),
                     }))
                 room_name = (room_names or {}).get(room_id, f"room {room_id}")
                 result.append(Announcement("room_entered", "", {
                     "map_id": map_id, "room_id": room_id, "room_name": room_name,
+                    **({"x": position.x, "y": position.y} if position is not None else {}),
                 }))
             self.room_id = room_id
 
@@ -77,7 +88,7 @@ class MapEventTracker:
             description = details.description or f"tunnistamaton este ({details.type})"
             confidence = details.confidence_level
             obstacle_context = {
-                "type": details.type, "description": description,
+                "map_id": map_id, "type": details.type, "description": description,
                 "confidence": confidence, "photo_id": details.photo_name,
                 "x": obstacle.x, "y": obstacle.y,
             }

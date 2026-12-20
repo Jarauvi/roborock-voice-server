@@ -436,13 +436,14 @@ def configure_optional_events(set_name, sets_dir):
         "max_per_job": 2,
         "remember_events": False,
         "memory_days": 7,
+        "proximity_radius": 1000,
         "audio": [],
         "tts": [
             "Just me, the floor, and an unreasonable amount of dust.",
             "I wonder if the furniture notices how hard I work. Probably not.",
         ],
         "ai": [
-            "Offer one brief, playful idle thought while cleaning. If recent_detections lists an earlier object, you may make a light callback to it. Treat that list as the only evidence, do not claim new detections, and keep it under 20 words. Context: {context}"
+            "Offer one brief, playful idle thought while cleaning. Use recent_memories for a nearby callback to an earlier robot event when useful. Treat it as the only evidence, and keep it under 20 words. Context: {context}"
         ],
     })
     if not isinstance(idle, dict):
@@ -453,12 +454,13 @@ def configure_optional_events(set_name, sets_dir):
     idle.setdefault("max_per_job", 2)
     idle.setdefault("remember_events", False)
     idle.setdefault("memory_days", 7)
+    idle.setdefault("proximity_radius", 1000)
     idle.setdefault("audio", [])
     idle.setdefault("tts", ["Just me, the floor, and an unreasonable amount of dust."])
     idle.setdefault("ai", [])
     if not idle["ai"]:
         idle["ai"] = [
-            "Offer one brief, playful idle thought while cleaning. If recent_detections lists an earlier object, you may make a light callback to it. Treat that list as the only evidence, do not claim new detections, and keep it under 20 words. Context: {context}"
+            "Offer one brief, playful idle thought while cleaning. Use recent_memories for a nearby callback to an earlier robot event when useful. Treat it as the only evidence, and keep it under 20 words. Context: {context}"
         ]
     obstacle = events.setdefault("obstacle_detected", {
         "enabled": False,
@@ -496,13 +498,14 @@ def configure_optional_events(set_name, sets_dir):
     idle["enabled"] = yes_no("Enable random idle monologues during cleaning",
                              idle.get("enabled") is True)
     idle["remember_events"] = yes_no(
-        "Remember recent detected objects for AI idle comments",
+        "Remember recent robot events for AI idle comments",
         idle.get("remember_events") is True)
     for key, label, default in (
             ("minimum_interval_minutes", "Minimum idle-monologue interval in minutes", 8),
             ("maximum_interval_minutes", "Maximum idle-monologue interval in minutes", 15),
             ("max_per_job", "Maximum idle monologues per cleaning job", 2),
-            ("memory_days", "Days to retain detected-object memories (1-30)", 7)):
+            ("memory_days", "Days to retain event memories (1-30)", 7),
+            ("proximity_radius", "Nearby memory radius in raw map units (0 disables location matching)", 1000)):
         value = ask(label, str(idle.get(key, default)))
         try:
             idle[key] = int(value)
@@ -511,8 +514,9 @@ def configure_optional_events(set_name, sets_dir):
     if (idle["minimum_interval_minutes"] < 1
             or idle["maximum_interval_minutes"] < idle["minimum_interval_minutes"]
             or idle["max_per_job"] < 0
-            or not 1 <= idle["memory_days"] <= 30):
-        raise ValueError("Idle intervals must be >= 1 and ordered, max per job >= 0, and memory retention 1-30 days")
+            or not 1 <= idle["memory_days"] <= 30
+            or idle["proximity_radius"] < 0):
+        raise ValueError("Idle intervals must be >= 1 and ordered, max per job >= 0, memory retention 1-30 days, and proximity radius >= 0")
     obstacle["enabled"] = yes_no(
         "Announce detected objects", obstacle.get("enabled") is True)
     confidence = ask("Minimum obstacle confidence to announce (0-100; 0 includes all)",

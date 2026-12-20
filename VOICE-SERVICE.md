@@ -414,7 +414,7 @@ announcements are also opt-in through `obstacle_detected.enabled`.
     "charging_complete": {"enabled": false, "audio": [], "tts": [], "ai": []},
     "cleaning_milestone": {"enabled": false, "thresholds": {"area_m2": [], "minutes": []}, "audio": [], "tts": [], "ai": []},
     "cleaning_power_changed": {"enabled": false, "audio": [], "tts": [], "ai": []},
-    "idle_monologue": {"enabled": false, "minimum_interval_minutes": 8, "maximum_interval_minutes": 15, "max_per_job": 2, "remember_events": false, "memory_days": 7, "audio": [], "tts": [], "ai": []},
+    "idle_monologue": {"enabled": false, "minimum_interval_minutes": 8, "maximum_interval_minutes": 15, "max_per_job": 2, "remember_events": false, "memory_days": 7, "proximity_radius": 1000, "audio": [], "tts": [], "ai": []},
     "obstacle_detected": {"enabled": false, "minimum_confidence": 0, "default": {"audio": [], "tts": [], "ai": []}, "by_type": {}}
   }
 }
@@ -442,11 +442,14 @@ announcements are also opt-in through `obstacle_detected.enabled`.
   `minimum_interval_minutes`, `maximum_interval_minutes`, and `max_per_job`.
   Each interval is randomized within the configured range, with a cap per
   cleaning job. Monologues wait behind status and queued optional events and
-  respect quiet hours. Set `remember_events: true` to keep recent map-reported
-  object descriptions and room details locally in
-  `ROBOROCK_VOICE_DATA_DIR/event-memory.json`; `memory_days` controls retention
-  (1–30 days). No camera images or photo IDs are stored. AI receives a concise
-  prior-detection summary through the `recent_detections` event context field.
+  respect quiet hours. Set `remember_events: true` to keep recent monitor events
+  locally in `ROBOROCK_VOICE_DATA_DIR/event-memory.json`, including errors,
+  room transitions, and map-reported objects. Entries include timestamps and
+  map coordinates/room when available; `memory_days` controls retention
+  (1–30 days). No camera images or photo IDs are stored. `proximity_radius`
+  selects memories near the robot's current coordinates on the same map, so
+  returning to a remembered spot can prompt a callback. Set it to `0` to
+  disable location matching. AI receives the summary as `recent_memories`.
 
 The emitted event keys are `battery_low`, `docked`, `charging_complete`,
 `cleaning_milestone`, and `cleaning_power_changed`. They still need a configured

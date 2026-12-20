@@ -148,7 +148,8 @@ The root contains one `events` object. Each event value uses this shape:
 | `minimum_confidence` | number 0–100 | Obstacle announcement confidence filter. |
 | `default`, `by_type` | objects | Default and typed output entries for `obstacle_detected`. |
 | `minimum_interval_minutes`, `maximum_interval_minutes`, `max_per_job` | integers | Idle monologue schedule and per-cleaning-job limit. |
-| `remember_events`, `memory_days` | boolean, integer | Store recent map-reported object detections for AI idle comments; memory is off by default and limited to 1–30 days. |
+| `remember_events`, `memory_days` | boolean, integer | Store recent monitor events for AI idle comments; memory is off by default and limited to 1–30 days. |
+| `proximity_radius` | non-negative integer | Match stored events within this raw map-coordinate radius on the same map; `0` disables location matching. |
 
 No `strategy` field is needed. The fixed fallback order is AI, then TTS, then
 audio. For example, a prewritten TTS line falls back to audio if the speech
@@ -235,9 +236,10 @@ monitor feature, also disabled by default:
       "max_per_job": 2,
       "remember_events": false,
       "memory_days": 7,
+      "proximity_radius": 1000,
       "audio": [],
       "tts": ["Just me, the floor, and an unreasonable amount of dust."],
-      "ai": ["Use recent_detections from context for a brief, playful callback to a prior object when useful. Treat it as the only evidence."]
+      "ai": ["Use recent_memories for a nearby callback to a prior robot event when useful. Treat them as the only evidence."]
     }
   }
 }
@@ -249,12 +251,17 @@ cleaning job. Set the limit to `0` to silence them without disabling the
 configuration. The scheduler waits for active cleaning, avoids quiet hours,
 and lets ordinary status and queued optional events go first. Its output uses
 the normal AI → TTS → audio fallback order. `remember_events: true` stores
-map-reported object descriptions, confidence, room, and timestamp locally in
-`ROBOROCK_VOICE_DATA_DIR/event-memory.json`; `memory_days` controls which
-recent entries can be used and removes older entries. It stores no photos or
-photo IDs. AI receives a short summary as `recent_detections` in the event
-context, so it can refer back to a reported object without pretending it saw
-anything the map did not report.
+notable monitor events, including errors, room transitions, and map-reported
+objects, locally in `ROBOROCK_VOICE_DATA_DIR/event-memory.json`. Entries record
+event, timestamp, and coordinates and room when available; `memory_days`
+controls retention and prunes older entries. It stores no photos or photo IDs.
+When current map coordinates are available, only events within
+`proximity_radius` of the robot on the same map are supplied for AI context.
+That makes each remembered event's coordinates the center of a small recall
+area. If no memory is nearby, AI is told that none are nearby. When the current
+position is unavailable, or `proximity_radius` is `0`, the server supplies
+recent events without location filtering. The `recent_memories` context field
+gives AI a short factual summary.
 
 ## `rooms.json`
 

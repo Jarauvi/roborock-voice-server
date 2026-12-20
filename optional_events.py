@@ -45,6 +45,7 @@ def load_config(name=None):
             "max_per_job": idle.get("max_per_job", 2),
             "remember_events": idle.get("remember_events") is True,
             "memory_days": idle.get("memory_days", 7),
+            "proximity_radius": idle.get("proximity_radius", 1000),
         },
     }
     minimum = value.get("obstacle_min_confidence", 0)
@@ -52,20 +53,22 @@ def load_config(name=None):
             or not 0 <= minimum <= 100):
         raise ValueError("obstacle_min_confidence must be a number from 0 to 100")
     idle = value["idle_monologue"]
-    low, high, count, days = (idle["minimum_interval_minutes"],
+    low, high, count, days, radius = (idle["minimum_interval_minutes"],
                               idle["maximum_interval_minutes"], idle["max_per_job"],
-                              idle["memory_days"])
+                              idle["memory_days"], idle["proximity_radius"])
     if (isinstance(low, bool) or not isinstance(low, Real) or low < 1
             or isinstance(high, bool) or not isinstance(high, Real) or high < low
             or isinstance(count, bool) or not isinstance(count, int) or count < 0):
         raise ValueError("idle_monologue intervals must be >= 1 minute and ordered; max_per_job must be >= 0")
     if isinstance(days, bool) or not isinstance(days, int) or not 1 <= days <= 30:
         raise ValueError("idle_monologue.memory_days must be a whole number from 1 to 30")
+    if isinstance(radius, bool) or not isinstance(radius, int) or radius < 0:
+        raise ValueError("idle_monologue.proximity_radius must be a non-negative integer")
     return value
 
 
 class RecentEventMemory:
-    """Keep a small local history of map-reported objects for AI context."""
+    """Keep a small local history of monitor events for AI context."""
 
     PATH = runtime_paths.DATA_DIR / "event-memory.json"
     MAX_ENTRIES = 50
@@ -100,40 +103,93 @@ class RecentEventMemory:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(json.dumps(entries, indent=2, ensure_ascii=False) + "\n")
 
-    def record(self, event, context, *, room_id=None, room_name=None, retention_days=7):
-        if event != "obstacle_detected":
+    @staticmethod
+    def _summary(event, context):
+        if event == "obstacle_detected":
+            label = f"detected {context.get('description') or 'an unknown object'}"
+            confidence = context.get("confidence")
+            if isinstance(confidence, Real):
+                label += f" ({confidence}% confidence)"
+            return label
+        if event.startswith("error"):
+            code = context.get("error_code")
+            return f"encountered {event.replace('_', ' ')}" + (f" (code {code})" if code else "")
+        if event == "room_entered":
+            return f"entered {context.get('room_name') or 'a room'}"
+        if event == "room_cleaned":
+            return f"finished cleaning {context.get('room_name') or 'a room'}"
+        return event.replace("_", " ")
+
+    def record(self, event, context, *, location=None, retention_days=7):
+        remembered = {
+            "room_entered", "room_cleaned", "obstacle_detected", "bin_out", "bin_in",
+            "pause", "resume_clean", "start", "clean_finish", "room_complete",
+            "zone_complete", "home", "charging", "charging_complete", "docked",
+            "battery_low", "cleaning_milestone", "cleaning_power_changed",
+            "positioning", "goto", "goto_complete",
+        }
+        if event not in remembered and not event.startswith("error"):
             return
+        context = context if isinstance(context, dict) else {}
+        location = location if isinstance(location, dict) else {}
         item = {
             "time": datetime.now().astimezone().isoformat(timespec="seconds"),
-            "description": str(context.get("description") or "unknown object")[:120],
-            "type": context.get("type"),
-            "confidence": context.get("confidence"),
-            "room_id": room_id,
-            "room_name": room_name,
+            "event": event,
+            "summary": self._summary(event, context)[:200],
+            "map_id": context.get("map_id", location.get("map_id")),
+            "x": context.get("x", location.get("x")),
+            "y": context.get("y", location.get("y")),
+            "room_id": context.get("room_id", location.get("room_id")),
+            "room_name": context.get("room_name", location.get("room_name")),
         }
+        for key in ("description", "type", "confidence", "error_code", "battery",
+                    "metric", "value", "threshold", "fan_power"):
+            value = context.get(key)
+            if isinstance(value, str | int | float | bool | type(None)):
+                item[key] = value
         entries = self._within_days(self._load(), retention_days)
         entries.append(item)
         self._save(entries[-self.MAX_ENTRIES:])
 
-    def summary(self, days=7, limit=5):
+    def summary(self, days=7, limit=5, *, location=None, proximity_radius=0):
         entries = self._within_days(self._load(), days)
         recent = [(datetime.fromisoformat(item["time"]), item) for item in entries]
         if entries != self._load():
             self._save(entries[-self.MAX_ENTRIES:])
-        recent = recent[-limit:]
-        if not recent:
-            return "No recent map-reported object detections are stored."
+        location = location if isinstance(location, dict) else {}
+        x, y = location.get("x"), location.get("y")
+        map_id = location.get("map_id")
+        nearby = []
+        has_position = (proximity_radius > 0 and isinstance(x, Real)
+                        and isinstance(y, Real) and map_id is not None)
+        if has_position:
+            for when, item in recent:
+                if item.get("map_id") != map_id:
+                    continue
+                px, py = item.get("x"), item.get("y")
+                if not isinstance(px, Real) or not isinstance(py, Real):
+                    continue
+                distance = ((x - px) ** 2 + (y - py) ** 2) ** 0.5
+                if distance <= proximity_radius:
+                    nearby.append((when, item, distance))
+        selected = ([(when, item) for when, item, _ in
+                     sorted(nearby, key=lambda match: match[2])[:limit]]
+                    if has_position else recent[-limit:])
+        if not selected:
+            if has_position:
+                return "No recent robot events near the current map position."
+            return "No recent robot events are stored."
         lines = []
         today = datetime.now().astimezone().date()
-        for when, item in recent:
+        for when, item in selected:
             age = (today - when.astimezone().date()).days
             when_text = "today" if age == 0 else "yesterday" if age == 1 else f"{age} days ago"
             place = item.get("room_name")
-            confidence = item.get("confidence")
-            detail = f", {confidence}% confidence" if isinstance(confidence, Real) else ""
             location = f" in {place}" if isinstance(place, str) and place else ""
-            lines.append(f"{when_text}: {item.get('description', 'unknown object')}{location}{detail}")
-        return "; ".join(lines)
+            item_text = item.get("summary", item.get("event", "unknown event"))
+            lines.append(f"{when_text}: {item_text}{location}")
+        label = "Events near this map position" if nearby else "Recent robot events"
+        return f"{label}: " + "; ".join(lines)
 
 
 def _thresholds(values):

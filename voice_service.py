@@ -67,6 +67,17 @@ def enqueue_optional(queue, announcement):
     queue.append(announcement)
 
 
+def remember_monitor_event(memory, optional_config, event, context=None, location=None):
+    idle_config = optional_config.get("idle_monologue", {}) if isinstance(optional_config, dict) else {}
+    if idle_config.get("remember_events") is not True:
+        return
+    try:
+        memory.record(event, context or {}, location=location,
+                      retention_days=idle_config.get("memory_days", 7))
+    except Exception as exc:
+        print(time.strftime("%H:%M:%S"), f"event memory write failed: {exc}", flush=True)
+
+
 def current_map_id(status: dict) -> int | None:
     map_status = status.get("map_status")
     return (map_status >> 2) if isinstance(map_status, int) else None
@@ -488,6 +499,7 @@ async def monitor():
     last_map_poll = 0.0
     last_maps_poll = 0.0
     last_status_log = None
+    latest_location = {}
     async with connect(on_error=faults.record) as (rpc, _), muted_session(rpc):
         print(time.strftime("%H:%M:%S"), "monitor started, set", active_set_name(), flush=True)
         while True:
@@ -526,12 +538,18 @@ async def monitor():
                 await volume(rpc, 0)
             previous = current
             if event:
+                context = {"error_code": current.get("error_code"),
+                           "battery": current.get("battery")}
+                remember_monitor_event(recent_memory, optional_config, event, context,
+                                       latest_location)
                 try:
                     await deliver_announcement(rpc, Announcement(event, "", {}), current)
                 except Exception as exc:
                     print(time.strftime("%H:%M:%S"), f"event {event} failed: {exc}", flush=True)
             elif pending_optional and not delay.pending:
                 announcement = pending_optional.popleft()
+                remember_monitor_event(recent_memory, optional_config, announcement.event,
+                                       announcement.data, latest_location)
                 try:
                     await deliver_announcement(rpc, announcement, current)
                 except Exception as exc:
@@ -543,15 +561,18 @@ async def monitor():
                 try:
                     idle_config = optional_config.get("idle_monologue", {})
                     try:
-                        memory_text = (recent_memory.summary(idle_config.get("memory_days", 7))
-                                       if idle_config.get("remember_events") is True
-                                       else "Recent event memory is disabled.")
+                        memory_text = (recent_memory.summary(
+                            idle_config.get("memory_days", 7),
+                            location=latest_location,
+                            proximity_radius=idle_config.get("proximity_radius", 1000),
+                        ) if idle_config.get("remember_events") is True
+                            else "Recent event memory is disabled.")
                     except Exception as exc:
                         print(time.strftime("%H:%M:%S"), f"event memory read failed: {exc}", flush=True)
                         memory_text = "Recent event memory is unavailable."
                     await deliver_announcement(
                         rpc, Announcement("idle_monologue", "", {
-                            "recent_detections": memory_text,
+                            "recent_memories": memory_text,
                         }), current)
                     idle_monologues.announced(optional_config, time.monotonic())
                 except Exception as exc:
@@ -574,9 +595,11 @@ async def monitor():
                                 room_names[int(room_key)] = room_entry["name"]
                             except (TypeError, ValueError):
                                 continue
-                    for announcement in map_events.update(
-                            map_bytes, map_id=map_id, room_names=room_names,
-                            room_cleaning=current.get("state") == State.segment_cleaning):
+                    map_announcements = map_events.update(
+                        map_bytes, map_id=map_id, room_names=room_names,
+                        room_cleaning=current.get("state") == State.segment_cleaning)
+                    latest_location = map_events.location or latest_location
+                    for announcement in map_announcements:
                         minimum = optional_config.get("obstacle_min_confidence", 0)
                         confidence = announcement.data.get("confidence")
                         if (announcement.event == "obstacle_detected" and minimum > 0
@@ -585,18 +608,9 @@ async def monitor():
                             print(time.strftime("%H:%M:%S"), "skipping low-confidence obstacle",
                                   confidence, "<", minimum, flush=True)
                             continue
-                        idle_config = optional_config.get("idle_monologue", {})
-                        if (announcement.event == "obstacle_detected"
-                                and idle_config.get("remember_events") is True):
-                            try:
-                                recent_memory.record(
-                                    announcement.event, announcement.data,
-                                    room_id=announcement.data.get("room_id"),
-                                    room_name=announcement.data.get("room_name"),
-                                    retention_days=idle_config.get("memory_days", 7),
-                                )
-                            except Exception as exc:
-                                print(time.strftime("%H:%M:%S"), f"event memory write failed: {exc}", flush=True)
+                        remember_monitor_event(recent_memory, optional_config,
+                                               announcement.event, announcement.data,
+                                               latest_location)
                         await deliver_announcement(rpc, announcement, current)
                 except Exception as exc:
                     print(time.strftime("%H:%M:%S"), f"map monitor failed: {exc}", flush=True)

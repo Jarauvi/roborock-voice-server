@@ -1081,13 +1081,14 @@
       "max_per_job": 2,
       "remember_events": false,
       "memory_days": 7,
+      "proximity_radius": 1000,
       "audio": [],
       "tts": [
         "Just me, the floor, and an unreasonable amount of dust.",
         "I wonder if the furniture notices how hard I work. Probably not."
       ],
       "ai": [
-        "Offer one brief, playful idle thought while cleaning. If recent_detections lists an earlier object, you may make a light callback to it. Treat that list as the only evidence, do not claim new detections, and keep it under 20 words. Context: {context}"
+        "Offer one brief, playful idle thought while cleaning. Use recent_memories for a nearby callback to an earlier robot event when useful. Treat it as the only evidence, and keep it under 20 words. Context: {context}"
       ]
     }
   }
