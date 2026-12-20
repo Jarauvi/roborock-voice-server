@@ -6,6 +6,8 @@ Active set: `voice-sets/active.txt`. Robot: S6 MaxV (a10), using the configured
 local-server or Roborock-cloud MQTT transport.
 Playback uses the V1 `play_audio` voice-message API (cipher suite 1, fresh
 `get_random_pkey`, AES-CBC Ogg Vorbis 16 kHz q8) — no firmware change.
+Roborock messages are limited to about 10 seconds (10.1 seconds after encoding);
+source WAV or TTS output over 10 seconds is sped up to about 9.8 seconds to fit.
 
 ## Run
 

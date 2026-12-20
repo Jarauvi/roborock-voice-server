@@ -218,6 +218,8 @@ Runtime locations can be changed with environment variables:
   still play its own prompts; occasionally it insists on having the last word.
   Timing and interruption depend on the robot.
 - Event and map details are limited to what the Roborock connection exposes.
+- Roborock voice messages are limited to about 10 seconds. Longer WAV or TTS
+  output is sped up to fit, so long announcements may sound faster.
 - Live camera access is unavailable through this integration.
 - Official cloud mode remains experimental; local server mode is the primary
   supported path.
