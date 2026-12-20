@@ -49,6 +49,10 @@ import server_config
 SETS_DIR = rooms.SETS_DIR
 ACTIVE_FILE = SETS_DIR / "active.txt"
 MAX_PENDING_OPTIONAL = 8
+MAP_POLLING_STATES = frozenset({
+    State.cleaning, State.spot_cleaning, State.zoned_cleaning,
+    State.segment_cleaning, State.going_to_target,
+})
 
 
 def enqueue_optional(queue, announcement):
@@ -65,6 +69,11 @@ def enqueue_optional(queue, announcement):
         dropped = queue[0]
         print(time.strftime("%H:%M:%S"), "dropping queued optional event", dropped.event, flush=True)
     queue.append(announcement)
+
+
+def map_announcement_allowed(state, event):
+    """Pin & Go reports newly detected objects, not room-progress events."""
+    return state != State.going_to_target or event == "obstacle_detected"
 
 
 def remember_monitor_event(memory, optional_config, event, context=None, location=None):
@@ -614,8 +623,7 @@ async def monitor():
                 except Exception as exc:
                     print(time.strftime("%H:%M:%S"), f"idle monologue failed: {exc}", flush=True)
 
-            if current.get("state") in (State.cleaning, State.spot_cleaning, State.zoned_cleaning,
-                                         State.segment_cleaning) and now - last_map_poll >= 15:
+            if current.get("state") in MAP_POLLING_STATES and now - last_map_poll >= 15:
                 last_map_poll = now
                 try:
                     if maps_response is None or now - last_maps_poll >= 300:
@@ -636,6 +644,8 @@ async def monitor():
                         room_cleaning=current.get("state") == State.segment_cleaning)
                     latest_location = map_events.location or latest_location
                     for announcement in map_announcements:
+                        if not map_announcement_allowed(current.get("state"), announcement.event):
+                            continue
                         minimum = optional_config.get("obstacle_min_confidence", 0)
                         confidence = announcement.data.get("confidence")
                         if (announcement.event == "obstacle_detected" and minimum > 0

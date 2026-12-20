@@ -37,6 +37,15 @@ class VoiceServiceHelpersTest(unittest.TestCase):
         voice_service.enqueue_optional(queue, Announcement("battery_low", "", {"battery": 10}))
         self.assertEqual(len(queue), 2)
 
+    def test_map_polling_supports_pin_and_go_objects_only(self):
+        self.assertIn(voice_service.State.going_to_target, voice_service.MAP_POLLING_STATES)
+        self.assertTrue(voice_service.map_announcement_allowed(
+            voice_service.State.going_to_target, "obstacle_detected"))
+        self.assertFalse(voice_service.map_announcement_allowed(
+            voice_service.State.going_to_target, "room_entered"))
+        self.assertTrue(voice_service.map_announcement_allowed(
+            voice_service.State.cleaning, "room_entered"))
+
     def test_preview_plan_input_validation(self):
         with self.assertRaises(web.HTTPBadRequest):
             voice_service.preview_plan({"tts": {"engine": "none"}, "text": "Hi"})
