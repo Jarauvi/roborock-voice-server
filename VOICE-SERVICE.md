@@ -155,7 +155,10 @@ by holding volume at 0 and raising it only during our clips:
    only for the clip window (check `voice_service` / monitor log timestamps).
 3. Known limitation: if the robot fires a stock announcement *during* our raised
    window, it can be audible. The monitor's `CleaningDelay` waits out positioning
-   (≥3 s) and startup (≥8 s) before speaking to avoid overlap.
+   (≥3 s) and startup (≥8 s) before speaking to avoid overlap. For events delayed
+   by this window, AI generation, speech synthesis, and encoding begin as soon as
+   the event is detected and run during the wait; playback starts when the delay
+   expires.
 4. Full suppression of stock voice is not possible without changing the installed
    pack; custom `.pkg` installs are rejected by the firmware (installer error 3).
 

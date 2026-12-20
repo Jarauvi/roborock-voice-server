@@ -386,11 +386,11 @@ async def handle_speak(request):
     return web.json_response({"reply": reply, "clip": path.name, "set": active_set_name()})
 
 
-async def play_resolved(rpc, resolved: dict, current: dict):
-    """Render the selected output or fallback, then play it once."""
+async def prepare_resolved(resolved: dict):
+    """Render and encode speech output before robot playback."""
     import tempfile
     if resolved["kind"] == "none":
-        return "skipped: no output configured", None
+        return None, None
     failures = []
     candidates = output_candidates(resolved)
     for index, candidate in enumerate(candidates):
@@ -402,19 +402,25 @@ async def play_resolved(rpc, resolved: dict, current: dict):
                 f.write(wav_bytes)
                 tmp = f.name
             try:
-                audio = encode_clip(Path(tmp))
+                audio = await asyncio.to_thread(encode_clip, Path(tmp))
             finally:
                 Path(tmp).unlink(missing_ok=True)
             label = (candidate["file"] if candidate["kind"] == "audio"
                      else f"tts:{text[:48]}")
-            break
+            return audio, label
         except Exception as exc:
             failures.append(exc)
             if index + 1 < len(candidates):
                 print(time.strftime("%H:%M:%S"), "announcement output failed; trying fallback",
                       candidate["kind"], type(exc).__name__, flush=True)
-    else:
-        raise failures[-1]
+    raise failures[-1]
+
+
+async def play_prepared(rpc, prepared, resolved: dict, current: dict):
+    """Play an already-rendered output, checking status and quiet hours first."""
+    audio, label = prepared
+    if audio is None:
+        return "skipped: no output configured", None
     async with server_config.playback_lock():
         reply = await play_boosted(
             rpc, audio, expected=current,
@@ -422,6 +428,12 @@ async def play_resolved(rpc, resolved: dict, current: dict):
             volume_level=server_config.load()["announcement_volume"],
         )
     return reply, label
+
+
+async def play_resolved(rpc, resolved: dict, current: dict):
+    """Render the selected output or fallback, then play it once."""
+    prepared = await prepare_resolved(resolved)
+    return await play_prepared(rpc, prepared, resolved, current)
 
 
 async def handle_play(request):
@@ -500,6 +512,7 @@ async def monitor():
     last_maps_poll = 0.0
     last_status_log = None
     latest_location = {}
+    prepared_events = {}
     async with connect(on_error=faults.record) as (rpc, _), muted_session(rpc):
         print(time.strftime("%H:%M:%S"), "monitor started, set", active_set_name(), flush=True)
         while True:
@@ -515,12 +528,28 @@ async def monitor():
             except Exception as exc:
                 print(time.strftime("%H:%M:%S"), f"optional event config failed: {exc}", flush=True)
                 optional_config = {}
-            event = faults.recent(previous, current) or prompt(previous, current)
+            triggered_event = faults.recent(previous, current) or prompt(previous, current)
             # When opted in, use a dedicated docked phrase in place of the
             # ordinary charging announcement for the same state transition.
-            if event == "charging" and optional_config.get("docked") is True:
-                event = "docked"
-            event = delay.select(current, event, time.monotonic())
+            if triggered_event == "charging" and optional_config.get("docked") is True:
+                triggered_event = "docked"
+            if triggered_event:
+                try:
+                    resolved = resolve_request(triggered_event)
+                    old = prepared_events.pop(triggered_event, None)
+                    if old:
+                        old[1].cancel()
+                    prepared_events[triggered_event] = (
+                        resolved, asyncio.create_task(prepare_resolved(resolved)))
+                except Exception as exc:
+                    print(time.strftime("%H:%M:%S"),
+                          f"event {triggered_event} preparation failed: {exc}", flush=True)
+            event = delay.select(current, triggered_event, time.monotonic())
+            keep_prepared = {item for item in (delay.pending, event) if item}
+            for prepared_event in list(prepared_events):
+                if prepared_event not in keep_prepared:
+                    _, task = prepared_events.pop(prepared_event)
+                    task.cancel()
             now = time.monotonic()
             idle_ready = idle_monologues.ready(current, optional_config, now)
             pending_optional = deque(
@@ -542,8 +571,15 @@ async def monitor():
                            "battery": current.get("battery")}
                 remember_monitor_event(recent_memory, optional_config, event, context,
                                        latest_location)
+                prepared_event = prepared_events.pop(event, None)
                 try:
-                    await deliver_announcement(rpc, Announcement(event, "", {}), current)
+                    if prepared_event:
+                        resolved, task = prepared_event
+                        prepared = await task
+                        reply, label = await play_prepared(rpc, prepared, resolved, current)
+                        print(time.strftime("%H:%M:%S"), "reply", reply, label, flush=True)
+                    else:
+                        await deliver_announcement(rpc, Announcement(event, "", {}), current)
                 except Exception as exc:
                     print(time.strftime("%H:%M:%S"), f"event {event} failed: {exc}", flush=True)
             elif pending_optional and not delay.pending:
