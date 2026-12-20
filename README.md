@@ -77,14 +77,14 @@ robot protocol.
 
 | Deployment | Requirements | Setup |
 | --- | --- | --- |
-| Linux | Python 3.11 | `./setup.sh`, then `./start.sh` |
-| Windows 10/11 | Python 3.11 | `setup.bat`, then `start.bat` |
+| Linux | Python 3.13 | `./setup.sh`, then `./start.sh` |
+| Windows 10/11 | Python 3.13 | `setup.bat`, then `start.bat` |
 | Docker | Docker Engine and Compose | Run the setup profile, then start the services |
 
-Native setup creates a virtual environment and installs the project dependencies
-automatically. Piper and its selected voice model can also be installed from the
-setup menu. A few answers, one setup run, and the robot can get back to its
-important dust-related business.
+Native setup creates or upgrades the virtual environment to Python 3.13 and
+reinstalls the project dependencies automatically. Piper and its selected
+voice model can also be installed from the setup menu. A few answers, one
+setup run, and the robot can get back to its important dust-related business.
 
 #### Linux
 

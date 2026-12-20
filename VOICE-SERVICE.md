@@ -208,8 +208,9 @@ Bootstrap the repository environment and open the setup menu:
 ./setup.sh
 ```
 
-`setup.sh` creates `.venv` with Python 3.11 if needed, installs all packages
-from `requirements.txt` into that environment, and starts `server_setup.py`.
+`setup.sh` creates `.venv` with Python 3.13 if needed, upgrades an existing
+virtual environment to 3.13, reinstalls all packages from `requirements.txt`,
+and starts `server_setup.py`.
 Use `ROBOROCK_VOICE_VENV_DIR` to target the service's existing environment. The menu
 configures the active voice set's TTS renderer, AI text generator, and
 optional status triggers, plus the robot transport and announcement volume.
