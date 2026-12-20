@@ -1,10 +1,11 @@
+import asyncio
 import unittest
 from collections import deque
 from contextlib import asynccontextmanager
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 from aiohttp import web
 
@@ -50,8 +51,119 @@ class VoiceServiceHelpersTest(unittest.TestCase):
         self.assertEqual([item["kind"] for item in voice_service.output_candidates(resolved)],
                          ["ai", "text", "audio"])
 
+    def test_preview_plan_clip_text_override_and_bad_tts_type(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "clips").mkdir()
+            (root / "clips" / "hello.wav").write_bytes(b"fixture")
+            with (patch.object(voice_service, "active_set_name", return_value="default"),
+                  patch.object(voice_service, "set_dir", return_value=root)):
+                clip = voice_service.preview_plan({"clip": "hello.wav"})
+            self.assertEqual(clip["file"], "hello.wav")
+
+        with patch.object(voice_service, "resolve_request", return_value={
+                "kind": "ai", "tts": "invalid"}):
+            with self.assertRaises(web.HTTPBadRequest) as error:
+                voice_service.preview_plan({"event": "home", "text": "Hi"})
+        self.assertIn("tts must be an object", error.exception.text)
+
+    def test_preview_plan_rejects_clip_missing_file_and_non_object_context(self):
+        with self.assertRaises(web.HTTPBadRequest):
+            voice_service.preview_plan({"event": "home", "context": []})
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "clips").mkdir()
+            with (patch.object(voice_service, "active_set_name", return_value="default"),
+                  patch.object(voice_service, "set_dir", return_value=root)):
+                with self.assertRaises(web.HTTPNotFound):
+                    voice_service.preview_plan({"clip": "missing.wav"})
+
+    def test_resolve_request_adds_error_context_and_obstacle_aliases(self):
+        with patch.object(voice_service.rooms, "resolve_announcement", return_value={}) as resolve:
+            voice_service.resolve_request("error3", {})
+            self.assertEqual(resolve.call_args.kwargs["context"], {"error_code": 3})
+            voice_service.resolve_request("obstacle_detected", {"type": 1}, room_id=7)
+            args = resolve.call_args.kwargs
+        self.assertEqual(args["alt_keys"][0], "obstacle_detected_7")
+        self.assertTrue(any(item.startswith("type_1") for item in args["alt_keys"]))
+
+    def test_candidate_wav_reads_only_selected_clip_from_voice_set(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "clips").mkdir()
+            (root / "clips" / "safe.wav").write_bytes(b"fixture")
+            with patch.object(voice_service, "set_dir", return_value=root):
+                result = asyncio.run(voice_service.candidate_wav({
+                    "kind": "audio", "set": "default", "file": "safe.wav"}))
+        self.assertEqual(result, (b"fixture", None))
+
+    def test_clip_resolver_checks_exact_clip_or_event_audio(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "clips").mkdir()
+            clip = root / "clips" / "pause.wav"
+            clip.write_bytes(b"wav")
+            with (patch.object(voice_service, "active_set_name", return_value="default"),
+                  patch.object(voice_service, "set_dir", return_value=root)):
+                path, label = voice_service.resolve_clip("pause.wav", None)
+            self.assertEqual((path, label), (clip, "pause.wav"))
+            with (patch.object(voice_service, "active_set_name", return_value="default"),
+                  patch.object(voice_service, "set_dir", return_value=root),
+                  patch.object(voice_service.rooms, "resolve_event_announcement",
+                               return_value={"kind": "audio", "file": "pause.wav"})):
+                path, label = voice_service.resolve_clip("", "pause")
+                with self.assertRaises(web.HTTPBadRequest):
+                    voice_service.resolve_clip("../pause.wav", None)
+            self.assertEqual((path, label), (clip, "pause"))
+
+    def test_remember_monitor_event_is_opt_in_and_write_errors_are_contained(self):
+        memory = SimpleNamespace(record=Mock())
+        voice_service.remember_monitor_event(memory, {}, "pause", {})
+        memory.record.assert_not_called()
+        config = {"idle_monologue": {"remember_events": True, "memory_days": 3}}
+        voice_service.remember_monitor_event(memory, config, "error3", {"error_code": 3},
+                                             {"room_name": "Hall"})
+        memory.record.assert_called_once_with("error3", {"error_code": 3},
+                                              location={"room_name": "Hall"}, retention_days=3)
+        memory.record.side_effect = OSError("read-only")
+        with patch("builtins.print"):
+            voice_service.remember_monitor_event(memory, config, "pause")
+
 
 class PreviewHttpTest(unittest.IsolatedAsyncioTestCase):
+    async def test_preview_rejects_non_object_and_event_without_output(self):
+        with self.assertRaises(web.HTTPBadRequest):
+            await voice_service.handle_preview(
+                SimpleNamespace(json=AsyncMock(return_value=["not", "an", "object"])))
+        request = SimpleNamespace(json=AsyncMock(return_value={"event": "unconfigured"}))
+        with (patch.object(voice_service, "preview_plan", return_value={
+                "kind": "none", "event": "unconfigured"}),
+              self.assertRaises(web.HTTPBadRequest)):
+            await voice_service.handle_preview(request)
+
+    async def test_render_text_wav_handles_disabled_ai_and_bad_renderer_output(self):
+        self.assertEqual(await voice_service.render_text_wav({
+            "kind": "text", "text": "Hi", "tts": {"engine": "none"}}), (None, None))
+        self.assertEqual(await voice_service.render_text_wav({
+            "kind": "ai", "event": "home", "ai": {"engine": "none"},
+            "tts": {"engine": "piper-local"}}), (None, None))
+        with patch.object(voice_service.tts, "render_text", return_value=b"not wav"):
+            with self.assertRaisesRegex(ValueError, "did not return WAV"):
+                await voice_service.render_text_wav({
+                    "kind": "text", "text": "Hi", "tts": {"engine": "mock"}})
+
+    async def test_render_text_wav_passes_selected_ai_prompt(self):
+        wav = b"RIFF\x04\x00\x00\x00WAVE"
+        with (patch.object(voice_service.tts, "generate_text", return_value="Generated") as generate,
+              patch.object(voice_service.tts, "render_text", return_value=wav) as render):
+            output, text = await voice_service.render_text_wav({
+                "kind": "ai", "event": "home", "context": {"room_name": "Hall"},
+                "ai": {"engine": "openai-compatible", "prompt_template": "Old prompt"},
+                "ai_prompt": "New prompt", "tts": {"engine": "piper-local"}})
+        self.assertEqual((output, text), (wav, "Generated"))
+        self.assertEqual(generate.call_args.args[2]["prompt_template"], "New prompt")
+        render.assert_called_once_with("Generated", {"engine": "piper-local"})
+
     async def test_resolve_endpoint_does_not_connect_to_robot(self):
         request = SimpleNamespace(json=AsyncMock(return_value={
             "event": "home", "context": {"room_name": "Hall"}, "room_id": "4"}))
@@ -91,6 +203,47 @@ class PreviewHttpTest(unittest.IsolatedAsyncioTestCase):
 
 
 class ApiConfigRoutesTest(unittest.IsolatedAsyncioTestCase):
+    async def test_status_and_volume_get_routes_use_mocked_rpc(self):
+        rpc = AsyncMock(side_effect=[{"state": 8}, 48, {"language": "en"}, 48])
+
+        @asynccontextmanager
+        async def fake_connect():
+            yield rpc, None
+
+        with (patch.object(voice_service, "connect", fake_connect),
+              patch.object(voice_service, "active_set_name", return_value="default")):
+            status = await voice_service.handle_status(None)
+            volume_response = await voice_service.handle_get_volume(None)
+        self.assertIn(b'"state": 8', status.body)
+        self.assertIn(b'"volume": 48', volume_response.body)
+
+    async def test_set_listing_and_active_set_routes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "zeta").mkdir()
+            (root / "alpha").mkdir()
+            with (patch.object(voice_service, "SETS_DIR", root),
+                  patch.object(voice_service, "active_set_name", return_value="alpha")):
+                listing = await voice_service.handle_list_sets(None)
+                active = await voice_service.handle_active_set(None)
+        self.assertEqual(listing.body, b'{"sets": ["alpha", "zeta"], "active": "alpha"}')
+        self.assertEqual(active.body, b'{"active": "alpha"}')
+
+    async def test_activate_set_writes_selected_set_and_rejects_unknown(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "custom").mkdir()
+            active_file = root / "active.txt"
+            request = SimpleNamespace(json=AsyncMock(return_value={"set": "custom"}))
+            with (patch.object(voice_service, "SETS_DIR", root),
+                  patch.object(voice_service, "ACTIVE_FILE", active_file)):
+                response = await voice_service.handle_activate_set(request)
+                with self.assertRaises(web.HTTPBadRequest):
+                    await voice_service.handle_activate_set(
+                        SimpleNamespace(json=AsyncMock(return_value={"set": "../escape"})))
+                self.assertEqual(active_file.read_text(), "custom\n")
+                self.assertIn(b'"active": "custom"', response.body)
+
     async def test_events_route_adds_clip_metadata_and_redacts_keys(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -102,6 +255,21 @@ class ApiConfigRoutesTest(unittest.IsolatedAsyncioTestCase):
                 response = await voice_service.handle_events(None)
         self.assertIn(b'"text": "Beep"', response.body)
         self.assertIn(b'"key": "<configured>"', response.body)
+
+    async def test_events_route_handles_obstacle_default_and_variants(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "clips.json").write_text(
+                '{"default.wav":{"text":"Default"},"cable.wav":{"text":"Cable"}}')
+            events = {"obstacle_detected": {"enabled": True,
+                      "default": {"audio": ["default.wav"]},
+                      "by_type": {"type_1": {"audio": ["cable.wav"]}}}}
+            with (patch.object(voice_service, "active_set_name", return_value="default"),
+                  patch.object(voice_service, "set_dir", return_value=root),
+                  patch.object(voice_service.rooms, "load_events_raw", return_value=events)):
+                response = await voice_service.handle_events(None)
+        self.assertIn(b'"text": "Default"', response.body)
+        self.assertIn(b'"text": "Cable"', response.body)
 
     async def test_rooms_and_event_update_routes(self):
         request = SimpleNamespace(match_info={"event": "home"},
@@ -177,6 +345,26 @@ class ApiConfigRoutesTest(unittest.IsolatedAsyncioTestCase):
                   side_effect=AssertionError("quiet hours must skip")))):
             quiet = await voice_service.handle_announce(quiet_request)
         self.assertIn(b'"reason": "quiet hours"', quiet.body)
+
+    async def test_announce_rejects_invalid_event_or_context(self):
+        for body in ({"event": 4}, {"event": "home", "context": []}):
+            request = SimpleNamespace(json=AsyncMock(return_value=body))
+            with self.subTest(body=body), self.assertRaises(web.HTTPBadRequest):
+                await voice_service.handle_announce(request)
+
+    async def test_play_route_rejects_unsafe_and_missing_clip_without_robot_connect(self):
+        for clip in ("../escape.wav", "missing.wav"):
+            request = SimpleNamespace(json=AsyncMock(return_value={"clip": clip}))
+            with tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                (root / "clips").mkdir()
+                with (patch.object(voice_service, "active_set_name", return_value="default"),
+                      patch.object(voice_service, "set_dir", return_value=root),
+                      patch.object(voice_service, "connect",
+                                   side_effect=AssertionError("must fail before robot I/O"))):
+                    with self.subTest(clip=clip), self.assertRaises(
+                            web.HTTPBadRequest if clip.startswith("..") else web.HTTPNotFound):
+                        await voice_service.handle_play(request)
 
     async def test_room_update_route_redacts_returned_secrets(self):
         request = SimpleNamespace(match_info={"room_id": "7"},
@@ -256,6 +444,24 @@ class PreparedAnnouncementTest(unittest.IsolatedAsyncioTestCase):
                            side_effect=AssertionError("no output should not play")))):
             result = await voice_service.play_prepared(None, (None, None), {}, {})
         self.assertEqual(result, ("skipped: no output configured", None))
+
+    async def test_play_prepared_uses_shared_lock_and_configured_volume(self):
+        @asynccontextmanager
+        async def fake_lock():
+            yield
+
+        rpc = object()
+        with (patch.object(voice_service.server_config, "playback_lock", fake_lock),
+              patch.object(voice_service.server_config, "load",
+                           return_value={"announcement_volume": 62}),
+              patch.object(voice_service, "play_boosted", AsyncMock(return_value="ok")) as play):
+            result = await voice_service.play_prepared(
+                rpc, (b"encoded", "home.wav"), {"event": "home"},
+                {"state": 8, "error_code": 0})
+        self.assertEqual(result, ("ok", "home.wav"))
+        play.assert_awaited_once_with(rpc, b"encoded",
+                                      expected={"state": 8, "error_code": 0},
+                                      positioning=False, volume_level=62)
 
 
 if __name__ == "__main__":

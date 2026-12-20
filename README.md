@@ -249,5 +249,5 @@ python -m venv .venv
 ```
 
 Coverage includes branch coverage for the service and core modules. The report
-fails below the configured 65% threshold. Use `python -m unittest discover -s .
+fails below the configured 75% threshold. Use `python -m unittest discover -s .
 -p 'test_*.py'` to run the same offline tests without collecting coverage.

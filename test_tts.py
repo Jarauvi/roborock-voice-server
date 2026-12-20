@@ -2,7 +2,10 @@ import base64
 import io
 import json
 import unittest
-from unittest.mock import patch
+import tempfile
+import wave
+from pathlib import Path
+from unittest.mock import Mock, patch
 
 import tts
 
@@ -110,6 +113,39 @@ class TtsAdapterTest(unittest.TestCase):
     def test_piper_model_missing_is_clear(self):
         with self.assertRaisesRegex(FileNotFoundError, "Piper voice model not found"):
             tts.render_text("hello", {"engine": "piper-local", "voice": "/missing/model.onnx"})
+
+    def test_piper_local_synthesizes_wav_and_caches_voice(self):
+        with tempfile.TemporaryDirectory() as temp:
+            model = Path(temp) / "voice.onnx"
+            model.touch()
+            fake_voice = Mock()
+
+            def synthesize(text, output, syn_config=None):
+                output.setnchannels(1)
+                output.setsampwidth(2)
+                output.setframerate(22050)
+                output.writeframes(b"\0\0" * 20)
+
+            fake_voice.synthesize_wav.side_effect = synthesize
+            with (patch("piper_tts.PiperVoice.load", return_value=fake_voice) as load,
+                  patch("piper_tts.SynthesisConfig", return_value=object()),
+                  patch.dict(tts._PIPER_VOICES, {}, clear=True)):
+                config = {"engine": "piper-local", "voice": str(model),
+                          "synthesis": {"length_scale": 1.0}}
+                first = tts.render_text("Hello", config)
+                second = tts.render_text("Again", config)
+            self.assertTrue(first.startswith(b"RIFF"))
+            self.assertTrue(second.startswith(b"RIFF"))
+            load.assert_called_once_with(str(model.resolve()))
+            self.assertEqual(fake_voice.synthesize_wav.call_count, 2)
+
+    def test_generation_requires_key_env_when_configured(self):
+        with patch.dict("os.environ", {}, clear=True):
+            with self.assertRaisesRegex(ValueError, "API key environment variable"):
+                tts.generate_text("home", {}, {
+                    "engine": "openai-compatible", "url": "https://example.test",
+                    "model": "m", "key_env": "ROBOROCK_TEST_MISSING_KEY",
+                    "prompt_template": "Say {event}"})
 
 
 if __name__ == "__main__":

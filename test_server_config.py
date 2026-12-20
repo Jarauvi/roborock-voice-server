@@ -1,4 +1,5 @@
 import json
+import asyncio
 import tempfile
 import unittest
 from pathlib import Path
@@ -66,6 +67,44 @@ class ServerConfigTest(unittest.TestCase):
         self.assertEqual(server_config.load_cloud_session(),
                          ({"uid": 5}, "https://example.test"))
         self.assertEqual(server_config.load_local_session(), {"uid": 6})
+
+    def test_invalid_saved_sessions_are_rejected(self):
+        import pickle
+        self.cloud.write_bytes(pickle.dumps({"user_data": {"uid": 1}}))
+        with self.assertRaises(ValueError):
+            server_config.load_cloud_session()
+        self.local.write_bytes(pickle.dumps({"user_data": None}))
+        with self.assertRaises(ValueError):
+            server_config.load_local_session()
+
+    @unittest.skipIf(server_config.os.name == "nt", "lock contention test uses POSIX flock")
+    def test_playback_lock_creates_private_lock_file_and_serializes_waiters(self):
+        async def exercise():
+            first_entered = asyncio.Event()
+            second_entered = asyncio.Event()
+
+            async def first():
+                async with server_config.playback_lock():
+                    first_entered.set()
+                    await asyncio.sleep(0.05)
+
+            async def second():
+                async with server_config.playback_lock():
+                    second_entered.set()
+
+            first_task = asyncio.create_task(first())
+            await first_entered.wait()
+            second_task = asyncio.create_task(second())
+            await asyncio.sleep(0.02)
+            self.assertFalse(second_entered.is_set())
+            await first_task
+            await second_task
+            self.assertTrue(second_entered.is_set())
+
+        asyncio.run(exercise())
+        lock_path = self.root / "playback.lock"
+        self.assertTrue(lock_path.is_file())
+        self.assertEqual(lock_path.stat().st_mode & 0o777, 0o600)
 
 
 if __name__ == "__main__":

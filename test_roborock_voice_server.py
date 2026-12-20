@@ -114,6 +114,32 @@ class PromptTest(unittest.TestCase):
         self.assertEqual(self.events(*[(s, 0, 0) for s in (8, 17, 10, 17, 3, 18, 3, 11)]),
                          ["zone", "pause", "resume_zone", "room", "spot"])
 
+    def test_fault_bin_navigation_remote_and_completion_transitions(self):
+        from prompts import prompt
+        from roborock.data.v1.v1_code_mappings import RoborockStateCode as State
+        state = lambda value, error=0, mode=3: {
+            "state": value, "error_code": error, "dnd_enabled": 0, "in_cleaning": mode}
+        self.assertIsNone(prompt(None, state(5)))
+        self.assertIsNone(prompt(state(5), {**state(10), "dnd_enabled": 1}))
+        self.assertEqual(prompt(state(10), state(10, 9)), "bin_out")
+        self.assertEqual(prompt(state(10, 9), state(10)), "bin_in")
+        self.assertEqual(prompt(state(10), state(10, 32)), "error_internal")
+        self.assertIsNone(prompt(state(10), state(10, 20)))
+        self.assertEqual(prompt(state(State.cleaning), state(State.returning_home)), "home")
+        self.assertEqual(prompt(state(State.returning_home), state(State.charging)), "charging")
+        self.assertIsNone(prompt(state(State.charging_complete), state(State.charging)))
+        self.assertEqual(prompt(state(State.cleaning), state(State.going_to_target)), "goto")
+        self.assertEqual(prompt(state(State.going_to_target), state(State.paused)), "goto_complete")
+        self.assertEqual(prompt(state(State.cleaning), state(State.remote_control_active)), "remote")
+        self.assertEqual(prompt(state(State.remote_control_active), state(State.paused)),
+                         "remote_complete")
+        self.assertEqual(prompt(state(State.segment_cleaning), state(State.returning_home, mode=0)),
+                         "room_complete")
+        self.assertEqual(prompt(state(State.zoned_cleaning), state(State.returning_home, mode=0)),
+                         "zone_complete")
+        self.assertEqual(prompt(state(State.cleaning), state(State.returning_home, mode=0)),
+                         "clean_finish")
+
 
 class VoiceMessageTest(unittest.TestCase):
     def test_playback_format(self):
