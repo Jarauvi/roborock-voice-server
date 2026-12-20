@@ -1,0 +1,16 @@
+[run]
+branch = True
+source =
+    map_events
+    optional_events
+    prompts
+    rooms
+    roborock_voice_server
+    server_config
+    tts
+    voice_service
+
+[report]
+show_missing = True
+skip_covered = False
+fail_under = 75

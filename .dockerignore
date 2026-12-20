@@ -1,0 +1,14 @@
+.git
+.venv
+__pycache__
+*.pyc
+test-ai-tts.wav
+data
+voice-sets
+!voice-sets/
+voice-sets/*
+!voice-sets/default/
+voice-sets/default/*
+!voice-sets/default/*.json
+*.env
+voice_cmd.py

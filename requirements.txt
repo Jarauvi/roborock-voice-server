@@ -1,0 +1,6 @@
+aiohttp
+aiomqtt
+imageio-ffmpeg
+pycryptodome
+python-roborock
+piper-tts==1.9.2
