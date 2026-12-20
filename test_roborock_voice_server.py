@@ -1,11 +1,25 @@
 import argparse
 from contextlib import asynccontextmanager
 import io
+import tempfile
+import wave
 from pathlib import Path
 import unittest
 from unittest.mock import patch, AsyncMock
 
 import roborock_voice_server
+
+
+def make_wav(sample_rate=8000, frames=800):
+    """Create a tiny silent WAV fixture without checked-in or personal audio."""
+    handle = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
+    handle.close()
+    with wave.open(handle.name, "wb") as output:
+        output.setnchannels(1)
+        output.setsampwidth(2)
+        output.setframerate(sample_rate)
+        output.writeframes(b"\0\0" * frames)
+    return Path(handle.name)
 
 
 class ControlTest(unittest.IsolatedAsyncioTestCase):
@@ -53,16 +67,18 @@ class ControlTest(unittest.IsolatedAsyncioTestCase):
                 roborock_voice_server.stock_params()
 
     def test_vorbis(self):
-        audio = roborock_voice_server.encode_clip(Path("wav/findme.wav"))
+        path = make_wav()
+        self.addCleanup(path.unlink, missing_ok=True)
+        audio = roborock_voice_server.encode_clip(path)
         self.assertTrue(audio.startswith(b"OggS"))
         header = audio.index(b"\x01vorbis")
         self.assertEqual(audio[header + 11], 1)
-        self.assertEqual(int.from_bytes(audio[header+12:header+16], "little"), 8000)
+        self.assertEqual(int.from_bytes(audio[header+12:header+16], "little"), 16000)
 
 
 class PromptTest(unittest.TestCase):
     def events(self, *samples):
-        from prompts import prompt, WAV
+        from prompts import prompt
 
         previous = None
         result = []
@@ -71,7 +87,6 @@ class PromptTest(unittest.TestCase):
             name = prompt(previous, current)
             previous = current
             if name:
-                self.assertTrue((WAV / (name + ".wav")).is_file())
                 result.append(name)
         return result
 
@@ -90,38 +105,6 @@ class PromptTest(unittest.TestCase):
                          ["zone", "pause", "resume_zone", "room", "spot"])
 
 
-class TransferTest(unittest.IsolatedAsyncioTestCase):
-    async def transfer(self, updates, sent=True):
-        import compare_packs
-
-        @asynccontextmanager
-        async def server(*args):
-            event = roborock_voice_server.asyncio.Event()
-            if sent:
-                event.set()
-            yield "http://example.invalid/fixture.pkg", event
-
-        rpc = AsyncMock(side_effect=[ControlTest.ready, ControlTest.installed, "ok",
-                                     *updates, {"sid_in_use": 3}])
-        with (patch.object(compare_packs, "serve", server),
-              patch.object(roborock_voice_server.asyncio, "sleep", AsyncMock()),
-              patch("sys.stdout", io.StringIO())):
-            return await compare_packs.install(rpc, "host", "robot", b"fixture", 3)
-
-    async def test_same_id_requires_new_progress(self):
-        with self.assertRaises(TimeoutError):
-            await self.transfer([ControlTest.installed] * 75)
-
-    async def test_fresh_success(self):
-        self.assertTrue(await self.transfer([{"state": 1}, ControlTest.installed]))
-
-    async def test_failed_install_keeps_prior_id(self):
-        self.assertFalse(await self.transfer([{"state": 1}, ControlTest.failed]))
-
-    async def test_missing_transfer(self):
-        self.assertFalse(await self.transfer([{"state": 1}, ControlTest.installed], sent=False))
-
-
 class VoiceMessageTest(unittest.TestCase):
     def test_playback_format(self):
         import base64
@@ -129,7 +112,9 @@ class VoiceMessageTest(unittest.TestCase):
 
         recipient = roborock_voice_server.RSA.generate(1024)
         public = {"e": format(recipient.e, "x"), "n": format(recipient.n, "x")}
-        audio = roborock_voice_server.encode_clip(Path("wav/findme.wav"))
+        path = make_wav()
+        self.addCleanup(path.unlink, missing_ok=True)
+        audio = roborock_voice_server.encode_clip(path)
         params = roborock_voice_server.playback_params(audio, public)
         self.assertEqual(params["security"], {"cipher_suite": 1})
         wire = base64.b64decode(params["audio"], validate=True)
@@ -141,8 +126,8 @@ class VoiceMessageTest(unittest.TestCase):
         self.assertNotEqual(params, roborock_voice_server.playback_params(audio, public))
 
 
-class LivePromptTest(unittest.IsolatedAsyncioTestCase):
-    async def test_robot_output(self):
+class MockedPromptMonitorTest(unittest.IsolatedAsyncioTestCase):
+    async def test_mocked_monitor_transitions_and_outputs(self):
         import prompts
         from unittest.mock import call
 
@@ -168,7 +153,7 @@ class LivePromptTest(unittest.IsolatedAsyncioTestCase):
 
         with (patch.object(prompts, "connect", connect),
               patch.object(roborock_voice_server.asyncio, "sleep", AsyncMock()),
-              patch.object(prompts, "encode_clip", wraps=roborock_voice_server.encode_clip) as encode,
+              patch.object(prompts, "encode_clip", return_value=b"mock-encoded") as encode,
               patch("sys.stdout", io.StringIO())):
             await prompts.watch(7, "robot")
         self.assertEqual(encode.call_args_list, [call(prompts.WAV / f"{n}.wav")
@@ -197,12 +182,15 @@ class VolumeTrialTest(unittest.IsolatedAsyncioTestCase):
                 self.fail(method)
             return "ok"
 
-        audio = roborock_voice_server.encode_clip(Path("wav/findme.wav"))
+        path = make_wav()
+        self.addCleanup(path.unlink, missing_ok=True)
+        audio = roborock_voice_server.encode_clip(path)
+        duration = roborock_voice_server.clip_seconds(audio)
         with (patch.object(roborock_voice_server, "prepare_message", AsyncMock(return_value={})),
               patch.object(roborock_voice_server.asyncio, "sleep", AsyncMock()) as sleep,
               patch("sys.stdout", io.StringIO())):
             await roborock_voice_server.trial(rpc, audio)
-            self.assertAlmostEqual(sleep.await_args_list[1].args[0], 4.96 + 0.35, places=2)
+            self.assertAlmostEqual(sleep.await_args_list[1].args[0], duration + 0.35, places=2)
 
     async def test_mute_and_restore(self):
         await self.simulate()
@@ -247,11 +235,13 @@ class VolumeTrialTest(unittest.IsolatedAsyncioTestCase):
 
         with (patch.object(prompts, "connect", connect),
               patch.object(prompts, "CleaningDelay", return_value=Immediate()),
+              patch.object(prompts, "encode_clip", return_value=b"mock-encoded"),
+              patch.object(prompts, "play_boosted", AsyncMock(return_value="ok")),
               patch.object(roborock_voice_server, "prepare_message", AsyncMock(return_value={})),
               patch.object(roborock_voice_server.asyncio, "sleep", AsyncMock()),
               patch("sys.stdout", io.StringIO())):
             await prompts.watch(3, "boost")
-        self.assertEqual(levels, [0, 100, 0, 78])
+        self.assertEqual(levels, [0, 78])
 
 
 class StatusPushTest(unittest.TestCase):

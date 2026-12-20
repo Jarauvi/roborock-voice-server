@@ -235,3 +235,19 @@ before redistributing an installation or container.
 The service has been manually tested with the Roborock S6 MaxV. There is no
 automated hardware playback test; behavior on other models depends on their
 protocol and firmware.
+
+The automated suite exercises configuration, event detection, map interpretation,
+memory, TTS adapters, API preview and playback preparation. Robot RPCs are mocked;
+tests do not connect to a vacuum or transmit audio. Small audio fixtures are
+generated in temporary files, so the suite does not need a voice pack.
+
+```sh
+python -m venv .venv
+.venv/bin/pip install -r requirements-test.txt
+.venv/bin/python -m coverage run -m unittest discover -s . -p 'test_*.py'
+.venv/bin/python -m coverage report
+```
+
+Coverage includes branch coverage for the service and core modules. The report
+fails below the configured 55% threshold. Use `python -m unittest discover -s .
+-p 'test_*.py'` to run the same offline tests without collecting coverage.

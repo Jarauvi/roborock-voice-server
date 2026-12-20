@@ -8,6 +8,25 @@ import tts
 
 
 class TtsAdapterTest(unittest.TestCase):
+    def test_generation_validation_and_context_filtering(self):
+        for config in ({"engine": "none"}, {"engine": "unsupported"},
+                       {"engine": "openai-compatible"},
+                       {"engine": "openai-compatible", "url": "https://example.test",
+                        "model": "m"}):
+            with self.subTest(config=config), self.assertRaises(ValueError):
+                tts.generate_text("home", {}, config)
+        payload = {"choices": [{"message": {"content": "  Going home.  "}}]}
+        with patch("tts.urllib.request.urlopen", return_value=io.BytesIO(
+                json.dumps(payload).encode())) as open_url:
+            result = tts.generate_text("home", {"room": "Kitchen", "ignored": object()}, {
+                "engine": "openai-compatible", "base_url": "https://example.test/v1/",
+                "model": "m", "prompt_template": "Announce {event}.", "key": "secret"})
+        self.assertEqual(result, "Going home.")
+        request = open_url.call_args.args[0]
+        self.assertEqual(request.full_url, "https://example.test/v1/chat/completions")
+        self.assertEqual(request.get_header("Authorization"), "Bearer secret")
+        self.assertIn('"room": "Kitchen"', json.loads(request.data)["messages"][1]["content"])
+
     def test_generate_text_passes_reasoning_effort_and_ignores_thinking(self):
         response_data = {
             "choices": [{"message": {"content": [
@@ -60,6 +79,37 @@ class TtsAdapterTest(unittest.TestCase):
                     "model": "voxtral-mini-tts-3-0",
                     "voice_id": "voice_478",
                 })
+
+    def test_openai_compatible_tts_request_and_validation(self):
+        wav = b"RIFF\x04\x00\x00\x00WAVE"
+        with patch("tts.urllib.request.urlopen", return_value=io.BytesIO(wav)) as open_url:
+            self.assertEqual(tts.render_text("hello", {
+                "engine": "openai-compatible", "base_url": "https://example.test/v1",
+                "model": "speech", "instructions": "Bright", "speed": 1.1,
+                "key": "secret"}), wav)
+        request = open_url.call_args.args[0]
+        self.assertEqual(request.full_url, "https://example.test/v1/audio/speech")
+        self.assertEqual(json.loads(request.data)["instructions"], "Bright")
+        with self.assertRaises(ValueError):
+            tts.render_text("hello", {"engine": "openai-compatible", "base_url": "https://x",
+                                      "model": "m", "response_format": "mp3"})
+        with patch("tts.urllib.request.urlopen", return_value=io.BytesIO(b"invalid")):
+            with self.assertRaisesRegex(ValueError, "did not return a WAV"):
+                tts.render_text("hello", {"engine": "openai-compatible", "url": "https://x",
+                                          "model": "m"})
+
+    def test_online_and_unknown_tts_engines(self):
+        with patch("tts.urllib.request.urlopen", return_value=io.BytesIO(b"raw wav")) as open_url:
+            self.assertEqual(tts.render_text("hello", {"engine": "online", "url": "https://x",
+                                                         "voice": "en", "key": "abc"}), b"raw wav")
+        self.assertIn("Bearer abc", open_url.call_args.args[0].get_header("Authorization"))
+        for cfg in ({"engine": "none"}, {"engine": "unknown"}):
+            with self.subTest(cfg=cfg), self.assertRaises(ValueError):
+                tts.render_text("hello", cfg)
+
+    def test_piper_model_missing_is_clear(self):
+        with self.assertRaisesRegex(FileNotFoundError, "Piper voice model not found"):
+            tts.render_text("hello", {"engine": "piper-local", "voice": "/missing/model.onnx"})
 
 
 if __name__ == "__main__":
