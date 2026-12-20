@@ -21,7 +21,12 @@ from Crypto.Util.Padding import pad
 from roborock.devices.transport.mqtt_channel import create_mqtt_encoder, create_mqtt_decoder
 from roborock.exceptions import RoborockException
 from roborock.protocol import create_mqtt_params
-from roborock.protocols.v1_protocol import RequestMessage, create_security_data, decode_rpc_response
+from roborock.protocols.v1_protocol import (
+    RequestMessage,
+    create_map_response_decoder,
+    create_security_data,
+    decode_rpc_response,
+)
 from roborock.roborock_message import RoborockMessageProtocol as Protocol
 import server_config
 
@@ -198,6 +203,16 @@ def matching_reply(msg, request_id, on_error=None):
     return reply if reply.request_id == request_id else None
 
 
+def matching_map_reply(msg, request_id, decoder):
+    """Decode the separate V1 map stream and return its matching response bytes."""
+    if msg.protocol not in (Protocol.MAP_RESPONSE_PART, Protocol.MAP_RESPONSE):
+        return None
+    response = decoder(msg)
+    if response is not None and response.request_id == request_id:
+        return response.data
+    return None
+
+
 @asynccontextmanager
 async def connect(*, on_error=None):
     settings = server_config.load()
@@ -222,19 +237,31 @@ async def connect(*, on_error=None):
         async def rpc(method, params=None):
             nonlocal next_id
             request = RequestMessage(method=method, params=params, request_id=next_id)
+            request_id = next_id
             next_id = 10000 if next_id == 32766 else next_id + 1
+            map_decoder = create_map_response_decoder(security) if method == "get_map_v1" else None
             message = request.encode_message(Protocol.RPC_REQUEST, security_data=security)
             await client.publish("rr/m/i/" + suffix, encode(message))
             async with asyncio.timeout(20):
                 async for packet in client.messages:
                     batch = decode(packet.payload)
                     for msg in batch if isinstance(batch, list) else [batch]:
+                        if map_decoder is not None:
+                            map_data = matching_map_reply(msg, request_id, map_decoder)
+                            if map_data is not None:
+                                return map_data
                         reply = matching_reply(msg, request.request_id, on_error)
                         if reply is None:
                             continue
                         if reply.api_error:
                             raise RoborockException(f"{method} failed {reply.api_error}") from reply.api_error
                         data = reply.data
+                        if method == "get_map_v1":
+                            # The RPC reply is only an acknowledgement. The
+                            # encrypted map arrives separately as protocols 300/301.
+                            if isinstance(data, bytes):
+                                return data
+                            continue
                         if isinstance(data, list) and len(data) == 1:
                             data = data[0]
                         if method == "get_status" and (not isinstance(data, dict) or "state" not in data):

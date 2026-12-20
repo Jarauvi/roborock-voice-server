@@ -306,6 +306,28 @@ class StatusPushTest(unittest.TestCase):
         other = SimpleNamespace(protocol=protocol, payload=b'{"dps":[]}')
         self.assertIsNone(roborock_voice_server.matching_reply(other, 1))
 
+    def test_map_reply_uses_map_protocol_decoder_and_request_id(self):
+        from types import SimpleNamespace
+        calls = []
+
+        def decode(message):
+            calls.append(message)
+            return SimpleNamespace(request_id=42, data=b"map bytes")
+
+        message = SimpleNamespace(protocol=roborock_voice_server.Protocol.MAP_RESPONSE,
+                                  payload=b"encrypted map")
+        self.assertEqual(roborock_voice_server.matching_map_reply(message, 42, decode),
+                         b"map bytes")
+        self.assertEqual(calls, [message])
+        self.assertIsNone(roborock_voice_server.matching_map_reply(message, 43, decode))
+
+    def test_map_reply_ignores_non_map_packets(self):
+        from types import SimpleNamespace
+        decoder = lambda message: self.fail("map decoder called for RPC response")
+        message = SimpleNamespace(protocol=roborock_voice_server.Protocol.RPC_RESPONSE,
+                                  payload=b"status")
+        self.assertIsNone(roborock_voice_server.matching_map_reply(message, 42, decoder))
+
 
 class PlaybackGuardTest(unittest.IsolatedAsyncioTestCase):
     async def test_quiet_and_outdated_state_skip_without_playing(self):
