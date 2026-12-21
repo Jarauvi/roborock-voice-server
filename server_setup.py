@@ -116,6 +116,16 @@ def configure_api_auth(current, label):
     return {}
 
 
+def optional_float(prompt, default=""):
+    value = ask(prompt, str(default) if default != "" else "")
+    if not value:
+        return None
+    try:
+        return float(value)
+    except ValueError as exc:
+        raise ValueError(f"{prompt} must be a number") from exc
+
+
 def configure_tts(set_name, sets_dir, repo_dir):
     settings_path = voice_dir(set_name, sets_dir) / "settings.json"
     config = read_json(settings_path, rooms.DEFAULT_SETTINGS)
@@ -128,8 +138,9 @@ def configure_tts(set_name, sets_dir, repo_dir):
         current_engine = "mistral"
     choice = choose("Default speech renderer", [
         "Local Piper (recommended)", "OpenAI-compatible speech API",
-        "Mistral speech API", "Disabled",
-    ], {"piper-local": 1, "openai-compatible": 2, "mistral": 3, "none": 4}
+        "Mistral Voxtral TTS", "ElevenLabs", "Azure Speech", "Disabled",
+    ], {"piper-local": 1, "openai-compatible": 2, "mistral": 3,
+        "elevenlabs": 4, "azure-speech": 5, "none": 6}
        .get(current_engine, 1))
 
     if choice == 0:
@@ -168,6 +179,8 @@ def configure_tts(set_name, sets_dir, repo_dir):
         if previous_url.endswith("/audio/speech"):
             previous_url = previous_url[:-len("/audio/speech")]
         base_url = ask("Base URL", previous_url or "https://api.example/v1")
+        if urlsplit(base_url).hostname == "api.openai.com":
+            print("OpenAI's current Speech API models are scheduled to shut down on 2027-01-06; this endpoint is for existing integrations.")
         model = ask("Speech model", current.get("model", ""))
         voice = ask("Speech voice", current.get("voice", ""))
         if not model:
@@ -186,7 +199,7 @@ def configure_tts(set_name, sets_dir, repo_dir):
         tts_config.update(configure_api_auth(current, "Speech provider"))
         config["speech"] = tts_config
     elif choice == 2:
-        print("Mistral speech requests return JSON containing base64 WAV audio; style instructions are not currently supported.")
+        print("Mistral returns base64 audio. Style instructions are not supported; Voxtral 3 supports expressiveness and phoneme hints.")
         previous_url = current.get("base_url") or current.get("url", "")
         if previous_url.endswith("/audio/speech"):
             previous_url = previous_url[:-len("/audio/speech")]
@@ -202,7 +215,82 @@ def configure_tts(set_name, sets_dir, repo_dir):
             "engine": "mistral", "base_url": base_url.rstrip("/"),
             "model": model, "voice_id": voice_id, "response_format": "wav",
         }
+        expressiveness = optional_float("Expressiveness (1-5; blank uses provider default)",
+                                        current.get("expressiveness", ""))
+        if expressiveness is not None:
+            if not 1 <= expressiveness <= 5:
+                raise ValueError("Mistral expressiveness must be from 1 to 5")
+            tts_config["expressiveness"] = expressiveness
+        phoneme_hints = ask("Phoneme hints as JSON object (optional)",
+                            json.dumps(current.get("phoneme_hints", {}))
+                            if current.get("phoneme_hints") else "")
+        if phoneme_hints:
+            value = json.loads(phoneme_hints)
+            if not isinstance(value, dict):
+                raise ValueError("Phoneme hints must be a JSON object")
+            tts_config["phoneme_hints"] = value
+        if yes_no("Enable Mistral audio watermarking", current.get("watermarking") is True):
+            tts_config["watermarking"] = True
         tts_config.update(configure_api_auth(current, "Mistral"))
+        config["speech"] = tts_config
+    elif choice == 3:
+        base_url = ask("ElevenLabs API base URL",
+                       current.get("base_url", "https://api.elevenlabs.io/v1"))
+        voice_id = ask("ElevenLabs voice ID", current.get("voice_id", ""))
+        model = ask("ElevenLabs model ID", current.get("model", "eleven_multilingual_v2"))
+        if not voice_id or not model:
+            raise ValueError("ElevenLabs voice ID and model ID cannot be empty")
+        saved_settings = current.get("voice_settings", {})
+        settings = dict(saved_settings) if isinstance(saved_settings, dict) else {}
+        for field, label, default in (
+            ("stability", "Stability (0-1)", 0.5),
+            ("similarity_boost", "Similarity boost (0-1)", 0.75),
+            ("style", "Style exaggeration (0-1)", 0.0),
+            ("speed", "Speed (0.7-1.2)", 1.0),
+        ):
+            value = optional_float(label, settings.get(field, default))
+            if value is not None:
+                settings[field] = value
+        settings["use_speaker_boost"] = yes_no(
+            "Use speaker boost", settings.get("use_speaker_boost", True))
+        if any(not 0 <= settings[key] <= 1 for key in ("stability", "similarity_boost", "style")):
+            raise ValueError("ElevenLabs stability, similarity boost, and style must be from 0 to 1")
+        if not 0.7 <= settings["speed"] <= 1.2:
+            raise ValueError("ElevenLabs speed must be from 0.7 to 1.2")
+        tts_config = {
+            "engine": "elevenlabs", "base_url": base_url.rstrip("/"),
+            "voice_id": voice_id, "model": model, "output_format": "wav_24000",
+            "voice_settings": settings,
+        }
+        tts_config.update(configure_api_auth(current, "ElevenLabs"))
+        config["speech"] = tts_config
+    elif choice == 4:
+        region = ask("Azure Speech region", current.get("region", ""))
+        voice = ask("Azure Neural voice", current.get("voice", "en-US-AriaNeural"))
+        locale = ask("Voice locale", current.get("locale", "en-US"))
+        if not region or not voice or not locale:
+            raise ValueError("Azure Speech region, voice, and locale cannot be empty")
+        tts_config = {
+            "engine": "azure-speech", "region": region,
+            "voice": voice, "locale": locale,
+            "output_format": "riff-24khz-16bit-mono-pcm",
+        }
+        for field, label in (("style", "Expressive style (optional)"),
+                             ("role", "Voice role (optional)"),
+                             ("rate", "Speaking rate, e.g. +10% (optional)"),
+                             ("pitch", "Pitch, e.g. +5% (optional)"),
+                             ("volume", "SSML volume, e.g. +0dB (optional)")):
+            value = ask(label, current.get(field, ""))
+            if value:
+                tts_config[field] = value
+        if "style" in tts_config:
+            degree = optional_float("Style degree (0.01-2; optional)",
+                                    current.get("style_degree", ""))
+            if degree is not None:
+                if not 0.01 <= degree <= 2:
+                    raise ValueError("Azure style degree must be from 0.01 to 2")
+                tts_config["style_degree"] = degree
+        tts_config.update(configure_api_auth(current, "Azure Speech"))
         config["speech"] = tts_config
     else:
         config["speech"] = {"engine": "none"}

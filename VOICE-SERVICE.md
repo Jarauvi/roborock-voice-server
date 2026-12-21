@@ -295,7 +295,53 @@ room, or event. For Mistral Voxtral TTS, use its native adapter:
 
 The adapter uses Mistral's `voice_id` field and decodes the JSON `audio_data`
 base64 result to WAV. Mistral's current speech endpoint does not support the
-`instructions` field. See [Mistral speech generation](https://docs.mistral.ai/studio/audio/text-to-speech/generate-speech).
+`instructions` field. Provider-specific options include `expressiveness`
+(1–5), `phoneme_hints`, and `watermarking`. See [Mistral speech generation](https://docs.mistral.ai/studio/audio/text-to-speech/generate-speech).
+
+**ElevenLabs:**
+
+```json
+{
+  "engine": "elevenlabs",
+  "base_url": "https://api.elevenlabs.io/v1",
+  "key_env": "ELEVENLABS_API_KEY",
+  "voice_id": "your_voice_id",
+  "model": "eleven_multilingual_v2",
+  "output_format": "wav_24000",
+  "voice_settings": {
+    "stability": 0.5,
+    "similarity_boost": 0.75,
+    "style": 0.0,
+    "use_speaker_boost": true,
+    "speed": 1.0
+  }
+}
+```
+
+The adapter uses the `xi-api-key` header and requests WAV output. ElevenLabs
+settings are provider-specific; `speed` is supported only by models that accept
+it (for example, `eleven_multilingual_v2` and `eleven_flash_v2_5`).
+
+**Azure Speech:**
+
+```json
+{
+  "engine": "azure-speech",
+  "region": "eastus2",
+  "key_env": "AZURE_SPEECH_KEY",
+  "voice": "en-US-AriaNeural",
+  "locale": "en-US",
+  "style": "cheerful",
+  "style_degree": 1.0,
+  "rate": "+5%",
+  "pitch": "+0%",
+  "output_format": "riff-24khz-16bit-mono-pcm"
+}
+```
+
+Azure delivery controls are rendered as SSML. `style`, `style_degree`, `role`,
+`rate`, `pitch`, and `volume` are optional and depend on voice support. The
+adapter requests RIFF/WAV PCM for robot playback.
 
 For other providers that implement the OpenAI-compatible binary-WAV contract,
 use:
@@ -308,7 +354,8 @@ use:
   "model": "provider-tts-model",
   "voice": "provider-voice",
   "response_format": "wav",
-  "instructions": "Speak clearly and warmly."
+  "instructions": "Speak clearly and warmly.",
+  "speed": 1.0
 }
 ```
 
@@ -318,7 +365,8 @@ full endpoint instead. It requests WAV because the robot playback path accepts
 WAV input. OpenAI's current Speech API documentation schedules its existing
 Speech API models for shutdown on 6 January 2027, so this adapter does not
 choose or assume a model ID; compatible providers supply their own model and
-voice names.
+voice names. The OpenAI Speech endpoint accepts `instructions` and `speed`, but
+provider-compatible services may reject or interpret those fields differently.
 
 ```json
 {

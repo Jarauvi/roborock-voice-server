@@ -41,8 +41,9 @@ robot transitions.
   order is **AI → TTS → audio**; unavailable providers and render failures fall
   through to the next configured source. Even AI has an understudy.
 - 🌍 Give rooms custom names and messages.
-- 🤖 Use local Piper speech by default, or configure compatible speech and chat
-  APIs.
+- 🤖 Use local Piper speech by default, or configure Mistral Voxtral, ElevenLabs,
+  Azure Speech, or an OpenAI-compatible speech endpoint. Provider-specific voice
+  controls live in `settings.json`.
 - 🔔 Enable optional battery, docking, charging, cleaning milestone, fan power,
   and obstacle announcements. All are disabled by default.
 - 💭 Opt into random idle monologues during cleaning. AI can remember recent

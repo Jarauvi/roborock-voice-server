@@ -60,13 +60,16 @@ path. Optional `synthesis` holds Piper synthesis options.
   "model": "voice-model",
   "voice": "alloy",
   "response_format": "wav",
+  "speed": 1.0,
   "key_env": "TTS_API_KEY",
   "instructions": "Speak clearly and warmly."
 }
 ```
 
 Use `base_url` (the adapter appends `/audio/speech`) or a complete `url`.
-The endpoint must return WAV audio.
+The endpoint must return WAV audio. `instructions` and `speed` are optional
+OpenAI Speech API fields; compatible providers may not support them. OpenAI's
+existing Speech API models are scheduled to shut down on 2027-01-06.
 
 **Mistral Voxtral speech endpoint:**
 
@@ -83,8 +86,56 @@ The endpoint must return WAV audio.
 
 The Mistral adapter uses `voice_id` and decodes the base64 `audio_data`
 response to WAV. Its current speech endpoint does not support a separate
-`instructions` field. Other engines are `online` (legacy custom adapter) and
-`none`.
+`instructions` field. Voxtral-specific options are `expressiveness` (1–5),
+`phoneme_hints` (word-to-phoneme-list object), and `watermarking` (boolean).
+
+**ElevenLabs:**
+
+```json
+{
+  "engine": "elevenlabs",
+  "base_url": "https://api.elevenlabs.io/v1",
+  "key_env": "ELEVENLABS_API_KEY",
+  "voice_id": "your_voice_id",
+  "model": "eleven_multilingual_v2",
+  "output_format": "wav_24000",
+  "voice_settings": {
+    "stability": 0.5,
+    "similarity_boost": 0.75,
+    "style": 0.0,
+    "use_speaker_boost": true,
+    "speed": 1.0
+  }
+}
+```
+
+`voice_settings` accepts `stability`, `similarity_boost`, and `style` from 0 to
+1, `speed` from 0.7 to 1.2, and boolean `use_speaker_boost`. Speed is ignored
+by some ElevenLabs models; consult the selected model's documentation.
+
+**Azure Speech:**
+
+```json
+{
+  "engine": "azure-speech",
+  "region": "eastus2",
+  "key_env": "AZURE_SPEECH_KEY",
+  "voice": "en-US-AriaNeural",
+  "locale": "en-US",
+  "style": "cheerful",
+  "style_degree": 1.0,
+  "role": "YoungAdultFemale",
+  "rate": "+5%",
+  "pitch": "+0%",
+  "volume": "+0dB",
+  "output_format": "riff-24khz-16bit-mono-pcm"
+}
+```
+
+Azure options are rendered through SSML. `style`, `style_degree`, and `role`
+depend on voice support. The adapter returns RIFF/WAV PCM. Both native adapters
+accept `key` or `key_env` for credentials. The legacy `online` adapter remains
+available for custom services; `none` disables TTS.
 
 ### `text_generation`
 
