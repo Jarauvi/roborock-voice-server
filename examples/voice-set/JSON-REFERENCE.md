@@ -86,7 +86,7 @@ existing Speech API models are scheduled to shut down on 2027-01-06.
 
 The Mistral adapter uses `voice_id` and decodes the base64 `audio_data`
 response to WAV. Its current speech endpoint does not support a separate
-`instructions` field. Voxtral-specific options are `expressiveness` (1–5),
+`instructions` field. Voxtral-specific options are `expressiveness` (1–4),
 `phoneme_hints` (word-to-phoneme-list object), and `watermarking` (boolean).
 
 **ElevenLabs:**

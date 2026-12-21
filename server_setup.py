@@ -215,11 +215,11 @@ def configure_tts(set_name, sets_dir, repo_dir):
             "engine": "mistral", "base_url": base_url.rstrip("/"),
             "model": model, "voice_id": voice_id, "response_format": "wav",
         }
-        expressiveness = optional_float("Expressiveness (1-5; blank uses provider default)",
+        expressiveness = optional_float("Expressiveness (1-4; blank uses provider default)",
                                         current.get("expressiveness", ""))
         if expressiveness is not None:
-            if not 1 <= expressiveness <= 5:
-                raise ValueError("Mistral expressiveness must be from 1 to 5")
+            if not 1 <= expressiveness <= 4:
+                raise ValueError("Mistral expressiveness must be from 1 to 4")
             tts_config["expressiveness"] = expressiveness
         phoneme_hints = ask("Phoneme hints as JSON object (optional)",
                             json.dumps(current.get("phoneme_hints", {}))

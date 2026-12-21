@@ -296,7 +296,7 @@ room, or event. For Mistral Voxtral TTS, use its native adapter:
 The adapter uses Mistral's `voice_id` field and decodes the JSON `audio_data`
 base64 result to WAV. Mistral's current speech endpoint does not support the
 `instructions` field. Provider-specific options include `expressiveness`
-(1–5), `phoneme_hints`, and `watermarking`. See [Mistral speech generation](https://docs.mistral.ai/studio/audio/text-to-speech/generate-speech).
+(1–4), `phoneme_hints`, and `watermarking`. See [Mistral speech generation](https://docs.mistral.ai/studio/audio/text-to-speech/generate-speech).
 
 **ElevenLabs:**
 

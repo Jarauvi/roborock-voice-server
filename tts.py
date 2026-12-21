@@ -7,6 +7,7 @@ import os
 import re
 import threading
 import urllib.request
+import urllib.error
 from urllib.parse import quote
 import wave
 from xml.sax.saxutils import escape
@@ -15,6 +16,26 @@ import runtime_paths
 
 _PIPER_VOICES = {}
 _PIPER_LOCK = threading.Lock()
+
+
+def _urlopen(request, *, timeout):
+    """Open a provider request and retain safe, bounded HTTP error detail."""
+    try:
+        return urllib.request.urlopen(request, timeout=timeout)
+    except urllib.error.HTTPError as exc:
+        try:
+            detail = exc.read(2048).decode("utf-8", errors="replace").strip()
+        except OSError:
+            detail = ""
+        # Provider error payloads are useful for diagnosing rejected fields. Keep
+        # them short and remove credential-shaped values before they reach logs.
+        detail = re.sub(r"(?i)(bearer\s+)[A-Za-z0-9._~+/-]+=*", r"\1[redacted]", detail)
+        detail = re.sub(r"(?i)(api[_ -]?key\s*[:=]\s*)[^\s,}\"]+", r"\1[redacted]", detail)
+        detail = re.sub(r"\s+", " ", detail)[:600]
+        message = f"HTTP {exc.code} {exc.reason}"
+        if detail:
+            message += f": {detail}"
+        raise RuntimeError(message) from exc
 
 
 def _api_key(cfg: dict) -> str:
@@ -63,7 +84,7 @@ def generate_text(event: str, context: dict, cfg: dict) -> str:
     if key:
         headers["Authorization"] = f"Bearer {key}"
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers)
-    with urllib.request.urlopen(req, timeout=30) as response:
+    with _urlopen(req, timeout=30) as response:
         data = json.loads(response.read())
     text = data["choices"][0]["message"]["content"]
     if isinstance(text, list):
@@ -114,7 +135,7 @@ def _online(text: str, cfg: dict) -> bytes:
         cfg["url"], data=json.dumps({"text": text, "voice": cfg.get("voice", "fi")}).encode(),
         headers={"Content-Type": "application/json",
                  "Authorization": f"Bearer {_api_key(cfg)}"})
-    with urllib.request.urlopen(req, timeout=30) as response:
+    with _urlopen(req, timeout=30) as response:
         return response.read()
 
 
@@ -143,7 +164,7 @@ def _openai_compatible(text: str, cfg: dict) -> bytes:
     if key:
         headers["Authorization"] = f"Bearer {key}"
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers)
-    with urllib.request.urlopen(req, timeout=cfg.get("timeout", 45)) as response:
+    with _urlopen(req, timeout=cfg.get("timeout", 45)) as response:
         audio = response.read()
     if not audio.startswith(b"RIFF") or audio[8:12] != b"WAVE":
         raise ValueError("TTS endpoint did not return a WAV file")
@@ -173,8 +194,8 @@ def _mistral_tts(text: str, cfg: dict) -> bytes:
     }
     if "expressiveness" in cfg:
         value = cfg["expressiveness"]
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or not 1 <= value <= 5:
-            raise ValueError("Mistral expressiveness must be a number from 1 to 5")
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not 1 <= value <= 4:
+            raise ValueError("Mistral expressiveness must be a number from 1 to 4")
         body["expressiveness"] = value
     if "phoneme_hints" in cfg:
         hints = cfg["phoneme_hints"]
@@ -193,7 +214,7 @@ def _mistral_tts(text: str, cfg: dict) -> bytes:
     if key:
         headers["Authorization"] = f"Bearer {key}"
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers)
-    with urllib.request.urlopen(req, timeout=cfg.get("timeout", 60)) as response:
+    with _urlopen(req, timeout=cfg.get("timeout", 60)) as response:
         result = json.loads(response.read())
     audio_data = result.get("audio_data") if isinstance(result, dict) else None
     if not isinstance(audio_data, str) or not audio_data:
@@ -248,7 +269,7 @@ def _elevenlabs_tts(text: str, cfg: dict) -> bytes:
     if key:
         headers["xi-api-key"] = key
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers)
-    with urllib.request.urlopen(req, timeout=cfg.get("timeout", 60)) as response:
+    with _urlopen(req, timeout=cfg.get("timeout", 60)) as response:
         audio = response.read()
     if not audio.startswith(b"RIFF") or audio[8:12] != b"WAVE":
         raise ValueError("ElevenLabs endpoint did not return WAV audio")
@@ -309,7 +330,7 @@ def _azure_speech_tts(text: str, cfg: dict) -> bytes:
     if key:
         headers["Ocp-Apim-Subscription-Key"] = key
     req = urllib.request.Request(url, data=ssml.encode(), headers=headers)
-    with urllib.request.urlopen(req, timeout=cfg.get("timeout", 60)) as response:
+    with _urlopen(req, timeout=cfg.get("timeout", 60)) as response:
         audio = response.read()
     if not audio.startswith(b"RIFF") or audio[8:12] != b"WAVE":
         raise ValueError("Azure Speech endpoint did not return RIFF/WAV audio")
