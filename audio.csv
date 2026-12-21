@@ -116,3 +116,8 @@ obstacle_detected_dustpan,"Dustpan ahead. A bold attempt to replace me, but I re
 obstacle_detected_furniture_with_a_crossbar,"Low furniture ahead. I will not be testing whether I fit."
 obstacle_detected_pet,"Pet spotted. I will give them the right of way, for once."
 obstacle_detected_fabric_paper_balls,"A fabric or paper ball ahead. I will leave the craft project intact."
+idle_monologue,"The room is quiet. I assume everyone is busy admiring my work."
+idle_monologue_2,"I have cleaned this corner twice. It remains unimpressed."
+idle_monologue_3,"The furniture has not moved all day. Suspiciously professional."
+idle_monologue_4,"I was going somewhere. The exact location has escaped me."
+idle_monologue_5,"A peaceful room. At last, someone here appreciates a low noise floor."
