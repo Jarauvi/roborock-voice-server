@@ -69,6 +69,11 @@ Room names and overrides belong only in `rooms.json`:
           "audio": [],
           "tts": ["The room appears clean. The dust has been formally evicted."],
           "ai": ["Say the previous room appears clean, not definitively complete. Use its name from context and add a dry quip. Context: {context}"]
+        },
+        "idle_monologue": {
+          "audio": [],
+          "tts": ["The kitchen is quiet. Even the kettle has stopped gossiping."],
+          "ai": ["Offer a short, witty idle thought inspired by {room_name}. Mention it naturally, but invent no room details. Context: {context}"]
         }
       }
     }
@@ -80,6 +85,10 @@ An absent room override falls back to the matching event entry in
 `events.json`. Speech and AI provider configuration is shared through
 `settings.json`. Edit event and room prompt arrays directly in these JSON files;
 the setup menu configures providers but does not edit prompts.
+
+`audio.csv` can also add room-specific idle TTS choices with keys such as
+`room_22125_idle_monologue`. Use a room ID that exists in `rooms.json` before
+running `sync_csv.py`.
 
 During segment (selected-room) cleaning, a change in the detected room emits
 `room_cleaned` for the previous room. This is inferred from location changes,

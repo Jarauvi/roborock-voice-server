@@ -25,7 +25,7 @@ def sync(set_name: str | None = None) -> dict:
     clips_meta = json.loads(clips_meta_path.read_text()) if clips_meta_path.is_file() else {}
     summary = {"clip_transcriptions": 0, "audio_mappings": 0, "obstacle_tts": 0,
                "room_tts": 0, "room_entered_tts": 0, "room_cleaned_tts": 0,
-               "idle_monologue_tts": 0}
+               "idle_monologue_tts": 0, "room_idle_monologue_tts": 0}
 
     def output_entry(mapping, key):
         return mapping.setdefault(key, {"audio": [], "tts": [], "ai": []})
@@ -51,7 +51,9 @@ def sync(set_name: str | None = None) -> dict:
         match = re.fullmatch(r"obstacle_detected_(.+?)(?:_\d+)?", key)
         return match.group(1) if match else None
 
-    for row in csv.reader(open(CSV)):
+    with CSV.open(newline="", encoding="utf-8") as source:
+        rows = list(csv.reader(source))
+    for row in rows:
         if not row or len(row) < 2:
             continue
         key, text = row[0].strip(), row[1].strip()
@@ -84,6 +86,13 @@ def sync(set_name: str | None = None) -> dict:
             if text not in entry["tts"]:
                 entry["tts"].append(text)
             summary[f"{base}_tts"] += 1
+        elif (m := re.fullmatch(r"room_(\d+)_idle_monologue(?:_\d+)?", key)):
+            room_id = m.group(1)
+            room = cfg_rooms.setdefault("rooms", {}).setdefault(room_id, {})
+            entry = output_entry(room.setdefault("events", {}), "idle_monologue")
+            if text not in entry["tts"]:
+                entry["tts"].append(text)
+            summary["room_idle_monologue_tts"] += 1
         elif base == "idle_monologue":
             entry = output_entry(events, base)
             if text not in entry["tts"]:
