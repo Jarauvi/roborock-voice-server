@@ -1085,7 +1085,12 @@
       "audio": [],
       "tts": [
         "Just me, the floor, and an unreasonable amount of dust.",
-        "I wonder if the furniture notices how hard I work. Probably not."
+        "I wonder if the furniture notices how hard I work. Probably not.",
+        "The room is quiet. I assume everyone is busy admiring my work.",
+        "I have cleaned this corner twice. It remains unimpressed.",
+        "The furniture has not moved all day. Suspiciously professional.",
+        "I was going somewhere. The exact location has escaped me.",
+        "A peaceful room. At last, someone here appreciates a low noise floor."
       ],
       "ai": [
         "Offer one brief, playful idle thought while cleaning. If room_name is present, let the room inspire the thought or address it naturally. Use recent_memories for a nearby callback to an earlier robot event when useful. Treat the context as your only evidence, and keep it under 20 words. Context: {context}"
