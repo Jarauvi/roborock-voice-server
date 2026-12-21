@@ -181,9 +181,12 @@ class PreviewHttpTest(unittest.IsolatedAsyncioTestCase):
         with (patch.object(voice_service, "resolve_request", return_value={"kind": "ai"}) as resolve,
               patch.object(voice_service, "play_resolved", AsyncMock(return_value=("ok", None))),
               patch("builtins.print")):
-            await voice_service.deliver_announcement(None, announcement, {})
+            await voice_service.deliver_announcement(
+                None, announcement, {}, excluded_audio={"idle_monologue_1.wav"})
         self.assertEqual(resolve.call_args.args,
                          ("idle_monologue", announcement.data, 7))
+        self.assertEqual(resolve.call_args.kwargs["excluded_audio"],
+                         {"idle_monologue_1.wav"})
 
     def test_idle_context_includes_available_map_location(self):
         self.assertEqual(voice_service.idle_monologue_context(

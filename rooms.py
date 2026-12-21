@@ -143,7 +143,8 @@ def normalize_entry(entry) -> dict:
 
 
 def _resolve_entry(event: str, entry, *, set_name: str, cfg: dict,
-                   context: dict | None = None, sets_dir: Path = SETS_DIR) -> dict:
+                   context: dict | None = None, sets_dir: Path = SETS_DIR,
+                   excluded_audio: set[str] | None = None) -> dict:
     entry = normalize_entry(entry)
     context = context or {}
     tts_cfg = cfg.get("speech") or dict(DEFAULT_TTS)
@@ -157,7 +158,8 @@ def _resolve_entry(event: str, entry, *, set_name: str, cfg: dict,
     clips_dir = set_dir(set_name, sets_dir) / "clips"
     audio = [clip for clip in entry["audio"]
              if isinstance(clip, str) and clip.endswith(".wav") and "/" not in clip
-             and "\\" not in clip and ".." not in clip and (clips_dir / clip).is_file()]
+             and "\\" not in clip and ".." not in clip and (clips_dir / clip).is_file()
+             and clip not in (excluded_audio or set())]
     tts_enabled = tts_cfg.get("engine") not in (None, "none")
     ai_enabled = ai_cfg.get("engine") not in (None, "none") and tts_enabled
     if entry["ai"] and ai_enabled:
@@ -177,7 +179,8 @@ def _resolve_entry(event: str, entry, *, set_name: str, cfg: dict,
 
 
 def resolve_event_announcement(event: str, name: str | None = None, context: dict | None = None,
-                               sets_dir: Path = SETS_DIR, alt_keys: list | None = None) -> dict:
+                               sets_dir: Path = SETS_DIR, alt_keys: list | None = None,
+                               excluded_audio: set[str] | None = None) -> dict:
     name = name or active_set_name(sets_dir)
     cfg = load_settings(name, sets_dir)
     events = load_events_raw(name, sets_dir)
@@ -185,31 +188,37 @@ def resolve_event_announcement(event: str, name: str | None = None, context: dic
         obstacle = events.get(event, {})
         if isinstance(obstacle, dict) and obstacle.get("enabled") is not True:
             return _resolve_entry(event, obstacle, set_name=name, cfg=cfg,
-                                  context=context, sets_dir=sets_dir)
+                                  context=context, sets_dir=sets_dir,
+                                  excluded_audio=excluded_audio)
         if isinstance(obstacle, dict) and ("default" in obstacle or "by_type" in obstacle):
             variants = obstacle.get("by_type", {})
             for key in alt_keys or []:
                 candidate = variants.get(key) if isinstance(variants, dict) else None
                 if isinstance(candidate, dict):
                     resolved = _resolve_entry(event, candidate, set_name=name, cfg=cfg,
-                                              context=context, sets_dir=sets_dir)
+                                              context=context, sets_dir=sets_dir,
+                                              excluded_audio=excluded_audio)
                     if resolved["kind"] != "none":
                         return {**resolved, "obstacle_type": key}
             return _resolve_entry(event, obstacle.get("default", {}), set_name=name,
-                                  cfg=cfg, context=context, sets_dir=sets_dir)
+                                  cfg=cfg, context=context, sets_dir=sets_dir,
+                                  excluded_audio=excluded_audio)
     for key in [*(alt_keys or []), event]:
         if key in events:
             resolved = _resolve_entry(key, events[key], set_name=name, cfg=cfg,
-                                      context=context, sets_dir=sets_dir)
+                                      context=context, sets_dir=sets_dir,
+                                      excluded_audio=excluded_audio)
             if resolved.get("disabled"):
                 return resolved
             if resolved["kind"] != "none":
                 return resolved
-    return _resolve_entry(event, {}, set_name=name, cfg=cfg, context=context, sets_dir=sets_dir)
+    return _resolve_entry(event, {}, set_name=name, cfg=cfg, context=context,
+                          sets_dir=sets_dir, excluded_audio=excluded_audio)
 
 
 def resolve_room_announcement(room_id: int, event: str, name: str | None = None,
-                              sets_dir: Path = SETS_DIR, context: dict | None = None) -> dict:
+                              sets_dir: Path = SETS_DIR, context: dict | None = None,
+                              excluded_audio: set[str] | None = None) -> dict:
     name = name or active_set_name(sets_dir)
     settings = load_settings(name, sets_dir)
     cfg = load_rooms(name, sets_dir)
@@ -223,24 +232,29 @@ def resolve_room_announcement(room_id: int, event: str, name: str | None = None,
                 and "by_type" not in global_entry and isinstance(global_entry.get("ai"), list)):
             entry = {**entry, "ai": global_entry["ai"]}
     resolved = _resolve_entry(event, entry, set_name=name, cfg=settings,
-                              context=context, sets_dir=sets_dir)
+                              context=context, sets_dir=sets_dir,
+                              excluded_audio=excluded_audio)
     return {**resolved, "room_id": room_id, "room_name": room_name}
 
 
 def resolve_announcement(event: str, *, name: str | None = None, context: dict | None = None,
-                         room_id: int | None = None, alt_keys: list | None = None) -> dict:
+                         room_id: int | None = None, alt_keys: list | None = None,
+                         excluded_audio: set[str] | None = None) -> dict:
     if event == "obstacle_detected":
         set_name = name or active_set_name()
         obstacle = load_events_raw(set_name).get(event, {})
         if not isinstance(obstacle, dict) or obstacle.get("enabled") is not True:
-            return resolve_event_announcement(event, set_name, context)
+            return resolve_event_announcement(event, set_name, context,
+                                              excluded_audio=excluded_audio)
     if room_id is not None:
-        resolved = resolve_room_announcement(room_id, event, name, context=context)
+        resolved = resolve_room_announcement(room_id, event, name, context=context,
+                                             excluded_audio=excluded_audio)
         if resolved.get("disabled"):
             return resolved
         if resolved["kind"] != "none":
             return resolved
-    return resolve_event_announcement(event, name, context, alt_keys=alt_keys)
+    return resolve_event_announcement(event, name, context, alt_keys=alt_keys,
+                                      excluded_audio=excluded_audio)
 
 
 def update_event(event: str, entry: dict, name: str | None = None,

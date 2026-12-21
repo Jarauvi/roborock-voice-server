@@ -164,6 +164,16 @@ class IdleMonologueSchedulerTest(unittest.TestCase):
         self.assertFalse(scheduler.ready({"state": State.paused, "in_cleaning": 3}, options, 0))
         self.assertTrue(scheduler.in_job)
 
+    def test_used_audio_is_kept_for_job_and_cleared_after_job(self):
+        scheduler = optional_events.IdleMonologueScheduler()
+        options = {"idle_monologue": {"enabled": True, "max_per_job": 3}}
+        cleaning = {"state": State.cleaning}
+        scheduler.ready(cleaning, options, 0)
+        scheduler.announced(options, 1, "idle_monologue_1.wav")
+        self.assertEqual(scheduler.used_audio, {"idle_monologue_1.wav"})
+        scheduler.ready({"state": State.idle}, options, 2)
+        self.assertEqual(scheduler.used_audio, set())
+
 
 if __name__ == "__main__":
     unittest.main()

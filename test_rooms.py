@@ -80,6 +80,19 @@ class OutputResolutionTest(unittest.TestCase):
         self.assertIn("{room_name}", resolved["ai_prompt"])
         self.assertEqual(resolved["context"]["room_name"], "Kitchen")
 
+    def test_idle_audio_excludes_lines_already_used_this_job(self):
+        (self.voice_set / "clips" / "idle_1.wav").write_bytes(b"wav")
+        (self.voice_set / "clips" / "idle_2.wav").write_bytes(b"wav")
+        self.write("events.json", {"events": {"idle_monologue": {
+            "enabled": True, "audio": ["idle_1.wav", "idle_2.wav"],
+            "tts": [], "ai": [],
+        }}})
+        resolved = rooms.resolve_event_announcement(
+            "idle_monologue", name="default", sets_dir=self.root,
+            excluded_audio={"idle_1.wav"})
+        self.assertEqual(resolved["kind"], "audio")
+        self.assertEqual(resolved["file"], "idle_2.wav")
+
     def test_disabled_entry_is_not_resolved(self):
         self.events["events"]["charging_complete"]["enabled"] = False
         self.write("events.json", self.events)

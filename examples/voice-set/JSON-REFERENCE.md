@@ -300,7 +300,8 @@ When enabled, the server chooses a random interval between the configured
 minimum and maximum, then announces at most `max_per_job` times during one
 cleaning job. Set the limit to `0` to silence them without disabling the
 configuration. The scheduler waits for active cleaning, avoids quiet hours,
-and lets ordinary status and queued optional events go first. Its output uses
+and lets ordinary status and queued optional events go first. It does not
+repeat an idle audio clip during the same cleaning job. Its output uses
 the normal AI → TTS → audio fallback order. `remember_events: true` stores
 notable monitor events, including errors, room transitions, and map-reported
 objects, locally in `ROBOROCK_VOICE_DATA_DIR/event-memory.json`. Entries record

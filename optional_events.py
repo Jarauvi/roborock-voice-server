@@ -306,6 +306,7 @@ class IdleMonologueScheduler:
         self.in_job = False
         self.count = 0
         self.next_at = None
+        self.used_audio = set()
 
     @staticmethod
     def _active_job(current):
@@ -327,20 +328,24 @@ class IdleMonologueScheduler:
             self.in_job = False
             self.count = 0
             self.next_at = None
+            self.used_audio.clear()
             return False
         if not self.in_job:
             self.in_job = True
             self.count = 0
             self.next_at = self._schedule(now, config)
+            self.used_audio.clear()
         if config.get("enabled") is not True or self.count >= config.get("max_per_job", 2):
             return False
         if self.next_at is None:
             self.next_at = self._schedule(now, config)
         return current.get("state") in CLEANING and now >= self.next_at
 
-    def announced(self, options, now):
+    def announced(self, options, now, audio_file=None):
         config = options.get("idle_monologue", {}) if isinstance(options, dict) else {}
         config = config if isinstance(config, dict) else {}
         self.count += 1
+        if isinstance(audio_file, str) and audio_file:
+            self.used_audio.add(audio_file)
         self.next_at = (None if self.count >= config.get("max_per_job", 2)
                         else self._schedule(now, config))

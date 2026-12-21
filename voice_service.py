@@ -218,7 +218,8 @@ async def handle_update_event(request):
                               "entry": redact_secrets(entry)})
 
 
-def resolve_request(event: str, context: dict | None = None, room_id=None) -> dict:
+def resolve_request(event: str, context: dict | None = None, room_id=None,
+                    excluded_audio: set[str] | None = None) -> dict:
     context = dict(context or {})
     if event.startswith("error") and event[5:].isdigit():
         context.setdefault("error_code", int(event[5:]))
@@ -234,7 +235,7 @@ def resolve_request(event: str, context: dict | None = None, room_id=None) -> di
     if room_id is not None:
         alt_keys.insert(0, f"{event}_{room_id}")
     return rooms.resolve_announcement(event, context=context, room_id=room_id,
-                                     alt_keys=alt_keys)
+                                     alt_keys=alt_keys, excluded_audio=excluded_audio)
 
 
 def idle_monologue_context(memory_text: str, location: dict | None) -> dict:
@@ -625,11 +626,11 @@ async def monitor():
                     except Exception as exc:
                         print(time.strftime("%H:%M:%S"), f"event memory read failed: {exc}", flush=True)
                         memory_text = "Recent event memory is unavailable."
-                    await deliver_announcement(
+                    used_audio = await deliver_announcement(
                         rpc, Announcement("idle_monologue", "",
                                           idle_monologue_context(memory_text, latest_location)),
-                        current)
-                    idle_monologues.announced(optional_config, time.monotonic())
+                        current, excluded_audio=idle_monologues.used_audio)
+                    idle_monologues.announced(optional_config, time.monotonic(), used_audio)
                 except Exception as exc:
                     print(time.strftime("%H:%M:%S"), f"idle monologue failed: {exc}", flush=True)
 
@@ -672,20 +673,24 @@ async def monitor():
                     print(time.strftime("%H:%M:%S"), f"map monitor failed: {exc}", flush=True)
 
 
-async def deliver_announcement(rpc, announcement: Announcement, current: dict):
+async def deliver_announcement(rpc, announcement: Announcement, current: dict,
+                               excluded_audio: set[str] | None = None):
     """Send the same semantic announcement through the shared resolver."""
     context = dict(announcement.data)
     if announcement.event.startswith("error") and announcement.event[5:].isdigit():
         context.setdefault("error_code", int(announcement.event[5:]))
     room_id = (context.get("room_id") if announcement.event in {
         "room_entered", "room_cleaned", "idle_monologue"} else None)
-    resolved = resolve_request(announcement.event, context, room_id)
+    resolved = resolve_request(announcement.event, context, room_id,
+                               excluded_audio=excluded_audio)
     print(time.strftime("%H:%M:%S"), f"event {announcement.event} -> {resolved['kind']}", flush=True)
     try:
         reply, label = await play_resolved(rpc, resolved, current)
         print(time.strftime("%H:%M:%S"), "reply", reply, label, flush=True)
+        return label if label and not label.startswith("tts:") else None
     except Exception as exc:
         print(time.strftime("%H:%M:%S"), f"event {announcement.event} failed: {exc}", flush=True)
+        return None
 
 
 def make_app() -> web.Application:
