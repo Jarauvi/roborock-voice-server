@@ -129,7 +129,8 @@ class PromptTest(unittest.TestCase):
         self.assertEqual(prompt(state(State.returning_home), state(State.charging)), "charging")
         self.assertIsNone(prompt(state(State.charging_complete), state(State.charging)))
         self.assertEqual(prompt(state(State.cleaning), state(State.going_to_target)), "goto")
-        self.assertEqual(prompt(state(State.going_to_target), state(State.paused)), "goto_complete")
+        self.assertIsNone(prompt(state(State.going_to_target), state(State.paused)))
+        self.assertEqual(prompt(state(State.going_to_target), state(State.idle)), "goto_complete")
         self.assertEqual(prompt(state(State.cleaning), state(State.remote_control_active)), "remote")
         self.assertEqual(prompt(state(State.remote_control_active), state(State.paused)),
                          "remote_complete")

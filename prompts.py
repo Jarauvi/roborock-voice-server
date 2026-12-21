@@ -61,7 +61,9 @@ def prompt(previous, current):
         return "charging"
     if new == State.going_to_target:
         return "goto"
-    if old == State.going_to_target and new in (State.paused, State.idle):
+    # Pin & Go can be paused while still travelling. Only the transition to
+    # idle indicates that the target has actually been reached.
+    if old == State.going_to_target and new == State.idle:
         return "goto_complete"
     if new == State.remote_control_active:
         return "remote"
