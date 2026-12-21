@@ -3,6 +3,7 @@ import io
 import json
 import unittest
 import tempfile
+import urllib.error
 import wave
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -11,6 +12,16 @@ import tts
 
 
 class TtsAdapterTest(unittest.TestCase):
+    def test_http_errors_include_bounded_provider_detail_and_redact_keys(self):
+        error = urllib.error.HTTPError(
+            "https://provider.test", 422, "Unprocessable Entity", {},
+            io.BytesIO(b'{"detail":"invalid model; api_key=sk-secret-value"}'))
+        with patch("tts.urllib.request.urlopen", side_effect=error):
+            with self.assertRaisesRegex(RuntimeError, r'HTTP 422.*invalid model.*api_key=\[redacted\]'):
+                tts.generate_text("home", {}, {
+                    "engine": "openai-compatible", "url": "https://provider.test",
+                    "model": "bad", "prompt_template": "say {event}"})
+
     def test_generation_validation_and_context_filtering(self):
         for config in ({"engine": "none"}, {"engine": "unsupported"},
                        {"engine": "openai-compatible"},
@@ -89,7 +100,7 @@ class TtsAdapterTest(unittest.TestCase):
         self.assertTrue(body["watermarking"])
 
     def test_mistral_rejects_bad_expressiveness(self):
-        for value in (0, 5.1, True, "4"):
+        for value in (0, 4.1, 5, True, "4"):
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "expressiveness"):
                 tts.render_text("hello", {
                     "engine": "mistral", "model": "voxtral-mini-tts-3-0",
