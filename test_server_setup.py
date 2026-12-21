@@ -48,6 +48,54 @@ class VoiceSetSetupTest(unittest.TestCase):
                 server_setup.menu("private", sets_dir, sets_dir)
             self.assertEqual((sets_dir / "active.txt").read_text(), "default\n")
 
+    def test_configure_tts_writes_elevenlabs_settings(self):
+        with tempfile.TemporaryDirectory() as temp:
+            sets_dir = Path(temp)
+            voice_set = sets_dir / "default"
+            voice_set.mkdir()
+            (voice_set / "settings.json").write_text(json.dumps({
+                "speech": {"engine": "none"}, "text_generation": {"engine": "none"},
+            }))
+            with (patch.object(server_setup, "choose", return_value=3),
+                  patch.object(server_setup, "ask", side_effect=[
+                      "https://api.elevenlabs.io/v1", "voice-123", "eleven_multilingual_v2"]),
+                  patch.object(server_setup, "optional_float", side_effect=[0.4, 0.8, 0.1, 1.05]),
+                  patch.object(server_setup, "yes_no", return_value=True),
+                  patch.object(server_setup, "configure_api_auth",
+                               return_value={"key_env": "ELEVENLABS_API_KEY"})):
+                server_setup.configure_tts("default", sets_dir, sets_dir)
+
+            config = json.loads((voice_set / "settings.json").read_text())
+            speech = config["speech"]
+            self.assertEqual(speech["engine"], "elevenlabs")
+            self.assertEqual(speech["voice_id"], "voice-123")
+            self.assertEqual(speech["voice_settings"]["speed"], 1.05)
+            self.assertTrue(speech["voice_settings"]["use_speaker_boost"])
+            self.assertEqual(speech["key_env"], "ELEVENLABS_API_KEY")
+
+    def test_configure_tts_writes_azure_ssml_settings(self):
+        with tempfile.TemporaryDirectory() as temp:
+            sets_dir = Path(temp)
+            voice_set = sets_dir / "default"
+            voice_set.mkdir()
+            (voice_set / "settings.json").write_text(json.dumps({
+                "speech": {"engine": "none"}, "text_generation": {"engine": "none"},
+            }))
+            with (patch.object(server_setup, "choose", return_value=4),
+                  patch.object(server_setup, "ask", side_effect=[
+                      "eastus2", "en-US-AriaNeural", "en-US", "cheerful", "", "+5%", "", ""]),
+                  patch.object(server_setup, "optional_float", return_value=1.2),
+                  patch.object(server_setup, "configure_api_auth",
+                               return_value={"key_env": "AZURE_SPEECH_KEY"})):
+                server_setup.configure_tts("default", sets_dir, sets_dir)
+
+            config = json.loads((voice_set / "settings.json").read_text())
+            speech = config["speech"]
+            self.assertEqual(speech["engine"], "azure-speech")
+            self.assertEqual(speech["region"], "eastus2")
+            self.assertEqual(speech["style_degree"], 1.2)
+            self.assertEqual(speech["rate"], "+5%")
+
 
 if __name__ == "__main__":
     unittest.main()
