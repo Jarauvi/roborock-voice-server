@@ -1088,7 +1088,7 @@
         "I wonder if the furniture notices how hard I work. Probably not."
       ],
       "ai": [
-        "Offer one brief, playful idle thought while cleaning. Use recent_memories for a nearby callback to an earlier robot event when useful. Treat it as the only evidence, and keep it under 20 words. Context: {context}"
+        "Offer one brief, playful idle thought while cleaning. If room_name is present, let the room inspire the thought or address it naturally. Use recent_memories for a nearby callback to an earlier robot event when useful. Treat the context as your only evidence, and keep it under 20 words. Context: {context}"
       ]
     }
   }

@@ -237,6 +237,16 @@ def resolve_request(event: str, context: dict | None = None, room_id=None) -> di
                                      alt_keys=alt_keys)
 
 
+def idle_monologue_context(memory_text: str, location: dict | None) -> dict:
+    """Provide remembered events and the latest map location to idle speech."""
+    context = {"recent_memories": memory_text}
+    if isinstance(location, dict):
+        for key in ("map_id", "x", "y", "room_id", "room_name"):
+            if location.get(key) is not None:
+                context[key] = location[key]
+    return context
+
+
 async def handle_rooms(request):
     name = active_set_name()
     return web.json_response({"set": name, "config": redact_secrets(rooms.load_rooms(name))})
@@ -616,9 +626,9 @@ async def monitor():
                         print(time.strftime("%H:%M:%S"), f"event memory read failed: {exc}", flush=True)
                         memory_text = "Recent event memory is unavailable."
                     await deliver_announcement(
-                        rpc, Announcement("idle_monologue", "", {
-                            "recent_memories": memory_text,
-                        }), current)
+                        rpc, Announcement("idle_monologue", "",
+                                          idle_monologue_context(memory_text, latest_location)),
+                        current)
                     idle_monologues.announced(optional_config, time.monotonic())
                 except Exception as exc:
                     print(time.strftime("%H:%M:%S"), f"idle monologue failed: {exc}", flush=True)
@@ -667,7 +677,8 @@ async def deliver_announcement(rpc, announcement: Announcement, current: dict):
     context = dict(announcement.data)
     if announcement.event.startswith("error") and announcement.event[5:].isdigit():
         context.setdefault("error_code", int(announcement.event[5:]))
-    room_id = context.get("room_id") if announcement.event in {"room_entered", "room_cleaned"} else None
+    room_id = (context.get("room_id") if announcement.event in {
+        "room_entered", "room_cleaned", "idle_monologue"} else None)
     resolved = resolve_request(announcement.event, context, room_id)
     print(time.strftime("%H:%M:%S"), f"event {announcement.event} -> {resolved['kind']}", flush=True)
     try:

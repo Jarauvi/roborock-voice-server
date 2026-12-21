@@ -63,6 +63,23 @@ class OutputResolutionTest(unittest.TestCase):
         self.assertEqual(resolved["kind"], "ai")
         self.assertEqual(resolved["context"]["room_name"], "Kitchen")
 
+    def test_idle_monologue_can_use_room_specific_prompt(self):
+        self.write("events.json", {"events": {"idle_monologue": {
+            "tts": ["A quiet moment."], "ai": ["Global idle prompt."],
+        }}})
+        self.write("rooms.json", {"rooms": {"7": {
+            "name": "Kitchen", "events": {"idle_monologue": {
+                "tts": ["The kitchen is suspiciously quiet."],
+                "ai": ["Offer a short thought about {room_name}. Context: {context}"],
+            }},
+        }}})
+        resolved = rooms.resolve_room_announcement(
+            7, "idle_monologue", name="default", sets_dir=self.root,
+            context={"room_id": 7, "room_name": "Kitchen"})
+        self.assertEqual(resolved["kind"], "ai")
+        self.assertIn("{room_name}", resolved["ai_prompt"])
+        self.assertEqual(resolved["context"]["room_name"], "Kitchen")
+
     def test_disabled_entry_is_not_resolved(self):
         self.events["events"]["charging_complete"]["enabled"] = False
         self.write("events.json", self.events)

@@ -335,6 +335,11 @@ the Roborock map. Room event entries use the same `audio`, `tts`, `ai`, and
           "audio": [],
           "tts": ["The kitchen appears clean. The dust has been formally evicted."],
           "ai": ["Say {room_name} appears clean, not definitively complete. Add a dry quip. Context: {context}"]
+        },
+        "idle_monologue": {
+          "audio": [],
+          "tts": ["The kitchen is unusually quiet. I distrust it."],
+          "ai": ["Offer a short idle thought inspired by {room_name}. Mention it naturally and invent no room details. Context: {context}"]
         }
       }
     }
@@ -345,6 +350,11 @@ the Roborock map. Room event entries use the same `audio`, `tts`, `ai`, and
 If a room event has no usable output, the resolver uses the matching global
 event. `room_id` and `room_name` are included in context; an absent name
 falls back to `room <id>`.
+
+Idle monologues receive the latest map location in context, including
+`room_id`, `room_name`, `map_id`, and coordinates when available. Defining an
+`idle_monologue` entry under a room lets that room use its own lines or prompt;
+otherwise the global idle monologue definition is used.
 
 `room_cleaned` is inferred when selected-room cleaning moves from one
 detected room to another. It describes the previous room as apparently
