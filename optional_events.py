@@ -132,7 +132,7 @@ class ConsumableMaintenanceTracker:
             configured = thresholds.get(component, []) if isinstance(thresholds, dict) else []
             for threshold in configured:
                 key = (component, threshold)
-                if remaining > threshold + 5:
+                if remaining > threshold:
                     self.fired.discard(key)
             reached = [threshold for threshold in configured if remaining <= threshold
                        and (component, threshold) not in self.fired]

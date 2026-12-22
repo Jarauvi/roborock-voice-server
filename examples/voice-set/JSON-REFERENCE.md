@@ -272,8 +272,8 @@ Optional triggers are off by default. Enable a supported trigger with
 - `maintenance_status.thresholds` configures percentage thresholds independently
   for `main_brush`, `side_brush`, `filter`, and `sensors`. It polls the robot's
   consumable status every five minutes while enabled, announces each downward
-  threshold once, and rearms it after the reported life rises more than five
-  percentage points above that threshold. The default set provides 25%, 10%,
+  threshold once, and rearms it after the reported life rises above that
+  threshold. The default set provides 25%, 10%,
   and 0% thresholds but leaves this event disabled. Devices that do not return
   consumable data are skipped without affecting other monitor events.
 - `obstacle_detected.enabled` opts into map-derived object announcements. It is
