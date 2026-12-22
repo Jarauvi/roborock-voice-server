@@ -51,3 +51,9 @@ class VoiceSetCheckerTest(unittest.TestCase):
         errors, _ = check_voice_set("default", self.root)
         self.assertTrue(any("events.json" in item for item in errors))
 
+    def test_validates_maintenance_thresholds(self):
+        self.write("events.json", {"events": {"maintenance_status": {
+            "enabled": True, "thresholds": {"main_brush": [25, 25]}}}})
+        errors, _ = check_voice_set("default", self.root)
+        self.assertTrue(any("unique percentages" in item for item in errors))
+

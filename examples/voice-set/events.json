@@ -1074,6 +1074,23 @@
         "Your cleaning power changed during a job. Announce the new setting if context provides it, without guessing why it changed; add a quip about your newly adjusted effort. Context: {context}"
       ]
     },
+    "maintenance_status": {
+      "enabled": false,
+      "thresholds": {
+        "main_brush": [25, 10, 0],
+        "side_brush": [25, 10, 0],
+        "filter": [25, 10, 0],
+        "sensors": [25, 10, 0]
+      },
+      "audio": [],
+      "tts": [
+        "My {component_name} has {remaining_percent}% life remaining. Maintenance is approaching, and so is my dramatic speech.",
+        "A note from your hardworking vacuum: {component_name} is at {remaining_percent}%. I would fix it myself, but my tiny hands remain theoretical."
+      ],
+      "ai": [
+        "Announce the reported {component_name} maintenance status at {remaining_percent}% remaining. Be practical and briefly witty; do not make up symptoms or maintenance details. Say whether this is an early warning, urgent, or exhausted based on the configured threshold. Context: {context}"
+      ]
+    },
     "idle_monologue": {
       "enabled": false,
       "minimum_interval_minutes": 8,

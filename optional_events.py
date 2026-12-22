@@ -30,6 +30,8 @@ def load_config(name=None):
     obstacle = events.get("obstacle_detected", {})
     idle = events.get("idle_monologue", {})
     idle = idle if isinstance(idle, dict) else {}
+    maintenance = events.get("maintenance_status", {})
+    maintenance = maintenance if isinstance(maintenance, dict) else {}
     progress = milestone.get("thresholds", {}) if milestone.get("enabled") is True else {}
     value = {
         "battery_below": battery.get("thresholds", []) if battery.get("enabled") is True else [],
@@ -38,6 +40,10 @@ def load_config(name=None):
         "cleaning_progress": progress,
         "fan_power_changed": enabled("cleaning_power_changed"),
         "obstacle_min_confidence": obstacle.get("minimum_confidence", 0),
+        "maintenance": {
+            "enabled": maintenance.get("enabled") is True,
+            "thresholds": maintenance.get("thresholds", {}),
+        },
         "idle_monologue": {
             "enabled": idle.get("enabled") is True,
             "minimum_interval_minutes": idle.get("minimum_interval_minutes", 8),
@@ -64,7 +70,83 @@ def load_config(name=None):
         raise ValueError("idle_monologue.memory_days must be a whole number from 1 to 30")
     if isinstance(radius, bool) or not isinstance(radius, int) or radius < 0:
         raise ValueError("idle_monologue.proximity_radius must be a non-negative integer")
+    maintenance = value["maintenance"]
+    thresholds = maintenance["thresholds"]
+    supported_parts = {"main_brush", "side_brush", "filter", "sensors"}
+    if not isinstance(thresholds, dict) or set(thresholds) - supported_parts:
+        raise ValueError("maintenance_status.thresholds must map supported component names to arrays")
+    for part, values in thresholds.items():
+        if (not isinstance(values, list) or any(
+                isinstance(item, bool) or not isinstance(item, Real) or not 0 <= item <= 100
+                for item in values) or len(values) != len(set(values))):
+            raise ValueError(f"maintenance_status.thresholds.{part} must contain unique percentages from 0 to 100")
+    if maintenance["enabled"] and not any(thresholds.values()):
+        raise ValueError("maintenance_status needs at least one configured component threshold")
     return value
+
+
+class ConsumableMaintenanceTracker:
+    """Emit maintenance alerts once per downward percentage threshold crossing."""
+
+    COMPONENTS = {
+        "main_brush": ("main_brush_work_time", "main_brush_time_left", "Main brush"),
+        "side_brush": ("side_brush_work_time", "side_brush_time_left", "Side brush"),
+        "filter": ("filter_work_time", "filter_time_left", "Filter"),
+        "sensors": ("sensor_dirty_time", "sensor_time_left", "Sensors"),
+    }
+
+    def __init__(self):
+        self.fired = set()
+
+    @staticmethod
+    def percentages(consumable):
+        """Convert library consumable elapsed/remaining times to percentages."""
+        from roborock.data import Consumable
+
+        if isinstance(consumable, Consumable):
+            parsed = consumable
+        elif isinstance(consumable, dict):
+            try:
+                parsed = Consumable.from_dict(consumable)
+            except (TypeError, ValueError):
+                return {}
+        else:
+            return {}
+        result = {}
+        for component, (used_name, left_name, _label) in ConsumableMaintenanceTracker.COMPONENTS.items():
+            used = getattr(parsed, used_name, None)
+            left = getattr(parsed, left_name, None)
+            if (isinstance(used, bool) or not isinstance(used, Real)
+                    or isinstance(left, bool) or not isinstance(left, Real)):
+                continue
+            lifetime = used + left
+            if lifetime <= 0:
+                continue
+            result[component] = max(0, min(100, round(100 * left / lifetime)))
+        return result
+
+    def update(self, consumable, thresholds):
+        percentages = self.percentages(consumable)
+        announcements = []
+        for component, remaining in percentages.items():
+            configured = thresholds.get(component, []) if isinstance(thresholds, dict) else []
+            for threshold in configured:
+                key = (component, threshold)
+                if remaining > threshold + 5:
+                    self.fired.discard(key)
+            reached = [threshold for threshold in configured if remaining <= threshold
+                       and (component, threshold) not in self.fired]
+            if reached:
+                threshold = min(reached)
+                self.fired.add((component, threshold))
+                label = self.COMPONENTS[component][2]
+                announcements.append(("maintenance_status", {
+                    "component": component,
+                    "component_name": label,
+                    "remaining_percent": remaining,
+                    "threshold": threshold,
+                }))
+        return announcements
 
 
 class RecentEventMemory:
@@ -296,6 +378,8 @@ class OptionalStatusEvents:
                 _thresholds(progress.get("area_m2")) or _thresholds(progress.get("minutes"))
             ),
             "cleaning_power_changed": options.get("fan_power_changed") is True,
+            "maintenance_status": (isinstance(options.get("maintenance"), dict)
+                                   and options["maintenance"].get("enabled") is True),
         }.get(event, False)
 
 

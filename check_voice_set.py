@@ -109,6 +109,20 @@ def check_voice_set(name, sets_dir=SETS_DIR, encode=False):
                         _check_choices(f"{label} type {kind}", variant, clips_dir, referenced, errors, warnings)
             else:
                 _check_choices(label, entry, clips_dir, referenced, errors, warnings)
+            if event == "maintenance_status" and isinstance(entry, dict):
+                thresholds = entry.get("thresholds", {})
+                supported = {"main_brush", "side_brush", "filter", "sensors"}
+                if not isinstance(thresholds, dict) or set(thresholds) - supported:
+                    errors.append(f"{label}: thresholds must use main_brush, side_brush, filter, or sensors")
+                else:
+                    for component, values in thresholds.items():
+                        if (not isinstance(values, list) or any(
+                                isinstance(value, bool) or not isinstance(value, (int, float))
+                                or not 0 <= value <= 100 for value in values)
+                                or len(values) != len(set(values))):
+                            errors.append(f"{label}: thresholds.{component} must be unique percentages from 0 to 100")
+                    if entry.get("enabled") is True and not any(thresholds.values()):
+                        errors.append(f"{label}: enabled maintenance event needs at least one threshold")
 
     room_map = rooms_doc.get("rooms", {}) if isinstance(rooms_doc, dict) else {}
     if isinstance(room_map, dict):

@@ -527,12 +527,14 @@ async def monitor():
     map_events = MapEventTracker()
     optional_status = OptionalStatusEvents()
     idle_monologues = optional_events.IdleMonologueScheduler()
+    maintenance_tracker = optional_events.ConsumableMaintenanceTracker()
     audio_cycler = AudioClipCycler()
     recent_memory = optional_events.RecentEventMemory()
     pending_optional = deque(maxlen=MAX_PENDING_OPTIONAL)
     maps_response = None
     last_map_poll = 0.0
     last_maps_poll = 0.0
+    last_maintenance_poll = 0.0
     last_status_log = None
     latest_location = {}
     prepared_events = {}
@@ -586,6 +588,19 @@ async def monitor():
             else:
                 for optional_name, context in optional_status.select(previous, current, optional_config):
                     enqueue_optional(pending_optional, Announcement(optional_name, "", context))
+                maintenance_config = optional_config.get("maintenance", {})
+                if (maintenance_config.get("enabled") is True
+                        and now - last_maintenance_poll >= 300):
+                    last_maintenance_poll = now
+                    try:
+                        consumable = await rpc("get_consumable")
+                        for optional_name, context in maintenance_tracker.update(
+                                consumable, maintenance_config.get("thresholds", {})):
+                            enqueue_optional(pending_optional,
+                                             Announcement(optional_name, "", context))
+                    except Exception as exc:
+                        print(time.strftime("%H:%M:%S"),
+                              f"maintenance status poll failed: {exc}", flush=True)
             level = await rpc("get_sound_volume")
             if level != 0 and not delay.pending:
                 await volume(rpc, 0)

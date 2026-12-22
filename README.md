@@ -45,7 +45,8 @@ robot transitions.
   Azure Speech, or an OpenAI-compatible speech endpoint. Provider-specific voice
   controls live in `settings.json`.
 - 🔔 Enable optional battery, docking, charging, cleaning milestone, fan power,
-  and obstacle announcements. All are disabled by default.
+  obstacle, and consumable maintenance announcements. Maintenance thresholds
+  cover brush, filter, and sensor life; all optional events are disabled by default.
 - 💭 Opt into random idle monologues during cleaning. AI can remember recent
   robot events and make location-aware callbacks; both features are off by default.
 - 🔌 Inspect and resolve events, preview speech without robot playback, and

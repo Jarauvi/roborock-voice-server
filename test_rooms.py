@@ -108,6 +108,14 @@ class OutputResolutionTest(unittest.TestCase):
         self.assertEqual(resolved["file"], "other.wav")
         self.assertEqual(calls, [(('default', ('home', 'home')), ["sound.wav", "other.wav"])])
 
+    def test_maintenance_tts_fills_component_context_fields(self):
+        self.write("events.json", {"events": {"maintenance_status": {
+            "tts": ["{component_name} is at {remaining_percent}% life."]}}})
+        resolved = rooms.resolve_event_announcement(
+            "maintenance_status", name="default", sets_dir=self.root,
+            context={"component_name": "Main brush", "remaining_percent": 10})
+        self.assertEqual(resolved["text"], "Main brush is at 10% life.")
+
     def test_disabled_entry_is_not_resolved(self):
         self.events["events"]["charging_complete"]["enabled"] = False
         self.write("events.json", self.events)

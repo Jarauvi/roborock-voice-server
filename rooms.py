@@ -5,6 +5,7 @@ variants. Resolution prefers AI, then TTS, then audio.
 """
 import json
 import random
+from collections import defaultdict
 from pathlib import Path
 import runtime_paths
 
@@ -166,7 +167,10 @@ def _resolve_entry(event: str, entry, *, set_name: str, cfg: dict,
     if entry["ai"] and ai_enabled:
         candidates.append({**base, "kind": "ai", "ai_prompt": random.choice(entry["ai"])})
     if entry["tts"] and tts_enabled:
-        candidates.append({**base, "kind": "text", "text": random.choice(entry["tts"])})
+        text = random.choice(entry["tts"])
+        if event == "maintenance_status":
+            text = text.format_map(defaultdict(str, context))
+        candidates.append({**base, "kind": "text", "text": text})
     if audio:
         selected = (audio_selector((set_name, pool_key or event), audio)
                     if audio_selector else random.choice(audio))

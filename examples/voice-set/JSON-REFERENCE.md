@@ -255,7 +255,8 @@ Optional triggers are off by default. Enable a supported trigger with
     "docked": {"enabled": true, "audio": [], "tts": ["Back at base. Parking remains my strongest skill."], "ai": ["Say you have arrived at the dock. Do not claim the battery is full. Add a dry parking joke. Context: {context}"]},
     "charging_complete": {"enabled": true, "audio": [], "tts": ["Fully charged. I expect a parade."], "ai": ["Announce that charging is complete and you are ready for duty. Do not claim cleaning has started. Add a brief quip. Context: {context}"]},
     "cleaning_milestone": {"enabled": true, "thresholds": {"area_m2": [20], "minutes": [30]}, "audio": [], "tts": [], "ai": ["Report the provided progress accurately, with a modest quip. Context: {context}"]},
-    "cleaning_power_changed": {"enabled": true, "audio": [], "tts": [], "ai": ["Announce the reported power change without guessing why. Context: {context}"]}
+    "cleaning_power_changed": {"enabled": true, "audio": [], "tts": [], "ai": ["Announce the reported power change without guessing why. Context: {context}"]},
+    "maintenance_status": {"enabled": true, "thresholds": {"main_brush": [25, 10, 0], "side_brush": [25, 10, 0], "filter": [25, 10, 0], "sensors": [25, 10, 0]}, "audio": [], "tts": ["My {component_name} is at {remaining_percent}% life."], "ai": ["Announce the {component_name} at {remaining_percent}% remaining. Context: {context}"]}
   }
 }
 ```
@@ -268,6 +269,13 @@ Optional triggers are off by default. Enable a supported trigger with
 - `charging_complete` announces entry into the fully charged state.
 - `cleaning_milestone.thresholds.area_m2` and `.minutes` fire once per job.
 - `cleaning_power_changed` reports changes in the robot's fan-power setting.
+- `maintenance_status.thresholds` configures percentage thresholds independently
+  for `main_brush`, `side_brush`, `filter`, and `sensors`. It polls the robot's
+  consumable status every five minutes while enabled, announces each downward
+  threshold once, and rearms it after the reported life rises more than five
+  percentage points above that threshold. The default set provides 25%, 10%,
+  and 0% thresholds but leaves this event disabled. Devices that do not return
+  consumable data are skipped without affecting other monitor events.
 - `obstacle_detected.enabled` opts into map-derived object announcements. It is
   `false` in the default set; set it to `true` to announce detections.
 - `obstacle_detected.minimum_confidence` filters map detections when enabled.
