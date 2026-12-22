@@ -39,6 +39,7 @@ from aiohttp import web
 from roborock_voice_server import connect, encode_clip, clip_seconds, muted_session, play, play_boosted, volume
 from prompts import CleaningDelay, FaultNotifications, prompt
 from roborock.data.v1.v1_code_mappings import RoborockStateCode as State
+from audio_selection import AudioClipCycler
 import rooms
 import tts
 import optional_events
@@ -218,11 +219,19 @@ async def handle_update_event(request):
                               "entry": redact_secrets(entry)})
 
 
-def resolve_request(event: str, context: dict | None = None, room_id=None) -> dict:
+def resolve_request(event: str, context: dict | None = None, room_id=None,
+                    excluded_audio: set[str] | None = None, audio_selector=None) -> dict:
     context = dict(context or {})
     if event.startswith("error") and event[5:].isdigit():
         context.setdefault("error_code", int(event[5:]))
     alt_keys = []
+    if event == "maintenance_status":
+        component = context.get("component")
+        threshold = context.get("threshold")
+        if (isinstance(component, str) and isinstance(threshold, (int, float))
+                and not isinstance(threshold, bool)):
+            threshold_key = f"{threshold:g}".replace(".", "_")
+            alt_keys.append(f"maintenance_status_{component}_{threshold_key}pct")
     if event == "obstacle_detected":
         from vacuum_map_parser_roborock.map_data_parser import RoborockMapDataParser
         obstacle_type = context.get("type")
@@ -234,7 +243,18 @@ def resolve_request(event: str, context: dict | None = None, room_id=None) -> di
     if room_id is not None:
         alt_keys.insert(0, f"{event}_{room_id}")
     return rooms.resolve_announcement(event, context=context, room_id=room_id,
-                                     alt_keys=alt_keys)
+                                     alt_keys=alt_keys, excluded_audio=excluded_audio,
+                                     audio_selector=audio_selector)
+
+
+def idle_monologue_context(memory_text: str, location: dict | None) -> dict:
+    """Provide remembered events and the latest map location to idle speech."""
+    context = {"recent_memories": memory_text}
+    if isinstance(location, dict):
+        for key in ("map_id", "x", "y", "room_id", "room_name"):
+            if location.get(key) is not None:
+                context[key] = location[key]
+    return context
 
 
 async def handle_rooms(request):
@@ -514,11 +534,14 @@ async def monitor():
     map_events = MapEventTracker()
     optional_status = OptionalStatusEvents()
     idle_monologues = optional_events.IdleMonologueScheduler()
+    maintenance_tracker = optional_events.ConsumableMaintenanceTracker()
+    audio_cycler = AudioClipCycler()
     recent_memory = optional_events.RecentEventMemory()
     pending_optional = deque(maxlen=MAX_PENDING_OPTIONAL)
     maps_response = None
     last_map_poll = 0.0
     last_maps_poll = 0.0
+    last_maintenance_poll = 0.0
     last_status_log = None
     latest_location = {}
     prepared_events = {}
@@ -537,6 +560,8 @@ async def monitor():
             except Exception as exc:
                 print(time.strftime("%H:%M:%S"), f"optional event config failed: {exc}", flush=True)
                 optional_config = {}
+            now = time.monotonic()
+            idle_ready = idle_monologues.ready(current, optional_config, now)
             triggered_event = faults.recent(previous, current) or prompt(previous, current)
             # When opted in, use a dedicated docked phrase in place of the
             # ordinary charging announcement for the same state transition.
@@ -544,7 +569,8 @@ async def monitor():
                 triggered_event = "docked"
             if triggered_event:
                 try:
-                    resolved = resolve_request(triggered_event)
+                    resolved = resolve_request(triggered_event,
+                                               audio_selector=audio_cycler.choose)
                     old = prepared_events.pop(triggered_event, None)
                     if old:
                         old[1].cancel()
@@ -553,14 +579,12 @@ async def monitor():
                 except Exception as exc:
                     print(time.strftime("%H:%M:%S"),
                           f"event {triggered_event} preparation failed: {exc}", flush=True)
-            event = delay.select(current, triggered_event, time.monotonic())
+            event = delay.select(current, triggered_event, now)
             keep_prepared = {item for item in (delay.pending, event) if item}
             for prepared_event in list(prepared_events):
                 if prepared_event not in keep_prepared:
                     _, task = prepared_events.pop(prepared_event)
                     task.cancel()
-            now = time.monotonic()
-            idle_ready = idle_monologues.ready(current, optional_config, now)
             pending_optional = deque(
                 (announcement for announcement in pending_optional
                  if optional_status.enabled(announcement.event, optional_config)),
@@ -571,6 +595,19 @@ async def monitor():
             else:
                 for optional_name, context in optional_status.select(previous, current, optional_config):
                     enqueue_optional(pending_optional, Announcement(optional_name, "", context))
+                maintenance_config = optional_config.get("maintenance", {})
+                if (maintenance_config.get("enabled") is True
+                        and now - last_maintenance_poll >= 300):
+                    last_maintenance_poll = now
+                    try:
+                        consumable = await rpc("get_consumable")
+                        for optional_name, context in maintenance_tracker.update(
+                                consumable, maintenance_config.get("thresholds", {})):
+                            enqueue_optional(pending_optional,
+                                             Announcement(optional_name, "", context))
+                    except Exception as exc:
+                        print(time.strftime("%H:%M:%S"),
+                              f"maintenance status poll failed: {exc}", flush=True)
             level = await rpc("get_sound_volume")
             if level != 0 and not delay.pending:
                 await volume(rpc, 0)
@@ -588,7 +625,8 @@ async def monitor():
                         reply, label = await play_prepared(rpc, prepared, resolved, current)
                         print(time.strftime("%H:%M:%S"), "reply", reply, label, flush=True)
                     else:
-                        await deliver_announcement(rpc, Announcement(event, "", {}), current)
+                        await deliver_announcement(rpc, Announcement(event, "", {}), current,
+                                                   audio_selector=audio_cycler.choose)
                 except Exception as exc:
                     print(time.strftime("%H:%M:%S"), f"event {event} failed: {exc}", flush=True)
             elif pending_optional and not delay.pending:
@@ -596,7 +634,8 @@ async def monitor():
                 remember_monitor_event(recent_memory, optional_config, announcement.event,
                                        announcement.data, latest_location)
                 try:
-                    await deliver_announcement(rpc, announcement, current)
+                    await deliver_announcement(rpc, announcement, current,
+                                               audio_selector=audio_cycler.choose)
                 except Exception as exc:
                     print(time.strftime("%H:%M:%S"),
                           f"event {announcement.event} failed: {exc}", flush=True)
@@ -615,11 +654,12 @@ async def monitor():
                     except Exception as exc:
                         print(time.strftime("%H:%M:%S"), f"event memory read failed: {exc}", flush=True)
                         memory_text = "Recent event memory is unavailable."
-                    await deliver_announcement(
-                        rpc, Announcement("idle_monologue", "", {
-                            "recent_memories": memory_text,
-                        }), current)
-                    idle_monologues.announced(optional_config, time.monotonic())
+                    used_audio = await deliver_announcement(
+                        rpc, Announcement("idle_monologue", "",
+                                          idle_monologue_context(memory_text, latest_location)),
+                        current, excluded_audio=idle_monologues.used_audio,
+                        audio_selector=audio_cycler.choose)
+                    idle_monologues.announced(optional_config, time.monotonic(), used_audio)
                 except Exception as exc:
                     print(time.strftime("%H:%M:%S"), f"idle monologue failed: {exc}", flush=True)
 
@@ -657,24 +697,31 @@ async def monitor():
                         remember_monitor_event(recent_memory, optional_config,
                                                announcement.event, announcement.data,
                                                latest_location)
-                        await deliver_announcement(rpc, announcement, current)
+                        await deliver_announcement(rpc, announcement, current,
+                                                   audio_selector=audio_cycler.choose)
                 except Exception as exc:
                     print(time.strftime("%H:%M:%S"), f"map monitor failed: {exc}", flush=True)
 
 
-async def deliver_announcement(rpc, announcement: Announcement, current: dict):
+async def deliver_announcement(rpc, announcement: Announcement, current: dict,
+                               excluded_audio: set[str] | None = None,
+                               audio_selector=None):
     """Send the same semantic announcement through the shared resolver."""
     context = dict(announcement.data)
     if announcement.event.startswith("error") and announcement.event[5:].isdigit():
         context.setdefault("error_code", int(announcement.event[5:]))
-    room_id = context.get("room_id") if announcement.event in {"room_entered", "room_cleaned"} else None
-    resolved = resolve_request(announcement.event, context, room_id)
+    room_id = (context.get("room_id") if announcement.event in {
+        "room_entered", "room_cleaned", "idle_monologue"} else None)
+    resolved = resolve_request(announcement.event, context, room_id,
+                               excluded_audio=excluded_audio, audio_selector=audio_selector)
     print(time.strftime("%H:%M:%S"), f"event {announcement.event} -> {resolved['kind']}", flush=True)
     try:
         reply, label = await play_resolved(rpc, resolved, current)
         print(time.strftime("%H:%M:%S"), "reply", reply, label, flush=True)
+        return label if label and not label.startswith("tts:") else None
     except Exception as exc:
         print(time.strftime("%H:%M:%S"), f"event {announcement.event} failed: {exc}", flush=True)
+        return None
 
 
 def make_app() -> web.Application:

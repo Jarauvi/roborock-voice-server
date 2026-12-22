@@ -96,6 +96,15 @@ class VoiceServiceHelpersTest(unittest.TestCase):
         self.assertEqual(args["alt_keys"][0], "obstacle_detected_7")
         self.assertTrue(any(item.startswith("type_1") for item in args["alt_keys"]))
 
+    def test_resolve_request_selects_maintenance_component_and_threshold_alias(self):
+        with patch.object(voice_service.rooms, "resolve_announcement", return_value={}) as resolve:
+            voice_service.resolve_request("maintenance_status", {
+                "component": "side_brush", "threshold": 10,
+                "remaining_percent": 9,
+            })
+        self.assertEqual(resolve.call_args.kwargs["alt_keys"],
+                         ["maintenance_status_side_brush_10pct"])
+
     def test_candidate_wav_reads_only_selected_clip_from_voice_set(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -172,6 +181,31 @@ class PreviewHttpTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((output, text), (wav, "Generated"))
         self.assertEqual(generate.call_args.args[2]["prompt_template"], "New prompt")
         render.assert_called_once_with("Generated", {"engine": "piper-local"})
+
+    async def test_idle_announcement_routes_room_context(self):
+        announcement = voice_service.Announcement("idle_monologue", "", {
+            "recent_memories": "None", "room_id": 7, "room_name": "Kitchen",
+            "map_id": 2, "x": 100, "y": 200,
+        })
+        with (patch.object(voice_service, "resolve_request", return_value={"kind": "ai"}) as resolve,
+              patch.object(voice_service, "play_resolved", AsyncMock(return_value=("ok", None))),
+              patch("builtins.print")):
+            await voice_service.deliver_announcement(
+                None, announcement, {}, excluded_audio={"idle_monologue_1.wav"})
+        self.assertEqual(resolve.call_args.args,
+                         ("idle_monologue", announcement.data, 7))
+        self.assertEqual(resolve.call_args.kwargs["excluded_audio"],
+                         {"idle_monologue_1.wav"})
+
+    def test_idle_context_includes_available_map_location(self):
+        self.assertEqual(voice_service.idle_monologue_context(
+            "Recent event", {"map_id": 2, "x": 100, "y": 200,
+                             "room_id": 7, "room_name": "Kitchen"}), {
+                                 "recent_memories": "Recent event", "map_id": 2,
+                                 "x": 100, "y": 200, "room_id": 7,
+                                 "room_name": "Kitchen"})
+        self.assertEqual(voice_service.idle_monologue_context("Recent event", {}),
+                         {"recent_memories": "Recent event"})
 
     async def test_resolve_endpoint_does_not_connect_to_robot(self):
         request = SimpleNamespace(json=AsyncMock(return_value={

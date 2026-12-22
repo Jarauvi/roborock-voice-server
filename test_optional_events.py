@@ -20,6 +20,9 @@ class OptionalStatusEventsTest(unittest.TestCase):
         new = {**old, "battery": 10, "clean_time": 900, "clean_area": 2_000_000,
                "fan_power": 2}
         self.assertEqual(self.detector.select(old, new), [])
+        self.assertFalse(self.detector.enabled("maintenance_status", {}))
+        self.assertTrue(self.detector.enabled("maintenance_status", {
+            "maintenance": {"enabled": True}}))
 
     def test_battery_edge_rearms_after_recharge(self):
         options = {"battery_below": [20]}
@@ -67,6 +70,7 @@ class OptionalEventConfigTest(unittest.TestCase):
                                "maximum_interval_minutes": 8, "max_per_job": 1,
                                "remember_events": True, "memory_days": 5,
                                "proximity_radius": 300},
+            "maintenance_status": {"enabled": True, "thresholds": {"filter": [25, 10, 0]}},
         }
         with patch("rooms.active_set_name", return_value="default"), \
              patch("rooms.load_events_raw", return_value=events):
@@ -78,6 +82,7 @@ class OptionalEventConfigTest(unittest.TestCase):
         self.assertTrue(config["fan_power_changed"])
         self.assertEqual(config["obstacle_min_confidence"], 71)
         self.assertEqual(config["idle_monologue"]["proximity_radius"], 300)
+        self.assertEqual(config["maintenance"]["thresholds"]["filter"], [25, 10, 0])
 
     def test_load_config_validates_obstacle_and_idle_constraints(self):
         for event, expected in (
@@ -95,6 +100,20 @@ class OptionalEventConfigTest(unittest.TestCase):
                  patch("rooms.load_events_raw", return_value=event), \
                  self.assertRaisesRegex(ValueError, expected):
                 optional_events.load_config()
+
+    def test_load_config_exposes_maintenance_thresholds(self):
+        events = {"maintenance_status": {"enabled": True, "thresholds": {
+            "main_brush": [25, 10, 0], "sensors": [10]}}}
+        with patch("rooms.active_set_name", return_value="default"), \
+             patch("rooms.load_events_raw", return_value=events):
+            config = optional_events.load_config()
+        self.assertEqual(config["maintenance"], {"enabled": True, "thresholds": {
+            "main_brush": [25, 10, 0], "sensors": [10]}})
+        events["maintenance_status"]["thresholds"] = {"filter": [10, 10]}
+        with patch("rooms.active_set_name", return_value="default"), \
+             patch("rooms.load_events_raw", return_value=events), \
+             self.assertRaises(ValueError):
+            optional_events.load_config()
 
 
 class RecentEventMemoryTest(unittest.TestCase):
@@ -144,6 +163,36 @@ class RecentEventMemoryTest(unittest.TestCase):
         self.assertEqual(self.memory.summary(), "No recent robot events are stored.")
 
 
+class ConsumableMaintenanceTrackerTest(unittest.TestCase):
+    def test_percentage_thresholds_fire_once_and_rearm_after_reset(self):
+        from roborock.data.v1.v1_containers import MAIN_BRUSH_REPLACE_TIME
+
+        tracker = optional_events.ConsumableMaintenanceTracker()
+        thresholds = {"main_brush": [25, 10, 0]}
+        self.assertEqual(tracker.update({"main_brush_work_time": 800_000}, thresholds), [])
+        event = tracker.update({"main_brush_work_time": 810_000}, thresholds)
+        self.assertEqual(event[0][1]["threshold"], 25)
+        self.assertEqual(event[0][1]["remaining_percent"], 25)
+        self.assertEqual(tracker.update({"main_brush_work_time": 810_000}, thresholds), [])
+        event = tracker.update({"main_brush_work_time": 799_000}, thresholds)
+        self.assertEqual(event, [])
+        event = tracker.update({"main_brush_work_time": 810_000}, thresholds)
+        self.assertEqual(event[0][1]["threshold"], 25)
+        event = tracker.update({"main_brush_work_time": 1_000_000}, thresholds)
+        self.assertEqual(event[0][1]["threshold"], 10)
+        event = tracker.update({"main_brush_work_time": MAIN_BRUSH_REPLACE_TIME}, thresholds)
+        self.assertEqual(event[0][1]["threshold"], 0)
+        self.assertEqual(tracker.update({"main_brush_work_time": 0}, thresholds), [])
+        tracker.update({"main_brush_work_time": 0}, thresholds)
+        event = tracker.update({"main_brush_work_time": 810_000}, thresholds)
+        self.assertEqual(event[0][1]["threshold"], 25)
+
+    def test_missing_or_invalid_consumable_values_are_ignored(self):
+        tracker = optional_events.ConsumableMaintenanceTracker()
+        self.assertEqual(tracker.update(None, {"main_brush": [25]}), [])
+        self.assertEqual(tracker.update([], {"main_brush": [25]}), [])
+
+
 class IdleMonologueSchedulerTest(unittest.TestCase):
     def test_schedule_limits_count_and_resets_after_job(self):
         scheduler = optional_events.IdleMonologueScheduler()
@@ -164,6 +213,15 @@ class IdleMonologueSchedulerTest(unittest.TestCase):
         self.assertFalse(scheduler.ready({"state": State.paused, "in_cleaning": 3}, options, 0))
         self.assertTrue(scheduler.in_job)
 
+    def test_used_audio_is_kept_for_job_and_cleared_after_job(self):
+        scheduler = optional_events.IdleMonologueScheduler()
+        options = {"idle_monologue": {"enabled": True, "max_per_job": 3}}
+        cleaning = {"state": State.cleaning}
+        scheduler.ready(cleaning, options, 0)
+        scheduler.announced(options, 1, "idle_monologue_1.wav")
+        self.assertEqual(scheduler.used_audio, {"idle_monologue_1.wav"})
+        scheduler.ready({"state": State.idle}, options, 2)
+        self.assertEqual(scheduler.used_audio, set())
 
 if __name__ == "__main__":
     unittest.main()

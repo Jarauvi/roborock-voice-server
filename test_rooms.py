@@ -63,6 +63,90 @@ class OutputResolutionTest(unittest.TestCase):
         self.assertEqual(resolved["kind"], "ai")
         self.assertEqual(resolved["context"]["room_name"], "Kitchen")
 
+    def test_idle_monologue_can_use_room_specific_prompt(self):
+        self.write("events.json", {"events": {"idle_monologue": {
+            "tts": ["A quiet moment."], "ai": ["Global idle prompt."],
+        }}})
+        self.write("rooms.json", {"rooms": {"7": {
+            "name": "Kitchen", "events": {"idle_monologue": {
+                "tts": ["The kitchen is suspiciously quiet."],
+                "ai": ["Offer a short thought about {room_name}. Context: {context}"],
+            }},
+        }}})
+        resolved = rooms.resolve_room_announcement(
+            7, "idle_monologue", name="default", sets_dir=self.root,
+            context={"room_id": 7, "room_name": "Kitchen"})
+        self.assertEqual(resolved["kind"], "ai")
+        self.assertIn("{room_name}", resolved["ai_prompt"])
+        self.assertEqual(resolved["context"]["room_name"], "Kitchen")
+
+    def test_idle_audio_excludes_lines_already_used_this_job(self):
+        (self.voice_set / "clips" / "idle_1.wav").write_bytes(b"wav")
+        (self.voice_set / "clips" / "idle_2.wav").write_bytes(b"wav")
+        self.write("events.json", {"events": {"idle_monologue": {
+            "enabled": True, "audio": ["idle_1.wav", "idle_2.wav"],
+            "tts": [], "ai": [],
+        }}})
+        resolved = rooms.resolve_event_announcement(
+            "idle_monologue", name="default", sets_dir=self.root,
+            excluded_audio={"idle_1.wav"})
+        self.assertEqual(resolved["kind"], "audio")
+        self.assertEqual(resolved["file"], "idle_2.wav")
+
+    def test_audio_selector_receives_stable_event_pool_key(self):
+        (self.voice_set / "clips" / "other.wav").write_bytes(b"wav")
+        self.write("events.json", {"events": {"home": {
+            "audio": ["sound.wav", "other.wav"]}}})
+        calls = []
+
+        def select(key, choices):
+            calls.append((key, choices))
+            return choices[-1]
+
+        resolved = rooms.resolve_event_announcement(
+            "home", name="default", sets_dir=self.root, audio_selector=select)
+        self.assertEqual(resolved["file"], "other.wav")
+        self.assertEqual(calls, [(('default', ('home', 'home')), ["sound.wav", "other.wav"])])
+
+    def test_maintenance_tts_fills_component_context_fields(self):
+        self.write("events.json", {"events": {"maintenance_status": {
+            "tts": ["{component_name} is at {remaining_percent}% life."]}}})
+        resolved = rooms.resolve_event_announcement(
+            "maintenance_status", name="default", sets_dir=self.root,
+            context={"component_name": "Main brush", "remaining_percent": 10})
+        self.assertEqual(resolved["text"], "Main brush is at 10% life.")
+
+    def test_maintenance_threshold_alias_uses_part_specific_audio(self):
+        (self.voice_set / "clips" / "maintenance_status_filter_10pct.wav").write_bytes(b"wav")
+        self.settings["speech"]["engine"] = "none"
+        self.settings["text_generation"]["engine"] = "none"
+        self.write("settings.json", self.settings)
+        self.write("events.json", {"events": {
+            "maintenance_status": {"enabled": True, "tts": ["Filter at {remaining_percent}%"]},
+            "maintenance_status_filter_10pct": {
+                "audio": ["maintenance_status_filter_10pct.wav"],
+                "tts": ["The filter is nearly out of puff."]},
+        }})
+        resolved = rooms.resolve_event_announcement(
+            "maintenance_status", name="default", sets_dir=self.root,
+            alt_keys=["maintenance_status_filter_10pct"],
+            context={"component": "filter", "component_name": "Filter",
+                     "remaining_percent": 9, "threshold": 10})
+        self.assertEqual(resolved["kind"], "audio")
+        self.assertEqual(resolved["file"], "maintenance_status_filter_10pct.wav")
+
+    def test_maintenance_alias_inherits_global_ai_prompt(self):
+        self.write("events.json", {"events": {
+            "maintenance_status": {"ai": ["Report {component_name} at {threshold}%"]},
+            "maintenance_status_side_brush_25pct": {"audio": ["sound.wav"]},
+        }})
+        resolved = rooms.resolve_event_announcement(
+            "maintenance_status", name="default", sets_dir=self.root,
+            alt_keys=["maintenance_status_side_brush_25pct"],
+            context={"component_name": "Side brush", "threshold": 25})
+        self.assertEqual(resolved["kind"], "ai")
+        self.assertEqual(resolved["ai_prompt"], "Report {component_name} at {threshold}%")
+
     def test_disabled_entry_is_not_resolved(self):
         self.events["events"]["charging_complete"]["enabled"] = False
         self.write("events.json", self.events)

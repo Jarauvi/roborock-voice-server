@@ -547,13 +547,16 @@ active voice set's `clips/` directory. Only `.wav` rows are batch-generation
 inputs; remaining rows are semantic room and obstacle text variants.
 Generated audio is not included in the repository. Room phrases use generic room-change keys so the catalog does not
 depend on anyone's room IDs. The CSV's obstacle and room text keys are also
-useful as prewritten TTS alternatives.
+useful as prewritten TTS alternatives. Room-specific idle lines use
+`room_<room_id>_idle_monologue`; replace the example ID with the matching room
+ID from `rooms.json` before syncing.
 
 `sync_csv.py` maps each `<event>.wav` row to an `events.json` audio source when
 that WAV exists in the active set's `clips/` folder. Obstacle text keys map to
 `events.obstacle_detected.default` or
 `events.obstacle_detected.by_type.<official_slug>`; room text keys map to
-`rooms.<room_id>.events.room_entered`. Run it after editing `audio.csv`:
+`rooms.<room_id>.events.room_entered`; `room_<room_id>_idle_monologue` rows map
+to `rooms.<room_id>.events.idle_monologue`. Run it after editing `audio.csv`:
 `.venv/bin/python sync_csv.py [set]`.
 
 Object resolution checks `by_type.type_<number>`, then the parser's official

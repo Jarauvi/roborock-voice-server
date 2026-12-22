@@ -1,3 +1,32 @@
 {
-  "rooms": {}
+  "rooms": {
+    "22125": {
+      "name": "Example kitchen",
+      "events": {
+        "idle_monologue": {
+          "audio": [],
+          "tts": [
+            "The kitchen is quiet. Even the kettle has stopped gossiping."
+          ],
+          "ai": [
+            "Offer a short, witty idle thought inspired by {room_name}. Mention it naturally, but invent no room details. Context: {context}"
+          ]
+        }
+      }
+    },
+    "22126": {
+      "name": "Example bedroom",
+      "events": {
+        "idle_monologue": {
+          "audio": [],
+          "tts": [
+            "I will keep my voice down. The bed looks persuasive."
+          ],
+          "ai": [
+            "Offer a short, witty idle thought inspired by {room_name}. Mention it naturally, but invent no room details. Context: {context}"
+          ]
+        }
+      }
+    }
+  }
 }
