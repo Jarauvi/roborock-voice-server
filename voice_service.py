@@ -528,7 +528,6 @@ async def monitor():
     optional_status = OptionalStatusEvents()
     idle_monologues = optional_events.IdleMonologueScheduler()
     audio_cycler = AudioClipCycler()
-    job_generation = idle_monologues.job_generation
     recent_memory = optional_events.RecentEventMemory()
     pending_optional = deque(maxlen=MAX_PENDING_OPTIONAL)
     maps_response = None
@@ -554,9 +553,6 @@ async def monitor():
                 optional_config = {}
             now = time.monotonic()
             idle_ready = idle_monologues.ready(current, optional_config, now)
-            if idle_monologues.job_generation != job_generation:
-                audio_cycler.reset()
-                job_generation = idle_monologues.job_generation
             triggered_event = faults.recent(previous, current) or prompt(previous, current)
             # When opted in, use a dedicated docked phrase in place of the
             # ordinary charging announcement for the same state transition.

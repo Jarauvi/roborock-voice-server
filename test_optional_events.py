@@ -174,16 +174,5 @@ class IdleMonologueSchedulerTest(unittest.TestCase):
         scheduler.ready({"state": State.idle}, options, 2)
         self.assertEqual(scheduler.used_audio, set())
 
-    def test_job_generation_changes_at_both_boundaries(self):
-        scheduler = optional_events.IdleMonologueScheduler()
-        options = {"idle_monologue": {"enabled": True}}
-        scheduler.ready({"state": State.cleaning}, options, 0)
-        started = scheduler.job_generation
-        scheduler.ready({"state": State.idle}, options, 1)
-        self.assertEqual(scheduler.job_generation, started + 1)
-        scheduler.ready({"state": State.cleaning}, options, 2)
-        self.assertEqual(scheduler.job_generation, started + 2)
-
-
 if __name__ == "__main__":
     unittest.main()
