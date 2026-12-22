@@ -176,6 +176,12 @@ providers and optional triggers, but does not edit prompts. See the
 [voice set guide](examples/voice-set/README.md) and the
 [complete JSON reference](examples/voice-set/JSON-REFERENCE.md).
 
+Check a voice set before deployment with `python check_voice_set.py [set]`.
+It checks JSON structure, room IDs, referenced and unreferenced WAVs, audio
+choices, and WAV readability without contacting or playing audio on a robot.
+Add `--encode` to also run each referenced clip through the local Roborock
+encoder and check that it fits the protocol payload limit.
+
 The optional [`audio.csv`](audio.csv) is a phrase catalog for manual batch WAV
 generation. Generated WAV files are user assets and are not bundled.
 

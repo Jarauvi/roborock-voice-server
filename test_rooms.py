@@ -93,6 +93,21 @@ class OutputResolutionTest(unittest.TestCase):
         self.assertEqual(resolved["kind"], "audio")
         self.assertEqual(resolved["file"], "idle_2.wav")
 
+    def test_audio_selector_receives_stable_event_pool_key(self):
+        (self.voice_set / "clips" / "other.wav").write_bytes(b"wav")
+        self.write("events.json", {"events": {"home": {
+            "audio": ["sound.wav", "other.wav"]}}})
+        calls = []
+
+        def select(key, choices):
+            calls.append((key, choices))
+            return choices[-1]
+
+        resolved = rooms.resolve_event_announcement(
+            "home", name="default", sets_dir=self.root, audio_selector=select)
+        self.assertEqual(resolved["file"], "other.wav")
+        self.assertEqual(calls, [(('default', ('home', 'home')), ["sound.wav", "other.wav"])])
+
     def test_disabled_entry_is_not_resolved(self):
         self.events["events"]["charging_complete"]["enabled"] = False
         self.write("events.json", self.events)

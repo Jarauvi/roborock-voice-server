@@ -307,6 +307,7 @@ class IdleMonologueScheduler:
         self.count = 0
         self.next_at = None
         self.used_audio = set()
+        self.job_generation = 0
 
     @staticmethod
     def _active_job(current):
@@ -325,6 +326,8 @@ class IdleMonologueScheduler:
         config = config if isinstance(config, dict) else {}
         active = self._active_job(current)
         if not active:
+            if self.in_job:
+                self.job_generation += 1
             self.in_job = False
             self.count = 0
             self.next_at = None
@@ -332,6 +335,7 @@ class IdleMonologueScheduler:
             return False
         if not self.in_job:
             self.in_job = True
+            self.job_generation += 1
             self.count = 0
             self.next_at = self._schedule(now, config)
             self.used_audio.clear()
