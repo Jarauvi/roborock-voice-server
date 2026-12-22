@@ -275,7 +275,12 @@ Optional triggers are off by default. Enable a supported trigger with
   threshold once, and rearms it after the reported life rises above that
   threshold. The default set provides 25%, 10%,
   and 0% thresholds but leaves this event disabled. Devices that do not return
-  consumable data are skipped without affecting other monitor events.
+  consumable data are skipped without affecting other monitor events. For
+  component-specific recordings, name catalog clips
+  `maintenance_status_<component>_<threshold>pct.wav` (for example,
+  `maintenance_status_filter_10pct.wav`). `sync_csv.py` registers these as
+  threshold-specific outputs; they inherit the event's AI prompt and provide
+  matching static TTS/audio fallback choices.
 - `obstacle_detected.enabled` opts into map-derived object announcements. It is
   `false` in the default set; set it to `true` to announce detections.
 - `obstacle_detected.minimum_confidence` filters map detections when enabled.

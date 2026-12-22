@@ -116,6 +116,37 @@ class OutputResolutionTest(unittest.TestCase):
             context={"component_name": "Main brush", "remaining_percent": 10})
         self.assertEqual(resolved["text"], "Main brush is at 10% life.")
 
+    def test_maintenance_threshold_alias_uses_part_specific_audio(self):
+        (self.voice_set / "clips" / "maintenance_status_filter_10pct.wav").write_bytes(b"wav")
+        self.settings["speech"]["engine"] = "none"
+        self.settings["text_generation"]["engine"] = "none"
+        self.write("settings.json", self.settings)
+        self.write("events.json", {"events": {
+            "maintenance_status": {"enabled": True, "tts": ["Filter at {remaining_percent}%"]},
+            "maintenance_status_filter_10pct": {
+                "audio": ["maintenance_status_filter_10pct.wav"],
+                "tts": ["The filter is nearly out of puff."]},
+        }})
+        resolved = rooms.resolve_event_announcement(
+            "maintenance_status", name="default", sets_dir=self.root,
+            alt_keys=["maintenance_status_filter_10pct"],
+            context={"component": "filter", "component_name": "Filter",
+                     "remaining_percent": 9, "threshold": 10})
+        self.assertEqual(resolved["kind"], "audio")
+        self.assertEqual(resolved["file"], "maintenance_status_filter_10pct.wav")
+
+    def test_maintenance_alias_inherits_global_ai_prompt(self):
+        self.write("events.json", {"events": {
+            "maintenance_status": {"ai": ["Report {component_name} at {threshold}%"]},
+            "maintenance_status_side_brush_25pct": {"audio": ["sound.wav"]},
+        }})
+        resolved = rooms.resolve_event_announcement(
+            "maintenance_status", name="default", sets_dir=self.root,
+            alt_keys=["maintenance_status_side_brush_25pct"],
+            context={"component_name": "Side brush", "threshold": 25})
+        self.assertEqual(resolved["kind"], "ai")
+        self.assertEqual(resolved["ai_prompt"], "Report {component_name} at {threshold}%")
+
     def test_disabled_entry_is_not_resolved(self):
         self.events["events"]["charging_complete"]["enabled"] = False
         self.write("events.json", self.events)

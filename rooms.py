@@ -215,7 +215,18 @@ def resolve_event_announcement(event: str, name: str | None = None, context: dic
                                   pool_key=(event, "default"))
     for key in [*(alt_keys or []), event]:
         if key in events:
-            resolved = _resolve_entry(key, events[key], set_name=name, cfg=cfg,
+            candidate_entry = events[key]
+            resolved_event = key
+            if (event == "maintenance_status" and key != event
+                    and key.startswith("maintenance_status_")
+                    and isinstance(candidate_entry, dict)):
+                base_entry = normalize_entry(events.get(event, {}))
+                alias_entry = normalize_entry(candidate_entry)
+                candidate_entry = {**candidate_entry,
+                                   "tts": [*base_entry["tts"], *alias_entry["tts"]],
+                                   "ai": [*base_entry["ai"], *alias_entry["ai"]]}
+                resolved_event = event
+            resolved = _resolve_entry(resolved_event, candidate_entry, set_name=name, cfg=cfg,
                                       context=context, sets_dir=sets_dir,
                                       excluded_audio=excluded_audio, audio_selector=audio_selector,
                                       pool_key=(event, key))

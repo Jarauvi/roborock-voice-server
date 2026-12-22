@@ -96,6 +96,15 @@ class VoiceServiceHelpersTest(unittest.TestCase):
         self.assertEqual(args["alt_keys"][0], "obstacle_detected_7")
         self.assertTrue(any(item.startswith("type_1") for item in args["alt_keys"]))
 
+    def test_resolve_request_selects_maintenance_component_and_threshold_alias(self):
+        with patch.object(voice_service.rooms, "resolve_announcement", return_value={}) as resolve:
+            voice_service.resolve_request("maintenance_status", {
+                "component": "side_brush", "threshold": 10,
+                "remaining_percent": 9,
+            })
+        self.assertEqual(resolve.call_args.kwargs["alt_keys"],
+                         ["maintenance_status_side_brush_10pct"])
+
     def test_candidate_wav_reads_only_selected_clip_from_voice_set(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

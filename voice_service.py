@@ -225,6 +225,13 @@ def resolve_request(event: str, context: dict | None = None, room_id=None,
     if event.startswith("error") and event[5:].isdigit():
         context.setdefault("error_code", int(event[5:]))
     alt_keys = []
+    if event == "maintenance_status":
+        component = context.get("component")
+        threshold = context.get("threshold")
+        if (isinstance(component, str) and isinstance(threshold, (int, float))
+                and not isinstance(threshold, bool)):
+            threshold_key = f"{threshold:g}".replace(".", "_")
+            alt_keys.append(f"maintenance_status_{component}_{threshold_key}pct")
     if event == "obstacle_detected":
         from vacuum_map_parser_roborock.map_data_parser import RoborockMapDataParser
         obstacle_type = context.get("type")

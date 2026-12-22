@@ -1085,10 +1085,7 @@
       "audio": [],
       "tts": [
         "My {component_name} has {remaining_percent}% life remaining. Maintenance is approaching, and so is my dramatic speech.",
-        "A note from your hardworking vacuum: {component_name} is at {remaining_percent}%. I would fix it myself, but my tiny hands remain theoretical.",
-        "Maintenance reminder: one of my hard-working parts needs attention. My service contract is mostly emotional.",
-        "A maintenance note: something in me is wearing out. I keep giving 100 percent, which may be the problem.",
-        "I have a maintenance request. I would fill out the form myself, but my paws are wheels."
+        "A note from your hardworking vacuum: {component_name} is at {remaining_percent}%. I would fix it myself, but my tiny hands remain theoretical."
       ],
       "ai": [
         "Announce the reported {component_name} maintenance status at {remaining_percent}% remaining. Be practical and briefly witty; do not make up symptoms or maintenance details. Say whether this is an early warning, urgent, or exhausted based on the configured threshold. Context: {context}"
