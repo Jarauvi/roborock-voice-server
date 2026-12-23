@@ -262,19 +262,47 @@ def resolve_room_announcement(room_id: int, event: str, name: str | None = None,
     return {**resolved, "room_id": room_id, "room_name": room_name}
 
 
+def room_id_by_name(room_name: str | None, name: str | None = None,
+                    sets_dir: Path = SETS_DIR) -> int | None:
+    """Find a configured room ID by its configured name, case-insensitively."""
+    if not isinstance(room_name, str) or not room_name.strip():
+        return None
+    name = name or active_set_name(sets_dir)
+    wanted = room_name.strip().casefold()
+    for room_id, room in load_rooms(name, sets_dir).get("rooms", {}).items():
+        if isinstance(room, dict) and isinstance(room.get("name"), str):
+            if room["name"].strip().casefold() == wanted:
+                try:
+                    return int(room_id)
+                except ValueError:
+                    continue
+    return None
+
+
 def resolve_announcement(event: str, *, name: str | None = None, context: dict | None = None,
                          room_id: int | None = None, alt_keys: list | None = None,
                          excluded_audio: set[str] | None = None,
-                         audio_selector=None) -> dict:
+                         audio_selector=None, sets_dir: Path = SETS_DIR) -> dict:
     if event == "obstacle_detected":
-        set_name = name or active_set_name()
-        obstacle = load_events_raw(set_name).get(event, {})
+        set_name = name or active_set_name(sets_dir)
+        obstacle = load_events_raw(set_name, sets_dir).get(event, {})
         if not isinstance(obstacle, dict) or obstacle.get("enabled") is not True:
             return resolve_event_announcement(event, set_name, context,
                                               excluded_audio=excluded_audio,
-                                              audio_selector=audio_selector)
+                                              audio_selector=audio_selector,
+                                              sets_dir=sets_dir)
+    named_room_id = None
+    if event in {"room_entered", "room_cleaned", "idle_monologue"}:
+        named_room_id = room_id_by_name((context or {}).get("room_name"), name, sets_dir)
+        if named_room_id is not None and named_room_id != room_id:
+            resolved = resolve_room_announcement(named_room_id, event, name, sets_dir,
+                                                 context=context,
+                                                 excluded_audio=excluded_audio,
+                                                 audio_selector=audio_selector)
+            if resolved.get("disabled") or resolved["kind"] != "none":
+                return resolved
     if room_id is not None:
-        resolved = resolve_room_announcement(room_id, event, name, context=context,
+        resolved = resolve_room_announcement(room_id, event, name, sets_dir, context=context,
                                              excluded_audio=excluded_audio,
                                              audio_selector=audio_selector)
         if resolved.get("disabled"):
@@ -283,7 +311,8 @@ def resolve_announcement(event: str, *, name: str | None = None, context: dict |
             return resolved
     return resolve_event_announcement(event, name, context, alt_keys=alt_keys,
                                       excluded_audio=excluded_audio,
-                                      audio_selector=audio_selector)
+                                      audio_selector=audio_selector,
+                                      sets_dir=sets_dir)
 
 
 def update_event(event: str, entry: dict, name: str | None = None,

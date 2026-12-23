@@ -147,6 +147,20 @@ class OutputResolutionTest(unittest.TestCase):
         self.assertEqual(resolved["kind"], "ai")
         self.assertEqual(resolved["ai_prompt"], "Report {component_name} at {threshold}%")
 
+    def test_room_name_fallback_uses_room_override_when_map_id_differs(self):
+        (self.voice_set / "clips" / "kitchen.wav").write_bytes(b"wav")
+        self.write("events.json", {"events": {
+            "room_entered": {"audio": ["sound.wav"]}}})
+        self.write("rooms.json", {"rooms": {"22125": {
+            "name": "Keittiö", "events": {"room_entered": {
+                "audio": ["kitchen.wav"], "tts": [], "ai": []}}}}})
+        resolved = rooms.resolve_announcement(
+            "room_entered", name="default", sets_dir=self.root, room_id=3,
+            context={"room_id": 3, "room_name": "KEITTIÖ"})
+        self.assertEqual(resolved["kind"], "audio")
+        self.assertEqual(resolved["file"], "kitchen.wav")
+        self.assertEqual(resolved["room_id"], 22125)
+
     def test_disabled_entry_is_not_resolved(self):
         self.events["events"]["charging_complete"]["enabled"] = False
         self.write("events.json", self.events)
