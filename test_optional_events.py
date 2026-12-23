@@ -81,6 +81,7 @@ class OptionalEventConfigTest(unittest.TestCase):
         self.assertEqual(config["cleaning_progress"]["minutes"], [30])
         self.assertTrue(config["fan_power_changed"])
         self.assertEqual(config["obstacle_min_confidence"], 71)
+        self.assertEqual(config["obstacle_duplicate_radius"], 500)
         self.assertEqual(config["idle_monologue"]["proximity_radius"], 300)
         self.assertEqual(config["maintenance"]["thresholds"]["filter"], [25, 10, 0])
 
@@ -88,6 +89,8 @@ class OptionalEventConfigTest(unittest.TestCase):
         for event, expected in (
             ({"obstacle_detected": {"enabled": True, "minimum_confidence": 101}},
              "obstacle_min_confidence"),
+            ({"obstacle_detected": {"enabled": True, "duplicate_radius": -1}},
+             "obstacle_duplicate_radius"),
             ({"idle_monologue": {"enabled": True, "minimum_interval_minutes": 0}},
              "idle_monologue intervals"),
             ({"idle_monologue": {"enabled": True, "memory_days": 31}},

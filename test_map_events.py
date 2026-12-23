@@ -36,7 +36,7 @@ class MapEventTrackerTest(unittest.TestCase):
     def test_seeds_existing_obstacles_then_announces_new_obstacle(self):
         self.parsed = SimpleNamespace(map_data=map_data(4, [obstacle(2, 3)]))
         self.assertEqual(self.tracker.update(b"first", map_id=7, room_names={4: "Kitchen"}), [])
-        self.parsed = SimpleNamespace(map_data=map_data(4, [obstacle(2, 3), obstacle(8, 9)]))
+        self.parsed = SimpleNamespace(map_data=map_data(4, [obstacle(2, 3), obstacle(800, 900)]))
         result = self.tracker.update(b"second", map_id=7, room_names={4: "Kitchen"})
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0].event, "obstacle_detected")
@@ -63,6 +63,23 @@ class MapEventTrackerTest(unittest.TestCase):
         result = self.tracker.update(b"second", map_id=8)
         self.assertEqual(result, [])
         self.assertEqual(self.tracker.location["map_id"], 8)
+
+    def test_same_type_obstacle_is_deduplicated_within_radius(self):
+        self.parsed = SimpleNamespace(map_data=map_data(4, [obstacle(1000, 1000)]))
+        self.tracker.update(b"first", map_id=7)
+        self.parsed = SimpleNamespace(map_data=map_data(4, [
+            obstacle(1300, 1400), obstacle(1700, 1000), obstacle(1300, 1400, kind=2),
+        ]))
+        result = self.tracker.update(b"second", map_id=7)
+        self.assertEqual(len(result), 2)
+        self.assertEqual([item.data["type"] for item in result], [1, 2])
+
+    def test_obstacle_deduplication_radius_is_configurable(self):
+        self.parsed = SimpleNamespace(map_data=map_data(4, [obstacle(100, 100)]))
+        self.tracker.update(b"first", map_id=7)
+        self.parsed = SimpleNamespace(map_data=map_data(4, [obstacle(200, 200)]))
+        result = self.tracker.update(b"second", map_id=7, obstacle_duplicate_radius=100)
+        self.assertEqual(len(result), 1)
 
 
 if __name__ == "__main__":

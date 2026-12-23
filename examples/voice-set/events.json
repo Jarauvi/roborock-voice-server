@@ -866,6 +866,7 @@
     },
     "obstacle_detected": {
       "minimum_confidence": 0,
+      "duplicate_radius": 500,
       "enabled": false,
       "default": {
         "audio": [],

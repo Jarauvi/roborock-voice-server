@@ -285,6 +285,9 @@ Optional triggers are off by default. Enable a supported trigger with
   `false` in the default set; set it to `true` to announce detections.
 - `obstacle_detected.minimum_confidence` filters map detections when enabled.
   A value of `0` includes detections with missing confidence.
+- `obstacle_detected.duplicate_radius` suppresses repeated detections of the
+  same object type within this map-coordinate radius. It defaults to `500`;
+  use `0` for exact-coordinate deduplication only.
 
 These are status-derived triggers. Setting `enabled` on an arbitrary event
 does not make the monitor detect it. `idle_monologue` is a separate timed

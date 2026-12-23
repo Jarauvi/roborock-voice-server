@@ -681,7 +681,9 @@ async def monitor():
                                 continue
                     map_announcements = map_events.update(
                         map_bytes, map_id=map_id, room_names=room_names,
-                        room_cleaning=current.get("state") == State.segment_cleaning)
+                        room_cleaning=current.get("state") == State.segment_cleaning,
+                        obstacle_duplicate_radius=optional_config.get(
+                            "obstacle_duplicate_radius", 500))
                     latest_location = map_events.location or latest_location
                     for announcement in map_announcements:
                         if not map_announcement_allowed(current.get("state"), announcement.event):

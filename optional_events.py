@@ -40,6 +40,7 @@ def load_config(name=None):
         "cleaning_progress": progress,
         "fan_power_changed": enabled("cleaning_power_changed"),
         "obstacle_min_confidence": obstacle.get("minimum_confidence", 0),
+        "obstacle_duplicate_radius": obstacle.get("duplicate_radius", 500),
         "maintenance": {
             "enabled": maintenance.get("enabled") is True,
             "thresholds": maintenance.get("thresholds", {}),
@@ -58,6 +59,10 @@ def load_config(name=None):
     if (isinstance(minimum, bool) or not isinstance(minimum, Real)
             or not 0 <= minimum <= 100):
         raise ValueError("obstacle_min_confidence must be a number from 0 to 100")
+    radius = value["obstacle_duplicate_radius"]
+    if (isinstance(radius, bool) or not isinstance(radius, Real)
+            or not 0 <= radius <= 5000):
+        raise ValueError("obstacle_duplicate_radius must be a map distance from 0 to 5000")
     idle = value["idle_monologue"]
     low, high, count, days, radius = (idle["minimum_interval_minutes"],
                               idle["maximum_interval_minutes"], idle["max_per_job"],

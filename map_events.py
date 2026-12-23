@@ -1,5 +1,6 @@
 """Convert Roborock map deltas into structured semantic announcements."""
 from dataclasses import dataclass
+import math
 
 from roborock.map.map_parser import MapParser, MapParserConfig
 
@@ -18,7 +19,7 @@ class MapEventTracker:
         self.parser = MapParser(MapParserConfig())
         self.map_id = object()
         self.room_id = None
-        self.obstacles = set()
+        self.obstacles = []
         self.seeded = False
         self.location = {}
 
@@ -39,7 +40,8 @@ class MapEventTracker:
             return names
         return {}
 
-    def update(self, map_bytes, *, map_id=None, room_names=None, room_cleaning=False):
+    def update(self, map_bytes, *, map_id=None, room_names=None, room_cleaning=False,
+               obstacle_duplicate_radius=500):
         parsed = self.parser.parse(map_bytes)
         data = parsed.map_data if parsed else None
         if data is None:
@@ -79,10 +81,13 @@ class MapEventTracker:
         obstacles = (data.obstacles_with_photo or []) + (data.obstacles or [])
         for obstacle in obstacles:
             details = obstacle.details
-            key = (round(obstacle.x), round(obstacle.y), details.type)
-            if key in self.obstacles:
+            key = (float(obstacle.x), float(obstacle.y), details.type)
+            radius_squared = obstacle_duplicate_radius ** 2
+            if any(kind == details.type and
+                   (x - key[0]) ** 2 + (y - key[1]) ** 2 <= radius_squared
+                   for x, y, kind in self.obstacles):
                 continue
-            self.obstacles.add(key)
+            self.obstacles.append(key)
             if not self.seeded:
                 continue
             description = details.description or f"tunnistamaton este ({details.type})"
